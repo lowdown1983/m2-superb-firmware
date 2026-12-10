@@ -62,7 +62,10 @@ struct PidEntry {
 const PidEntry* find(uint8_t svc, uint8_t pid);
 
 // Decode payload `d` (bytes AFTER the svc/pid echo, length n) into `out`.
-// Returns false when no entry exists (caller uses hex fallback).
+// Returns false when no entry exists (caller uses hex fallback), and
+// Tier A (M35) when the payload is short: LINEAR needs n >= nBytes,
+// other kinds need n >= 1 — a short payload must not decode as a
+// plausible value.
 bool decode(const PidEntry* e, const uint8_t* d, uint8_t n,
             char* out, size_t cap);
 

@@ -16,9 +16,12 @@
 //   (a) destructive steps need `prog arm` (console, 120 s INFERRED window)
 //       or CMD_PROG_ARM (web, per-step checkbox). `prog abort` never
 //       needs arm.
-//   (b) mode entry goes through requestMode()->quiesceBuses(); entry also
-//       auto-suspends the MITM rule table (mitm::suspendRules) with an
-//       explicit notice; exit does NOT restore rules.
+//   (b) mode entry goes through requestMode()->quiesceBuses(); ARMING
+//       (not entry) auto-suspends the MITM rule table
+//       (mitm::suspendRules) with an explicit notice; exit does NOT
+//       restore rules. (vA35.0 N38: entry used to suspend; the B6
+//       button-cycle rationale moved it to arming, and the old
+//       entry wording survived in docs/labels until this port.)
 //   (c) destructive steps need the `configured` flag (explicit bus/tx/rx).
 //   Power: `prog power ok` / CMD_PROG_ARM power bit attests a stable 12V+
 //   supply. ATRV is an uncalibrated placeholder (Phase 2) and gates
@@ -70,8 +73,18 @@ enum State : uint8_t {
 };
 
 void begin(uint8_t mitmSuspended);  // reset state; bus acquired lazily
+// vA35.0 (vA27 Tier A N38 port): mitmSuspended reports the count
+// suspended by the MOST RECENT ARM, not by entry — the arm paths
+// (console `prog arm`, mm CMD_PROG_ARM) call this with the
+// suspendRules() count. Entering PROG suspends nothing.
+void setMitmSuspended(uint8_t n);
 void loop();    // tester-present keepalive + chunk watchdog + Serial pump
 void exit();    // abort-if-active, release bus (idempotent)
+// vA32.0 (vA27 Tier A N35 port): true while a PROG transfer is
+// in flight (DOWNLOADING or STREAM_DONE). Autodet must refuse while
+// this is true — its post-scan reacquire exits PROG and aborts a
+// transfer that cannot resume.
+bool isTransferActive();
 
 // USB-console entry. `line` is the text after "prog".
 void console(char* line);

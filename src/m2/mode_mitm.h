@@ -79,9 +79,10 @@ uint8_t mmCfg(const uint8_t* p, uint8_t& applied);
 // [loopWinMs LE16][defRateLim LE16][active] (CMD_MITM_CFG read path).
 void mmCfgGet(uint8_t* out);
 
-// Phase 5 (PROG safety): suspend the rule table on PROG entry. A bridge
-// that modifies flash payloads is a brick vector (docs/SAFETY_REVIEW.md
-// §2), so entering PROG clears the table with an explicit notice.
+// Phase 5 (PROG safety): suspend the rule table on PROG arm (not
+// entry — vA35.0 N38). A bridge that modifies flash payloads is a
+// brick vector (docs/SAFETY_REVIEW.md §2), so arming PROG clears
+// the table with an explicit notice.
 // Returns the number of rules cleared. There is NO restore path —
 // re-adding rules afterwards is a deliberate user action.
 uint8_t suspendRules();

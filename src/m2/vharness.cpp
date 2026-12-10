@@ -5,6 +5,10 @@
 #include "isotp.h"
 #include "busstat.h"
 #include "debug.h"
+#include "mm_channel.h"  // Tier A M6: mm control-channel divert (Bee supervision)
+#ifndef SIM_M2
+#include <watchdog.h>
+#endif
 #include <due_can.h>
 #include <string.h>
 
@@ -26,6 +30,20 @@ SimMode simMode = SimMode::NORMAL;
 SuiteResult last;
 bool loopbackOk = false;
 bool begun = false;
+// Tier B (B4/M26): per-controller begun flags, from begin() returns.
+// exit() must only disable controllers that actually began — an
+// unchecked disable() on a never-begun controller drives the
+// transceiver-enable pin (Arduino 50/48 hazard, same class as M2RET).
+bool can0Begun = false;
+bool can1Begun = false;
+
+// Tier A M6 (2026-10-29 audit): mm control-channel divert, same pattern
+// as MITM/Gateway. Without this, entering HARNESS killed all web/BT
+// control: no mode loop pumped Serial, so CMD_HARNESS_RUN,
+// CMD_HARNESS_STATUS and SET_MODE (to leave) sat in the UART buffer
+// until overflow. The harness has no Serial data plane, so the divert
+// return value is ignored, as in MITM/Gateway.
+mm::Divert divert;
 
 void txCan1(uint32_t id, const uint8_t* d, uint8_t len)
 {
@@ -157,6 +175,15 @@ void setResult(SuiteResult& out, uint8_t idx, uint16_t id, bool pass,
     out.tests[idx].note[39] = '\0';
     out.nTests++;
     if (pass) out.nPass++;
+#ifndef SIM_M2
+    // vA30.0 watchdog fix F6 (stacked pass): runSuite() is ~12.5 s
+    // total, and it runs inside one loop pass before the mode loop
+    // and SD tick, so stacking it with a mount can exceed 16 s.
+    // Every test is bounded by its isotp timeout, so a completed
+    // test recorded here is genuine progress; a hang inside a test
+    // never reaches this kick.
+    watchdogReset();
+#endif
 }
 
 // Tester endpoint on CAN0.
@@ -174,23 +201,46 @@ isotp::Endpoint testerEp()
 
 void begin()
 {
+    // vA27.0 (C02, review F3): no stale divert state survives re-entry.
+    divert.sawF1 = false; divert.sawF1At = 0; divert.binActive = false;
     // Pin-safety: 255 = no transceiver-enable pin driving (invariant).
-    Can0.begin(TEST_BAUD, 255);
-    Can1.begin(TEST_BAUD, 255);
+    // Tier B (B4/M26): honour the begin() returns — a failed begin
+    // leaves its flag false, so exit() will not disable that
+    // controller (previously both disables ran unconditionally).
+    can0Begun = (Can0.begin(TEST_BAUD, 255) != 0);
+    can1Begun = (Can1.begin(TEST_BAUD, 255) != 0);
+    // vA32.0 (vA27 Tier A N37 port): begun-flag pattern, matching
+    // MITM/Gateway and modes::canBegin0/1 — filters only on begun
+    // controllers, presence per controller, begun only if both
+    // began, with a failure line. exit() was already begun-only and
+    // is untouched; selfcheck()/runSuite() already refuse when
+    // !begun, so no dead-leg run is possible.
     for (int f = 0; f < 7; f++) {
-        Can0.setRXFilter(f, 0, 0, false);
-        Can1.setRXFilter(f, 0, 0, false);
+        if (can0Begun) Can0.setRXFilter(f, 0, 0, false);
+        if (can1Begun) Can1.setRXFilter(f, 0, 0, false);
     }
-    busstat::setPresent(busstat::Bus::CAN_BUS0, true);
-    busstat::setPresent(busstat::Bus::CAN_BUS1, true);
+    busstat::setPresent(busstat::Bus::CAN_BUS0, can0Begun);
+    busstat::setPresent(busstat::Bus::CAN_BUS1, can1Begun);
     loopbackOk = false;
-    begun = true;
-    dbg::println(F("[vharness] begin: CAN0+CAN1 @500k (loopback required)"));
+    begun = can0Begun && can1Begun;
+    if (!begun)
+        dbg::println(F("[vharness] begin FAILED: one or both CAN controllers did not begin"));
+    else
+        dbg::println(F("[vharness] begin: CAN0+CAN1 @500k (loopback required)"));
 }
 
 void loop()
 {
-    if (!begun) return;
+    // Tier A M6: pump the Bee control channel FIRST, even before the
+    // begun check matters for supervision — a SET_MODE out of HARNESS
+    // must be answered even though pumpSim() below needs begun. (The
+    // divert consumes only F1 7E frames; all other bytes are dropped
+    // here, as the harness has no Serial data plane.)
+    while (Serial.available() > 0) {
+        uint8_t b = (uint8_t)Serial.read();
+        mm::divertByte(divert, b);
+    }
+    if (!begun || !loopbackOk) return;
     pumpSim();  // the scripted ECU lives on CAN1
 }
 
@@ -198,8 +248,11 @@ void exit()
 {
     busstat::setPresent(busstat::Bus::CAN_BUS0, false);
     busstat::setPresent(busstat::Bus::CAN_BUS1, false);
-    Can0.disable();
-    Can1.disable();
+    // Tier B (B4/M26): disable only controllers that began (see begin).
+    if (can0Begun) Can0.disable();
+    if (can1Begun) Can1.disable();
+    can0Begun = false;
+    can1Begun = false;
     begun = false;
     loopbackOk = false;
     dbg::println(F("[vharness] exit"));

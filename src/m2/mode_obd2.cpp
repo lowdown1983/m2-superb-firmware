@@ -10,6 +10,11 @@
 #include "pidreg.h"   // Phase 9: data-driven PID registry
 #include "capgate.h"  // Phase 9: capability gates
 #include "discover.h" // Phase 9: vehicle discovery engine
+#include "debug.h"    // D4: diagnostic events -> SD log
+#include "busstat.h"  // vA22.1 (logging only): periodic busstat summary in sweep()
+#ifndef SIM_M2
+#include <watchdog.h>
+#endif
 #include <due_can.h>
 
 namespace obd2 {
@@ -24,6 +29,13 @@ uint16_t intervalMs = 1000;
 uint8_t pids[16] = { 0x0C, 0x0D, 0x05, 0x0F, 0x11, 0x42 };  // RPM, speed, ECT, IAT, TPS, volts
 uint8_t pidsvc[16] = { 0x01, 0x01, 0x01, 0x01, 0x01, 0x01 };
 uint8_t nPids = 6;
+
+// vA21.0 (E3): OBD2 mode uses the corrected 15765-4 profile
+// explicitly (N_As 25 / N_Bs 75 / N_Cr 150 ms) at every requestMulti
+// call site below. The global default is NOT mutated, so UDS/PROG
+// callers that pass nullptr keep the 15765-2 profile. The timeoutMs
+// arguments at each call site (application timeouts) are unchanged.
+const isotp::Config kObdTp = isotp::profileIso15765_4();
 
 // ---- runtime ----
 bool active = false;
@@ -42,6 +54,16 @@ uint8_t sweepSlot = 0xFF;  // 0xFF = no slot
 // mm-channel divert state (same pattern as ELM/UDS).
 bool mmBinActive = false;
 bool sawF1 = false;
+uint32_t sawF1At = 0;  // vA27.0 (C02): valid only while sawF1 is true
+
+// vA27.0 (C02): expire a stale F1 prefix before handling the next byte
+// (see mm_channel.h for the 10 ms bound).
+inline void sawF1Expire()
+{
+    if (sawF1 && (uint32_t)(millis() - sawF1At) > mm::kSawF1TimeoutMs) {
+        sawF1 = false; sawF1At = 0;
+    }
+}
 
 bool validBaud(uint32_t b)
 {
@@ -59,11 +81,27 @@ void busRelease()
 
 bool busAcquire(uint32_t b)
 {
-    if (busSel == 0) modes::canBegin0(b);
-    else modes::canBegin1(b);
+    // vA31.0 (vA27 Tier A M10 port): honour the CAN-begin result.
+    // The old code discarded it, programmed filters, set busUp=true
+    // and returned true unconditionally, so a controller that never
+    // started was reported as up and later requests failed as
+    // generic timeouts instead of init failures.
+    bool ok = (busSel == 0) ? modes::canBegin0(b) : modes::canBegin1(b);
+    if (!ok) {
+        busUp = false;
+        dbg::print(F("[obd2] bus acquire FAILED CAN"));
+        dbg::print((uint32_t)busSel);
+        dbg::print(F(" @ "));
+        dbg::println(b);
+        return false;
+    }
     CANRaw* bp = (busSel == 0) ? &Can0 : &Can1;
     for (int m = 0; m < 7; m++) bp->setRXFilter(m, 0, 0, (m < 3));
     busUp = true;
+    dbg::print(F("[obd2] bus acquire CAN"));
+    dbg::print((uint32_t)busSel);
+    dbg::print(F(" @ "));
+    dbg::println(b);
     return true;
 }
 
@@ -99,16 +137,61 @@ void csvLine(uint8_t svc, uint8_t pid, const char* value)
     Serial.println(value);
 }
 
+// vA22.1 (logging only): two-digit hex for SD log lines. dbg::print()
+// with HEX does not zero-pad, so a bare print would turn 01 0C into
+// "1 C" and make the SD log unparseable against the CRD.
+void dbgHex2(uint8_t v)
+{
+    if (v < 0x10) dbg::print(F("0"));
+    dbg::print((uint32_t)v, HEX);
+}
+
 // Poll one (service, PID); returns true if an ECU answered.
+// Logging only (vA22.1): every outcome is mirrored to the SD log via
+// dbg:: (which is always-on for SD, independent of the USB debug flag).
+// Return value, CSV output, timeout, and request bytes are unchanged:
+// NO DATA still returns false immediately on timeout, and a mismatched
+// first response still returns false — it is now logged as MISMATCH
+// with the got SID/PID and sender, instead of silently vanishing.
+// That is the exact evidence the vA21.0 field run lacked: a late 0100
+// response landing during the next PID's wait shows up here as a
+// MISMATCH line, not as an unexplained fast NO DATA.
 bool pollPid(uint8_t svc, uint8_t pid)
 {
+    // Tier B (B4, M21): abort cleanly if the mode was exited mid-sweep.
+    // pollPid is only called from sweep() (verified), so the running
+    // guard cannot break single-shot polls — those use requestMulti
+    // directly. The mode manager's extended inModeLoop window already
+    // defers switches out of a sweep; this is the second layer for any
+    // other exit path (poller stop via mm reconfig, bus release).
+    if (!active || !running || !busUp) return false;
     uint8_t req[2] = { svc, pid };
     isotp::Response r;
-    uint8_t n = isotp::requestMulti(endpoint(), req, 2, &r, 1, 1000, 0);
-    if (n == 0) return false;
-    // Expect (0x40+svc) pid ...; tolerate extra bytes.
-    if (r.len < 2 || r.data[0] != (uint8_t)(0x40 + svc) || r.data[1] != pid)
+    uint32_t t0 = millis();
+    uint8_t n = isotp::requestMulti(endpoint(), req, 2, &r, 1, 1000, 0, &kObdTp);
+    uint32_t elapsed = millis() - t0;
+    dbg::print(F("[obd2] poll "));
+    dbgHex2(svc);
+    dbg::print(F(" "));
+    dbgHex2(pid);
+    if (n == 0) {
+        dbg::print(F(" NO DATA ("));
+        dbg::print(elapsed);
+        dbg::println(F(" ms)"));
         return false;
+    }
+    // Expect (0x40+svc) pid ...; tolerate extra bytes.
+    if (r.len < 2 || r.data[0] != (uint8_t)(0x40 + svc) || r.data[1] != pid) {
+        dbg::print(F(" MISMATCH got "));
+        if (r.len >= 2) { dbgHex2(r.data[0]); dbg::print(F(" ")); dbgHex2(r.data[1]); }
+        else dbg::print(F("short"));
+        dbg::print(F(" from "));
+        dbg::print(r.senderId, HEX);
+        dbg::print(F(" ("));
+        dbg::print(elapsed);
+        dbg::println(F(" ms)"));
+        return false;
+    }
     char val[48];
     // Phase 9: data-driven decode via the PID registry (replaces the
     // decodePid() switch). Unknown (svc,pid) -> raw hex fallback.
@@ -124,40 +207,145 @@ bool pollPid(uint8_t svc, uint8_t pid)
         val[p] = '\0';
     }
     csvLine(svc, pid, val);
+    dbg::print(F("[obd2] poll "));
+    dbgHex2(svc);
+    dbg::print(F(" "));
+    dbgHex2(pid);
+    dbg::print(F(" -> "));
+    dbg::print(r.senderId, HEX);
+    dbg::print(F(" "));
+    dbg::print(val);
+    dbg::print(F(" ("));
+    dbg::print(elapsed);
+    dbg::println(F(" ms)"));
     return true;
+}
+
+// Advance detectBaud through the staged -> 500k -> 250k -> staged
+// cycle (Tier A N3). Shared by the probe-failure and the
+// begin-failure paths: both must move on, or a baud that can never
+// begin (e.g. a wrong staged baud, if WAKEUP needs bus sync —
+// UNVERIFIED, see M14) would be retried forever and auto-detect
+// could never reach the correct baud.
+void advanceDetectBaud()
+{
+    if (detectBaud == baud) detectBaud = (baud == 500000) ? 250000 : 500000;
+    else if (detectBaud == 500000) detectBaud = 250000;
+    else if (detectBaud == 250000)
+        detectBaud = (baud != 500000 && baud != 250000) ? baud : 500000;
+    else detectBaud = baud;
 }
 
 bool detectOnce()
 {
-    // Try 0100 at detectBaud; alternate baud on failure.
+    // Tier A (N3): try the staged baud first, then fall back to
+    // 500k/250k, cycling staged -> 500k -> 250k -> staged (so a
+    // transient miss on a non-standard staged baud is retried on the
+    // next 5 s detect pass, not abandoned until poller restart).
+    // The staged baud is `baud`; detectBaud is seeded from it in
+    // startPoller()/begin().
     busRelease();
-    busAcquire(detectBaud);
+    // vA31.0 review fix F1 (M10): on a begin failure, advance before
+    // returning — returning without advancing would retry the same
+    // un-beginnable baud every 5 s forever.
+    if (!busAcquire(detectBaud)) {
+        dbg::print(F("[obd2] detect: begin failed at "));
+        dbg::print(detectBaud);
+        dbg::print(F(", trying "));
+        advanceDetectBaud();
+        dbg::println(detectBaud);
+        return false;
+    }
     uint8_t req[2] = { 0x01, 0x00 };
     isotp::Response r;
-    uint8_t n = isotp::requestMulti(endpoint(), req, 2, &r, 1, 800, 0);
+    uint8_t n = isotp::requestMulti(endpoint(), req, 2, &r, 1, 800, 0, &kObdTp);
     if (n > 0 && r.len >= 2 && r.data[0] == 0x41 && r.data[1] == 0x00) {
         protoLocked = true;
         return true;
     }
-    detectBaud = (detectBaud == 500000) ? 250000 : 500000;
+    dbg::print(F("[obd2] detect: no 0100 response at "));
+    dbg::print(detectBaud);
+    dbg::print(F(", trying "));
+    advanceDetectBaud();
+    dbg::println(detectBaud);
     return false;
+}
+
+bool sweepWasResponding = false;  // D4: transition-only sweep logging
+uint32_t lastBusstatAt = 0;  // vA22.1 (logging only): last busstat summary
+
+// vA22.1 (logging only): one bus's counters on one dbg line fragment.
+// Cumulative totals, never reset here — resetting would change what
+// other consumers (mm status, ELM) report, and a summary must not
+// mutate the thing it measures. Deltas are for offline analysis.
+// NOTE (N26): ovf below is software reassembly overflow only
+// (ISO-TP N_Cr/oversize/slot-full/SN-error, K-line queue overflow) —
+// ovf=0 does NOT prove zero native CAN mailbox/ring loss.
+void dbgBusstat(busstat::Bus b)
+{
+    const busstat::Stats& s = busstat::get(b);
+    dbg::print(F(" tx=")); dbg::print(s.txFrames);
+    dbg::print(F(" rx=")); dbg::print(s.rxFrames);
+    dbg::print(F(" ovf=")); dbg::print(s.rxOverflow);
+    dbg::print(F(" txfail=")); dbg::print(s.txFail);
+    dbg::print(F(" dropped=")); dbg::print(s.dropped);
+    dbg::print(F(" busoff=")); dbg::print(s.busOff);
 }
 
 void sweep()
 {
+    // Tier B (B4, M21): do not sweep at all unless the poller is
+    // running on a live bus. The per-PID re-check below is the point:
+    // the divert pump between PIDs can dispatch an mm reconfig that
+    // stops the poller, and the next PID must not transmit on a bus
+    // the mode no longer owns.
+    if (!active || !running || !busUp) return;
+    bool anyResp = false;
     for (uint8_t i = 0; i < nPids; i++) {
-        pollPid(pidsvc[i], pids[i]);
+        if (!active || !running || !busUp) break;
+        if (pollPid(pidsvc[i], pids[i])) anyResp = true;
+#ifndef SIM_M2
+        // vA30.0 watchdog fix F5: pollPid() is bounded by its
+        // 1,000 ms deadline, so a completed PID is progress, but a
+        // 16-PID sweep on a silent bus is ~16 s plus overhead and
+        // would false-reset without this kick. A hang inside one
+        // pollPid() never reaches it.
+        watchdogReset();
+#endif
         // Keep the mm divert alive between requests (blocking TX otherwise
         // starves the control channel).
         while (Serial.available() > 0) {
             uint8_t c = (uint8_t)Serial.read();
             if (mmBinActive) { if (mm::feedByte(c)) mmBinActive = false; continue; }
+            sawF1Expire();  // vA27.0 (C02)
             if (sawF1) {
                 sawF1 = false;
                 if (c == mm::CMD_MULTIMODE) { mm::reset(); mmBinActive = true; continue; }
-                if (c == mm::SYNC) { sawF1 = true; continue; }
-            } else if (c == mm::SYNC) { sawF1 = true; continue; }
+                if (c == mm::SYNC) { sawF1 = true; sawF1At = millis(); continue; }
+            } else if (c == mm::SYNC) { sawF1 = true; sawF1At = millis(); continue; }
         }
+    }
+    if (anyResp && !sweepWasResponding)
+        dbg::println(F("[obd2] sweep: responses resumed"));
+    if (!anyResp && sweepWasResponding)
+        dbg::println(F("[obd2] sweep: no responses (was responding)"));
+    sweepWasResponding = anyResp;
+    // vA22.1 (logging only): periodic busstat summary, first sweep after each poller start
+    // plus every 60 s after (lastBusstatAt reset in startPoller()). The vA21.0 field run had no busstat summary at
+    // all, so "no overflow lines" could not be read as "overflow = 0".
+    // This line makes that claim checkable. It reads counters only;
+    // it does not reset, filter, or gate any bus traffic. Scoped to
+    // OBD2 sweeps by design — ELM mode still has no periodic summary,
+    // which is a deliberate follow-on, not part of this change.
+    uint32_t now = millis();
+    if (lastBusstatAt == 0 || now - lastBusstatAt >= 60000) {
+        lastBusstatAt = now;
+        dbg::print(F("[obd2] busstat"));
+        dbg::print(F(" CAN0"));
+        dbgBusstat(busstat::Bus::CAN_BUS0);
+        dbg::print(F(" CAN1"));
+        dbgBusstat(busstat::Bus::CAN_BUS1);
+        dbg::println(F(""));
     }
 }
 
@@ -172,7 +360,11 @@ void slotRemove()
     if (sweepSlot != 0xFF) { txsched::remove(sweepSlot); sweepSlot = 0xFF; }
 }
 
-void slotArm()
+// vA28.0 (M31): returns false when the scheduler table is full
+// (txsched::add returns 0xFF) — the old void version stored 0xFF
+// unchecked and startPoller set running = true anyway, leaving a
+// poller that reported running and never swept.
+bool slotArm()
 {
     slotRemove();
     txsched::Slot s;
@@ -183,12 +375,51 @@ void slotArm()
     s.count = -1;            // infinite
     s.onFire = sweepTick;
     sweepSlot = txsched::add(s);
+    return sweepSlot != 0xFF;
 }
 
 void startPoller()
 {
     slotRemove();
-    running = true; protoLocked = false; detectBaud = 500000; lastDetectAt = 0;
+    // vA28.0 (M31): a full scheduler table means the poller did NOT
+    // start — report it explicitly instead of a running-but-dead
+    // poller. running stays false, so mmStatus/mmCtl and
+    // printStatus all surface running=0/stopped with no further
+    // change. (Deliberately NOT freeing suspended foreign slots:
+    // slot ownership belongs to the slot's owner.)
+    if (!slotArm()) {
+        running = false;
+        SerialUSB.println(F("poll: scheduler full, poller not started"));
+        dbg::println(F("[obd2] poll: scheduler full, poller not started"));
+        return;
+    }
+    // Tier A (N3): seed detection from the staged baud, not 500k.
+    running = true; protoLocked = false; detectBaud = baud; lastDetectAt = 0;
+    lastBusstatAt = 0;  // vA22.1 (review F3): busstat summary prints on the
+    // first sweep after each poller start, not only after boot.
+    dbg::print(F("[obd2] poller started: interval "));
+    dbg::print((uint32_t)intervalMs);
+    dbg::print(F(" ms, "));
+    dbg::print((uint32_t)nPids);
+    dbg::print(F(" PIDs, CAN"));
+    dbg::print((uint32_t)busSel);
+    dbg::print(F(" @ "));
+    dbg::println(baud);
+    // vA22.1 (logging only): the poll list itself, at poller start.
+    // The vA21.0 field run could not rule out "the GUI changed the
+    // list" because the list was never logged; mm OBD2_CFG was in fact
+    // never sent that session, but the SD log did not prove it. This
+    // line, together with the per-PID poll lines, closes that gap.
+    // It logs the staged list only — it does not change it.
+    dbg::print(F("[obd2] poll list:"));
+    for (uint8_t i = 0; i < nPids; i++) {
+        dbg::print(F(" "));
+        dbgHex2(pidsvc[i]);
+        dbg::print(F(" "));
+        dbgHex2(pids[i]);
+        if (i + 1 < nPids) dbg::print(F(","));
+    }
+    dbg::println(F(""));
 }
 
 void stopPoller()
@@ -218,11 +449,25 @@ void dtcScan(uint8_t svc)
         SerialUSB.println(F("OBD2 mode is not active."));
         return;
     }
-    if (!busUp) { busAcquire(baud); }  // lazy (ownership rule)
+    // vA31.0 (M10): lazy acquire, but an init failure is NO DATA with
+    // an init-failure line — not a generic timeout after a dead bus.
+    if (!busUp && !busAcquire(baud)) {
+        SerialUSB.println(F("NO DATA"));
+        dbg::println(F("[obd2] dtc scan init failure, NO DATA"));
+        return;
+    }
     uint8_t req[1] = { svc };
-    isotp::Response rs[4];
-    uint8_t n = isotp::requestMulti(endpoint(), req, 1, rs, 4, 1500, 200);
-    if (n == 0) { SerialUSB.println(F("NO DATA")); return; }
+    // Tier A (N3): 8 responders, like ELM's obdCan() — the Bolt answers
+    // with 5 ECUs, so a 4-responder cap silently dropped the 5th.
+    isotp::Response rs[8];
+    uint8_t n = isotp::requestMulti(endpoint(), req, 1, rs, 8, 1500, 200, &kObdTp);
+    if (n == 0) {
+        SerialUSB.println(F("NO DATA"));
+        dbg::print(F("[obd2] dtc scan svc=0x"));
+        dbg::print((uint32_t)svc, HEX);
+        dbg::println(F(" NO DATA"));
+        return;
+    }
     uint8_t wantSid = (uint8_t)(0x40 + svc);
     for (uint8_t i = 0; i < n; i++) {
         const isotp::Response& r = rs[i];
@@ -247,26 +492,39 @@ void dtcClear()
     if (!active) { SerialUSB.println(F("OBD2 mode is not active.")); return; }
     if (!capgate::require(capgate::Grant::ALLOW_DIAGNOSTIC_WRITE, "OBD2 clear DTCs"))
         return;
-    if (!busUp) { busAcquire(baud); }
+    if (!busUp && !busAcquire(baud)) {  // vA31.0 (M10)
+        SerialUSB.println(F("NO DATA"));
+        dbg::println(F("[obd2] dtc clear init failure, NO DATA"));
+        return;
+    }
     uint8_t req[1] = { 0x04 };
     isotp::Response r;
-    uint8_t n = isotp::requestMulti(endpoint(), req, 1, &r, 1, 1000, 0);
+    uint8_t n = isotp::requestMulti(endpoint(), req, 1, &r, 1, 1000, 0, &kObdTp);
     if (n > 0 && r.len >= 1 && r.data[0] == 0x44)
         SerialUSB.println(F("Clear accepted."));
-    else
+    else {
         SerialUSB.println(F("NO DATA"));
+        dbg::println(F("[obd2] dtc clear (svc 04) NO DATA"));
+    }
 }
 
 // Phase 9: service 02 freeze frame: 02 <pid> <frame#>.
 void freezeFrame(uint8_t pid, uint8_t frame)
 {
     if (!active) { SerialUSB.println(F("OBD2 mode is not active.")); return; }
-    if (!busUp) { busAcquire(baud); }
+    if (!busUp && !busAcquire(baud)) {  // vA31.0 (M10)
+        SerialUSB.println(F("NO DATA"));
+        dbg::println(F("[obd2] freeze frame init failure, NO DATA"));
+        return;
+    }
     uint8_t req[3] = { 0x02, pid, frame };
     isotp::Response r;
-    uint8_t n = isotp::requestMulti(endpoint(), req, 3, &r, 1, 1000, 0);
+    uint8_t n = isotp::requestMulti(endpoint(), req, 3, &r, 1, 1000, 0, &kObdTp);
     if (n == 0 || r.len < 3 || r.data[0] != 0x42 || r.data[1] != pid) {
         SerialUSB.println(F("NO DATA"));
+        dbg::print(F("[obd2] freeze frame pid=0x"));
+        dbg::print((uint32_t)pid, HEX);
+        dbg::println(F(" NO DATA"));
         return;
     }
     char val[48];
@@ -287,26 +545,41 @@ void obdControl(uint8_t tid)
     if (!active) { SerialUSB.println(F("OBD2 mode is not active.")); return; }
     if (!capgate::require(capgate::Grant::ALLOW_DIAGNOSTIC_WRITE, "OBD2 service 08"))
         return;
-    if (!busUp) { busAcquire(baud); }
+    if (!busUp && !busAcquire(baud)) {  // vA31.0 (M10)
+        SerialUSB.println(F("NO DATA"));
+        dbg::println(F("[obd2] control init failure, NO DATA"));
+        return;
+    }
     uint8_t req[2] = { 0x08, tid };
     isotp::Response r;
-    uint8_t n = isotp::requestMulti(endpoint(), req, 2, &r, 1, 1000, 0);
+    uint8_t n = isotp::requestMulti(endpoint(), req, 2, &r, 1, 1000, 0, &kObdTp);
     if (n > 0 && r.len >= 2 && r.data[0] == 0x48 && r.data[1] == tid)
         SerialUSB.println(F("Control accepted."));
-    else
+    else {
         SerialUSB.println(F("NO DATA"));
+        dbg::print(F("[obd2] control tid=0x"));
+        dbg::print((uint32_t)tid, HEX);
+        dbg::println(F(" NO DATA"));
+    }
 }
 
 // Phase 9: service 09 info PIDs via the registry (0902 = VIN).
 void vehInfo(uint8_t pid)
 {
     if (!active) { SerialUSB.println(F("OBD2 mode is not active.")); return; }
-    if (!busUp) { busAcquire(baud); }
+    if (!busUp && !busAcquire(baud)) {  // vA31.0 (M10)
+        SerialUSB.println(F("NO DATA"));
+        dbg::println(F("[obd2] veh info init failure, NO DATA"));
+        return;
+    }
     uint8_t req[2] = { 0x09, pid };
     isotp::Response r;
-    uint8_t n = isotp::requestMulti(endpoint(), req, 2, &r, 1, 1500, 200);
+    uint8_t n = isotp::requestMulti(endpoint(), req, 2, &r, 1, 1500, 200, &kObdTp);
     if (n == 0 || r.len < 2 || r.data[0] != 0x49 || r.data[1] != pid) {
         SerialUSB.println(F("NO DATA"));
+        dbg::print(F("[obd2] veh info pid=0x"));
+        dbg::print((uint32_t)pid, HEX);
+        dbg::println(F(" NO DATA"));
         return;
     }
     char val[64];
@@ -320,7 +593,12 @@ void vehInfo(uint8_t pid)
 
 bool hexByte(const char* t, uint8_t& out)
 {
-    if (t[0] == '\0' || t[2] != '\0') return false;
+    // vA28.0 (M32b): the old check never required t[1], so a 1-char
+    // entry ("C") read t[2] past the NUL — an out-of-bounds read.
+    // Require exactly 2 characters. This only turns the OOB case
+    // into a deterministic reject; every other caller's accepted
+    // inputs (obd2 info/ff/ctl single-PID paths) are unchanged.
+    if (t == nullptr || t[0] == '\0' || t[1] == '\0' || t[2] != '\0') return false;
     char* e; long v = strtol(t, &e, 16);
     if (*e != '\0' || v < 0 || v > 0xFF) return false;
     out = (uint8_t)v;
@@ -354,10 +632,10 @@ void begin()
     running = false;
     busUp = false;
     protoLocked = false;
-    detectBaud = 500000;
+    detectBaud = baud;  // Tier A (N3): staged baud first; startPoller re-seeds.
     lastDetectAt = 0;
     sweepSlot = 0xFF;
-    mmBinActive = false; sawF1 = false;
+    mmBinActive = false; sawF1 = false; sawF1At = 0;
     SerialUSB.println(F("OBD2 poller: 'obd2 start' begins. CSV goes to the Bee link."));
 }
 
@@ -370,12 +648,13 @@ void loop()
             if (mm::feedByte(c)) mmBinActive = false;
             continue;
         }
+        sawF1Expire();  // vA27.0 (C02)
         if (sawF1) {
             sawF1 = false;
             if (c == mm::CMD_MULTIMODE) { mm::reset(); mmBinActive = true; continue; }
-            if (c == mm::SYNC) { sawF1 = true; continue; }
+            if (c == mm::SYNC) { sawF1 = true; sawF1At = millis(); continue; }
         } else if (c == mm::SYNC) {
-            sawF1 = true;
+            sawF1 = true; sawF1At = millis();
             continue;
         }
     }
@@ -387,6 +666,8 @@ void loop()
             if (detectOnce()) {
                 SerialUSB.print(F("[obd2] protocol locked at "));
                 SerialUSB.println(detectBaud);
+                dbg::print(F("[obd2] protocol locked at "));
+                dbg::println(detectBaud);
                 slotArm();  // Phase 6: scheduler takes over the sweep cadence
             }
         }
@@ -398,6 +679,7 @@ void loop()
 
 void exit()
 {
+    dbg::println(F("[obd2] poller stopped: mode exit"));
     stopPoller();
     busRelease();  // idempotent; manager's quiesceBuses() follows
     active = false;
@@ -419,17 +701,30 @@ void console(char* line)
     if (strcasecmp(tok, "start") == 0) {
         if (!active) { SerialUSB.println(F("OBD2 mode is not active.")); return; }
         startPoller();
-        SerialUSB.println(F("Poller started (auto-detect 500k/250k)."));
+        // vA28.0 (M31): startPoller already printed the scheduler-full
+        // error when it failed; do not follow it with a contradictory
+        // "Poller started" line.
+        if (running)
+            SerialUSB.println(F("Poller started (tries staged baud first, then 500k/250k)."));
         return;
     }
     if (strcasecmp(tok, "stop") == 0) {
+        dbg::println(F("[obd2] poller stopped: console stop"));
         stopPoller();
         SerialUSB.println(F("Poller stopped."));
         return;
     }
     if (strcasecmp(tok, "interval") == 0) {
         char* a = strtok_r(nullptr, " \t", &save);
-        uint32_t ms = a ? (uint32_t)strtoul(a, nullptr, 10) : 0;
+        // vA34.0 (vA27 Tier A N11 port, end-pointer check):
+        // unchecked strtoul accepted trailing garbage, so
+        // "100abc" silently became 100.
+        char* e = nullptr;
+        uint32_t ms = a ? (uint32_t)strtoul(a, &e, 10) : 0;
+        if (a && (e == a || *e != '\0')) {
+            SerialUSB.println(F("usage: obd2 interval <100..60000>"));
+            return;
+        }
         if (ms >= 100 && ms <= 60000) {
             intervalMs = (uint16_t)ms;
             // Phase 6: live re-arm of the scheduler slot when polling.
@@ -445,7 +740,12 @@ void console(char* line)
         if (!a) { SerialUSB.println(F("usage: obd2 pids 010C,010D,0902")); return; }
         uint8_t np[16], ns[16]; uint8_t nn = 0;
         char* save2 = nullptr;
-        for (char* p = strtok_r(a, ",", &save2); p && nn < 16; p = strtok_r(nullptr, ",", &save2)) {
+        // vA34.0 (N11): p is hoisted so the >16 check below can
+        // see it — the loop's increment fetches the 17th token
+        // into p before the nn < 16 condition fails, so testing
+        // with a fresh strtok_r call would only warn at >= 18.
+        char* p = nullptr;
+        for (p = strtok_r(a, ",", &save2); p && nn < 16; p = strtok_r(nullptr, ",", &save2)) {
             size_t L = strlen(p);
             uint8_t svc = 0x01, pid = 0;
             char* e = nullptr;
@@ -458,13 +758,28 @@ void console(char* line)
                 long pv = strtol(pb, &e, 16);
                 if (*e != '\0') { SerialUSB.println(F("Bad PID hex.")); return; }
                 pid = (uint8_t)pv;
+            } else if (L == 2) {
+                // Bare PID, svc 01 (e.g. "0C").
+                if (!hexByte(p, pid)) { SerialUSB.println(F("Bad PID hex.")); return; }
             } else {
-                const char* t = (L > 2) ? p + L - 2 : p;
-                if (!hexByte(t, pid)) { SerialUSB.println(F("Bad PID hex.")); return; }
+                // vA28.0 (M32a): only L==2 and L==4 are accepted. The
+                // old fall-through took the last 2 chars of ANY
+                // other length, so "0100C" (L==5) was silently
+                // accepted as PID 0C svc 01, dropping "010" with no
+                // signal. Anything else is an error with no state
+                // change (the temporaries commit only after the loop).
+                SerialUSB.println(F("Bad PID hex.")); return;
             }
             ns[nn] = svc; np[nn] = pid; nn++;
         }
         if (nn == 0) { SerialUSB.println(F("No PIDs parsed.")); return; }
+        // vA34.0 (N11, >16 warning): the loop above stops silently
+        // at 16 and used to report the truncated count as set. If
+        // a 17th token was fetched (p != nullptr), warn — the
+        // first 16 are still committed. Exactly 16 fetches NULL
+        // in the increment, so no warning; exactly 17 warns.
+        if (nn == 16 && p != nullptr)
+            SerialUSB.println(F("Warning: PID list truncated to 16 (first 16 kept)."));
         nPids = nn;
         for (uint8_t i = 0; i < nn; i++) { pids[i] = np[i]; pidsvc[i] = ns[i]; }
         SerialUSB.print(nPids); SerialUSB.println(F(" (svc,PID) pair(s) set."));
@@ -474,16 +789,23 @@ void console(char* line)
         char* a = strtok_r(nullptr, " \t", &save);
         if (a && (a[0] == '0' || a[0] == '1') && a[1] == '\0') {
             uint8_t nb = (uint8_t)(a[0] - '0');
-            if (nb != busSel) { busSel = nb; stopPoller(); busRelease(); }
+            if (nb != busSel) { busSel = nb; dbg::println(F("[obd2] poller stopped: bus change")); stopPoller(); busRelease(); }
             SerialUSB.print(F("OBD2 bus: CAN")); SerialUSB.println(busSel);
         } else SerialUSB.println(F("usage: obd2 bus 0|1"));
         return;
     }
     if (strcasecmp(tok, "baud") == 0) {
         char* a = strtok_r(nullptr, " \t", &save);
-        uint32_t b = a ? (uint32_t)strtoul(a, nullptr, 10) : 0;
+        // vA34.0 (N11, end-pointer check): "500000x" silently
+        // became 500000 under unchecked strtoul.
+        char* e = nullptr;
+        uint32_t b = a ? (uint32_t)strtoul(a, &e, 10) : 0;
+        if (a && (e == a || *e != '\0')) {
+            SerialUSB.println(F("usage: obd2 baud <100000|125000|250000|500000|800000|1000000>"));
+            return;
+        }
         if (validBaud(b)) {
-            if (b != baud) { baud = b; stopPoller(); busRelease(); }
+            if (b != baud) { baud = b; dbg::println(F("[obd2] poller stopped: baud change")); stopPoller(); busRelease(); }
             SerialUSB.print(F("OBD2 baud: ")); SerialUSB.println(baud);
         } else SerialUSB.println(F("usage: obd2 baud <100000|125000|250000|500000|800000|1000000>"));
         return;
@@ -539,6 +861,7 @@ void console(char* line)
     }
     if (strcasecmp(tok, "discover") == 0) {
         // Phase 9: stop our own bus activity first, then run the scan.
+        dbg::println(F("[obd2] poller stopped: discover"));
         stopPoller();
         busRelease();
         discover::Result r;
@@ -560,10 +883,18 @@ uint8_t mmCfg(uint8_t bus, uint32_t baudIn, uint16_t intervalIn,
     if (bus > 1 || !validBaud(baudIn)) return mm::ST_BAD_ARG;
     if (intervalIn < 100 || intervalIn > 60000) return mm::ST_BAD_ARG;
     if (nPidsIn == 0 || nPidsIn > 16) return mm::ST_BAD_ARG;
+    dbg::println(F("[obd2] poller stopped: reconfig"));
     stopPoller();  // reconfig stops the poller (safe)
     busSel = bus; baud = baudIn; intervalMs = intervalIn;
     nPids = nPidsIn;
-    for (uint8_t i = 0; i < nPidsIn; i++) pids[i] = pidsIn[i];
+    // Tier A (M34): the mm payload carries PID bytes only, so service
+    // 01 is the only honest interpretation. Without this, a stale
+    // console service (e.g. 09 from `obd2 pids 0902`) survived a GUI
+    // list change and the poller sent service 09 PID 0C/0D.
+    for (uint8_t i = 0; i < nPidsIn; i++) {
+        pids[i] = pidsIn[i];
+        pidsvc[i] = 0x01;
+    }
     busRelease();
     return mm::ST_OK;
 }
@@ -575,6 +906,7 @@ uint8_t mmCtl(uint8_t start, uint8_t& runningOut)
     if (start) {
         startPoller();
     } else {
+        dbg::println(F("[obd2] poller stopped: mm stop"));
         stopPoller();
     }
     runningOut = running ? 1 : 0;
@@ -596,6 +928,7 @@ uint8_t mmDiscover(uint8_t bus)
 {
     if (bus > 1) return mm::ST_BAD_ARG;
     if (!active) return mm::ST_ERR;  // only valid in OBD2 mode
+    dbg::println(F("[obd2] poller stopped: discover"));
     stopPoller();
     busRelease();
     discover::Result r;

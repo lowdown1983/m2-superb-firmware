@@ -7,6 +7,9 @@
 #include "capgate.h"
 #include "mode_manager.h"  // manager() accessor for staged baud apply
 #include "mode_gateway.h"  // gateway table export/import
+#include "mm_channel.h"   // vA31.0 (M19): mm::ST_OK for the map-install check
+#include "sdlog.h"         // vA6.0: sdIgnoreCd in reserved bit 0
+#include "linklog.h"       // vA18.0 (D9): linkLogLevel in reserved bits 1-2
 #include "debug.h"
 #include <string.h>
 
@@ -15,8 +18,17 @@ namespace {
 
 Profile ram;          // working copy (what save() captures / load() applies)
 bool ramValid = false;
+bool lastLoadMapsFailed = false;  // vA31.0 (F2): see loadMapsFailed()
 
 // Pack the live ISO-TP default into the 15-byte CMD_ISOTP_CFG layout.
+// vA21.0 (review MAJOR-1): this legacy layout does NOT carry nAsMs
+// or nWftMax. A profile saved after `isotp set nas 25` does not
+// contain 25, and loading a profile does not restore it. That is a
+// documented limitation of the 15-byte format, not a silent reset:
+// applyIsotp() below starts from the live default, so a profile
+// load preserves the current nAs/nWftMax instead of resetting
+// them to 1000/3. Extending the blob would change the mm wire
+// format and is out of scope for this change.
 void captureIsotp(uint8_t* out)
 {
     isotp::Config c;
@@ -25,8 +37,8 @@ void captureIsotp(uint8_t* out)
     out[1] = (uint8_t)((c.nBsMs >> 8) & 0xFF);
     out[2] = (uint8_t)(c.nCrMs & 0xFF);
     out[3] = (uint8_t)((c.nCrMs >> 8) & 0xFF);
-    out[4] = (uint8_t)(c.p2Ms & 0xFF);
-    out[5] = (uint8_t)((c.p2Ms >> 8) & 0xFF);
+    out[4] = (uint8_t)(c.p2InfoMs & 0xFF);
+    out[5] = (uint8_t)((c.p2InfoMs >> 8) & 0xFF);
     out[6] = (uint8_t)(c.p2StarMs & 0xFF);
     out[7] = (uint8_t)((c.p2StarMs >> 8) & 0xFF);
     out[8] = c.maxBlockSize;
@@ -40,12 +52,16 @@ void captureIsotp(uint8_t* out)
 
 // Apply a 15-byte blob as the ISO-TP default (same validation as the mm
 // path: reject out-of-range rather than clamping silently).
+// vA21.0 (review MAJOR-1): start from the LIVE default, as in
+// mmIsotpCfgCb, so a profile load preserves nAsMs/nWftMax (which
+// the blob cannot carry) instead of silently resetting them.
 bool applyIsotp(const uint8_t* p)
 {
     isotp::Config c;
+    isotp::getDefault(c);
     c.nBsMs = (uint16_t)p[0] | ((uint16_t)p[1] << 8);
     c.nCrMs = (uint16_t)p[2] | ((uint16_t)p[3] << 8);
-    c.p2Ms = (uint16_t)p[4] | ((uint16_t)p[5] << 8);
+    c.p2InfoMs = (uint16_t)p[4] | ((uint16_t)p[5] << 8);
     c.p2StarMs = (uint16_t)p[6] | ((uint16_t)p[7] << 8);
     c.maxBlockSize = p[8];
     c.stMin = p[9];
@@ -75,7 +91,42 @@ bool deserialize(const uint8_t* in, uint16_t len, Profile& pr)
     pr.name[15] = '\0';
     if (pr.nFilters > MAX_PFILTERS || pr.nGwMaps > MAX_PGWMAPS) return false;
     if (pr.txPerm > 4 || pr.proto > PROTO_SWCAN) return false;
+    // NOTE: reserved is deliberately NOT validated — bits 1-2 carry the
+    // D9 linkLogLevel on newer builds and must not reject the profile.
     return true;
+}
+
+// D9: decode the stored link-log level (reserved bits 1-2; 0 = unset).
+uint8_t storedLinkLevel(const Profile& pr)
+{
+    return (uint8_t)((pr.reserved >> 1) & 0x03);
+}
+
+// Fresh "default" profile for the RMW helpers when no valid stored
+// profile exists (shared by updateSdIgnoreCd / updateLinkLogLevel).
+// Vehicle fields use fixed defaults (NOT live capture — there is no
+// stored profile to protect, and live values post-reboot are defaults
+// anyway); ISO-TP uses the live default so the blob is valid (a zeroed
+// blob would be skipped on a later load).
+void makeDefaultProfile(Profile& pr)
+{
+    memset(&pr, 0, sizeof(pr));
+    pr.version = PROFILE_VERSION;
+    strncpy(pr.name, "default", 15);
+    pr.name[15] = '\0';
+    pr.can0Baud = 500000;
+    pr.can1Baud = 500000;
+    pr.swcanSpeed = 33333;
+    pr.proto = PROTO_CAN;
+    pr.frameFmt = 0;
+    pr.diagAddr = 0;
+    captureIsotp(pr.isotpCfg);
+    pr.nFilters = 0;
+    pr.nGwMaps = 0;
+    pr.txPerm = (uint8_t)capgate::current();
+    pr.logMode = 1;
+    pr.retryLim = 3;
+    pr.reserved = 0;
 }
 
 } // namespace (anonymous)
@@ -86,6 +137,20 @@ void init()
     uint8_t buf[sizeof(Profile)];
     uint16_t n = flashstore::load(buf, sizeof(buf));
     ramValid = (n > 0) && deserialize(buf, n, ram);
+    // vA6.0 (adversarial-review Blocker 1): apply ONLY the persisted
+    // sdIgnoreCd flag at boot. Do NOT call full load() here — that would
+    // silently apply stored CAN bauds / filters / gateway / txPerm,
+    // which is forbidden (profile apply is explicit-only). sdlog needs
+    // its flag before any mount attempt; everything else stays staged
+    // until an explicit `profile load`.
+    // vA18.0 (D9): the persisted linkLogLevel rides along — it is also
+    // an always-on logging setting, not a vehicle setting. Bits 1-2 = 0
+    // means unset: linklog keeps its compiled-in default (2).
+    if (ramValid) {
+        sdlog::setIgnoreCd((ram.reserved & 0x01) != 0);
+        uint8_t lvl = storedLinkLevel(ram);
+        if (lvl >= 1 && lvl <= 3) linklog::setLevel(lvl, "boot");
+    }
 }
 
 bool has() { return ramValid; }
@@ -150,7 +215,12 @@ bool save(const char* pname)
     pr.txPerm = (uint8_t)capgate::current();
     pr.logMode = 1;   // on-demand (logrec default)
     pr.retryLim = 3;
-    pr.reserved = 0;
+    // vA6.0: reserved bit 0 = sdIgnoreCd (live sdlog setting).
+    // vA18.0 (D9): bits 1-2 = linkLogLevel (live linklog level) — save()
+    // must carry them too, or an explicit profile save would silently
+    // reset the persisted level to unset.
+    pr.reserved = (uint8_t)((sdlog::ignoreCd() ? 0x01 : 0x00) |
+                            (uint8_t)(linklog::level() << 1));
 
     uint8_t buf[sizeof(Profile)];
     uint16_t n = serialize(pr, buf);
@@ -166,8 +236,71 @@ bool save(const char* pname)
     return true;
 }
 
+bool updateSdIgnoreCd(bool ignore)
+{
+    // Apply live first so the running firmware matches the stored value
+    // even if the flash write below fails (the caller reports that).
+    sdlog::setIgnoreCd(ignore);
+    Profile pr;
+    if (ramValid) {
+        // Read-modify-write: start from the STORED profile, not live
+        // settings. Only reserved bit 0 changes; everything else is
+        // preserved verbatim (name, CAN bauds, filters, gateway, txPerm).
+        pr = ram;
+    } else {
+        // No valid stored profile: build a fresh "default" profile.
+        makeDefaultProfile(pr);
+    }
+    pr.reserved = (uint8_t)((pr.reserved & 0xFE) | (ignore ? 0x01 : 0x00));
+    uint8_t buf[sizeof(Profile)];
+    uint16_t n = serialize(pr, buf);
+    // Counter handling lives in flashstore::save (monotonic saveCounter,
+    // inactive-slot write, read-back + CRC verify) — same call save()
+    // makes. No manual counter work here.
+    if (!flashstore::save(buf, n)) {
+        dbg::println(F("[profiles] updateSdIgnoreCd: flashstore FAILED"));
+        return false;
+    }
+    ram = pr;
+    ramValid = true;
+    dbg::print(F("[profiles] sdIgnoreCd persisted: "));
+    dbg::println(ignore ? F("on") : F("off"));
+    return true;
+}
+
+bool updateLinkLogLevel(uint8_t level)
+{
+    if (level < 1 || level > 3) return false;
+    // Apply live first so the running firmware matches the stored value
+    // even if the flash write below fails (the caller reports that).
+    linklog::setLevel(level, "persist");
+    Profile pr;
+    if (ramValid) {
+        // Read-modify-write: start from the STORED profile. Only
+        // reserved bits 1-2 change; everything else preserved verbatim.
+        pr = ram;
+    } else {
+        makeDefaultProfile(pr);
+    }
+    pr.reserved = (uint8_t)((pr.reserved & 0xF9) | (uint8_t)(level << 1));
+    uint8_t buf[sizeof(Profile)];
+    uint16_t n = serialize(pr, buf);
+    if (!flashstore::save(buf, n)) {
+        dbg::println(F("[profiles] updateLinkLogLevel: flashstore FAILED"));
+        return false;
+    }
+    ram = pr;
+    ramValid = true;
+    dbg::print(F("[profiles] linkLogLevel persisted: "));
+    dbg::println((uint32_t)level);
+    return true;
+}
+
+bool loadMapsFailed() { return lastLoadMapsFailed; }
+
 bool load()
 {
+    lastLoadMapsFailed = false;
     if (!ramValid) return false;
     modes::ModeManager* mgr = modes::manager();
     uint8_t applied = 0;
@@ -207,21 +340,67 @@ bool load()
         busfilter::add(f);
     }
 
-    gateway::mmMapDel(0xFF, applied);  // clear all first
-    for (uint8_t i = 0; i < ram.nGwMaps; i++) {
-        uint8_t idx = 0;
-        // MODIFY mappings need arm-confirm on the mm path; a profile load
-        // is itself an explicit user action, but the arm is the second
-        // factor — stage them via the normal path (first call stages).
-        // Documented limitation: MODIFY entries need a second identical
-        // load to arm-confirm. PASS entries apply immediately.
-        gateway::mmMapAdd(ram.gwMaps[i], idx);
-    }
-
+    // vA31.0 (vA27 Tier A M19 port): escalate BEFORE the gateway map
+    // loop, not after. The old order cleared (disarming) then staged
+    // each MODIFY map with a single call, and only escalated the grant
+    // afterwards — so a MODIFY map could never install (the grant it
+    // needs was not yet held at add time, and clear-all disarms before
+    // every load, so a second identical load staged but never
+    // installed either), yet load() still reported success.
     // Transmit permissions: escalate toward the stored ceiling through the
     // normal upward-only path (never silently, never downward).
     if (ram.txPerm > (uint8_t)capgate::current())
         capgate::escalate((capgate::Grant)ram.txPerm);
+
+    gateway::mmMapDel(0xFF, applied);  // clear all first
+    bool gwOk = true;
+    for (uint8_t i = 0; i < ram.nGwMaps; i++) {
+        uint8_t idx = 0;
+        uint8_t st = gateway::mmMapAdd(ram.gwMaps[i], idx);
+        // MODIFY maps (payload byte 16 == ACT_MODIFY) stage on the
+        // first call (idx 0xFE, arm-confirm pending) and install only
+        // on an identical second call with no clear between — so call
+        // twice in immediate succession and require a real index.
+        // PASS entries install on the first call; the second call for
+        // a PASS entry would duplicate it, so only MODIFY gets two.
+        if (st == mm::ST_OK && idx == 0xFE &&
+            ram.gwMaps[i][16] == gateway::ACT_MODIFY) {
+            st = gateway::mmMapAdd(ram.gwMaps[i], idx);
+        }
+        if (st != mm::ST_OK || idx == 0xFE) {
+            dbg::print(F("[profiles] load: gateway map "));
+            dbg::print((uint32_t)i);
+            dbg::println(F(" failed to install"));
+            gwOk = false;
+        }
+    }
+    // vA6.0: apply the persisted ignore-CD setting (reserved bit 0).
+    // vA18.0 (D9): apply the persisted linkLogLevel too (bits 1-2;
+    // 0 = unset, keep the live level). These apply even when a gateway
+    // map failed below — the failure withholds only the success claim,
+    // it must not silently drop unrelated profile settings.
+    sdlog::setIgnoreCd((ram.reserved & 0x01) != 0);
+    {
+        uint8_t lvl = storedLinkLevel(ram);
+        if (lvl >= 1 && lvl <= 3) linklog::setLevel(lvl, "profile");
+    }
+
+    if (!gwOk) {
+        // A load that reports success while a mapping silently did not
+        // install is the bug this port fixes — report failure instead.
+        // Note: earlier maps in this loop stay installed; only the
+        // success claim is withheld, so the caller can inspect and
+        // retry rather than drive on a half-installed table.
+        // vA31.0 review fix F2: the WARNING must be console-visible,
+        // not dbg-only, and the caller must be able to tell this
+        // failure apart from "no stored profile" (see loadMapsFailed).
+        lastLoadMapsFailed = true;
+        SerialUSB.println(F("WARNING: profile loaded, but one or more gateway maps failed to install."));
+        dbg::print(F("[profiles] loaded '"));
+        dbg::print(ram.name);
+        dbg::println(F("' — WARNING: one or more gateway maps failed to install"));
+        return false;
+    }
 
     dbg::print(F("[profiles] loaded '"));
     dbg::print(ram.name);
@@ -268,7 +447,15 @@ void show()
     SerialUSB.print(F(" logMode: "));
     SerialUSB.print(ram.logMode);
     SerialUSB.print(F(" retryLim: "));
-    SerialUSB.println(ram.retryLim);
+    SerialUSB.print(ram.retryLim);
+    SerialUSB.print(F(" sdIgnoreCd: "));
+    SerialUSB.println((ram.reserved & 0x01) ? F("on") : F("off"));
+    SerialUSB.print(F("linkLogLevel: "));
+    {
+        uint8_t lvl = storedLinkLevel(ram);
+        if (lvl == 0) SerialUSB.println(F("unset (default 2)"));
+        else SerialUSB.println(lvl);
+    }
     SerialUSB.print(F("flash writes: "));
     SerialUSB.println(flashstore::writes());
 }

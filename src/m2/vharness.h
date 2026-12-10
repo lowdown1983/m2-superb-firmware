@@ -61,7 +61,9 @@ struct SuiteResult {
 
 // Mode lifecycle (called by ModeManager on HARNESS enter/exit/loop).
 void begin();   // acquire CAN0+CAN1 @500k (begin(baud,255)), promiscuous
-void loop();    // pump the ECU simulator (answers scripted IDs on CAN1)
+void loop();    // pump the Bee mm divert first, then the ECU simulator
+                // (answers scripted IDs on CAN1) — Tier A M6: without the
+                // divert pump, web/BT control died on HARNESS entry
 void exit();    // release both controllers
 
 // Loopback presence gate: marker frame CAN0->CAN1 and CAN1->CAN0.

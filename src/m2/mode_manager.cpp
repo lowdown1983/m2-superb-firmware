@@ -1,5 +1,17 @@
 // M2 multi-mode firmware — mode manager implementation (Phase 1).
 //
+// Build identity stamp (2026-10-13): FW_GIT_SHA is injected at build time
+// by scripts/git_sha.py (-D FW_GIT_SHA="<short-sha>", "unknown" fallback).
+// FW_VERSION (2026-10-14) is the human version label from the VERSION file
+// (vA1.2 format); FW_GIT_SHA is the exact identity. The #ifndefs keep
+// non-PlatformIO builds compiling.
+#ifndef FW_GIT_SHA
+#define FW_GIT_SHA "unknown"
+#endif
+#ifndef FW_VERSION
+#define FW_VERSION "unknown"
+#endif
+//
 // See mode_manager.h for the acquire/release contract. Hardware facts used
 // here and their evidence:
 //
@@ -37,15 +49,23 @@
 #include "mode_gateway.h"  // Phase 10: CAN0 <-> SWCAN gateway mode
 #include "mode_slcan.h"    // Phase 12: Lawicel ASCII transport
 #include "vharness.h"      // Phase 12: virtual ECU self-test harness
+#include "silent_pins.h"   // Tier B (B4): S-pin restore in quiesceBuses()
 #include "autodet.h"       // Phase 12: auto-detection engine
 #include "profiles.h"      // Phase 12: vehicle profiles
 #include "logrec.h"        // Phase 12: diagnostic session logging
+#include "sdlog.h"         // vA5.0: SD logging (Phase 2: system/debug .log)
+#include "linklog.h"       // vA18.0 (D9): SuperB<->M2 link logging
+#include <stdio.h>         // snprintf for the SD log mode-change lines
+#ifdef SIM_M2
+#include "due_can.h"       // vA8.0: CAN_FRAME for the `sdlog cannote` sim test hook
+#endif
 #include "dbcsig.h"        // Phase 12: DBC signal engine
 #include "mm_channel.h"
 #include "j1850.h"
 #include "kline.h"  // Phase 7: ISO 9141-2 / KWP2000
 #include "swcan.h"  // Phase 8: hardened SWCAN driver
 #include "busstat.h"    // Phase 6: per-bus stats + presence tracking
+#include "leds.h"       // vA2.0: status LEDs (heartbeat + activity + fault)
 #include "busfilter.h"  // Phase 6: unified filter table
 #include "txsched.h"    // Phase 6: TX scheduler
 #include "isotp.h"      // Phase 6: default ISO-TP config
@@ -121,6 +141,11 @@ static void mmGetStatusCb(uint8_t& mode, uint32_t& c0, uint32_t& c1,
 {
     if (mmOwner) mmOwner->mmGetStatus(mode, c0, c1, sw, feat);
     else { mode = 0; c0 = c1 = 500000; sw = 33333; feat = 0; }
+}
+static void mmGetPendingCb(uint8_t& hasPending, uint8_t& pendingMode)
+{
+    if (mmOwner) mmOwner->mmGetPending(hasPending, pendingMode);
+    else { hasPending = 0; pendingMode = 0; }
 }
 static uint8_t mmSetCanBaudCb(uint8_t bus, uint32_t baud, uint8_t& applied)
 {
@@ -222,7 +247,22 @@ static void mmProgAbortCb()
 }
 static uint8_t mmProgArmCb(uint8_t powerOk, uint8_t& armed)
 {
-    return prog::mmArm(powerOk, armed);
+    uint8_t rc = prog::mmArm(powerOk, armed);
+    // Tier B (B6): PROG suspend is deferred to arming, not entry (see
+    // enterProg). Arming is the deliberate destructive step on the mm
+    // path — every mm destructive operation requires armed first — so
+    // a successful arm is the right moment to suspend the MITM rules
+    // and gateway mappings. Both suspends are idempotent (a second arm
+    // clears nothing new). The console `prog arm` path hooks the same
+    // two suspends in mode_prog.cpp.
+    if (rc == mm::ST_OK && armed != 0) {
+        // vA35.0 (N38): record the arm's suspend count for the
+        // prog status page (was discarded, so status always
+        // reported 0 while rules had in fact been cleared).
+        prog::setMitmSuspended(mitm::suspendRules());
+        gateway::suspend();
+    }
+    return rc;
 }
 static void mmProgStatusCb(uint8_t* out)
 {
@@ -249,7 +289,8 @@ static uint8_t mmTxschedAddCb(const uint8_t* p, uint8_t pLen, uint8_t& slot)
                   ((uint32_t)p[3] << 16) | ((uint32_t)p[4] << 24);
     uint8_t ext = p[5];
     uint8_t len = p[6];
-    if (bus > 1 || ext > 1 || len > 8 || pLen != (uint8_t)(19 + len))
+    if (bus > 1 || ext > 1 || len > 8 || pLen != (uint8_t)(19 + len) ||
+        id > (ext ? 0x1FFFFFFFUL : 0x7FFUL))
         return mm::ST_BAD_ARG;
     txsched::Slot s;
     s.txEn = true;
@@ -493,13 +534,30 @@ static void mmGwCfgGetCb(uint8_t* out)
 // (knowledge pack v1.4.0, VERIFIED). SAM3X ADC: 12-bit, 3.3V ref.
 // mV = raw * 3300 / (4095 * 0.18033) = raw * 4.46932. INFERRED until
 // per-unit calibration (resistor tolerance stack ~+/-4.8% worst-case).
-static void mmGetVoltageCb(uint16_t& mV)
+// vA11.0 (A3-1): linkage opened so the ELM ATRV handler can reuse the
+// calibrated V_SENSE read instead of a hardcoded string.
+// Tier A N21 (provenance, stated honestly — the formula is unchanged):
+// the 3.3 V reference is ASSUMED, not schematic-verified: no
+// analogReference() call exists in-tree, so this relies on the Due
+// ADVREF being tied to 3.3 V. The 0.18033 divider ratio comes from the
+// knowledge pack (a secondary source), not an independent re-derivation
+// from the schematic here. Per-unit calibration is still OPEN (see
+// OVERVIEW §6): until it lands, treat every reading as ±4.8% worst-case.
+// Averaging (8 samples) replaces the old single sample: a single ADC
+// read jittered the SuperB sleep/wake decisions that consume this
+// value. Overflow check: averaged raw <= 4095, so
+// 4095 * 446932 = 1,830,186,540 < 2^32 — the product cannot overflow
+// the unsigned-long arithmetic, exactly as with the single sample.
+void mmGetVoltageCb(uint16_t& mV)
 {
 #ifdef SIM_M2
     mV = 12600;  // sim: nominal resting voltage (documented test double)
 #else
     constexpr uint8_t VSENSE_PIN = 92;  // PA6/AD3
-    uint32_t raw = analogRead(VSENSE_PIN);
+    constexpr uint8_t N_SAMPLES = 8;
+    uint32_t sum = 0;
+    for (uint8_t i = 0; i < N_SAMPLES; i++) sum += (uint32_t)analogRead(VSENSE_PIN);
+    uint32_t raw = sum / N_SAMPLES;
     mV = (uint16_t)((raw * 446932UL) / 100000UL);
 #endif
 }
@@ -512,10 +570,17 @@ static uint8_t mmLogPollCb(uint8_t* out, uint8_t& nRec)
 }
 static uint8_t mmLogCtlCb(uint8_t op)
 {
+    // logrec (Phase 12 session log) keeps its existing semantics.
     if (op == 0) logrec::start();
     else if (op == 1) logrec::stop();
     else if (op == 2) logrec::clear();
     else return mm::ST_BAD_ARG;
+    // vA6.0: CMD_LOG_CTL also drives the SD log (same op numbering:
+    // 0=start, 1=stop; 2=clear is logrec-only — sdlog has no clear).
+    // The two logs are independent; a web Start/Stop on /log drives
+    // both, matching the single Start/Stop button pair.
+    if (op == 0) (void)sdlog::start();
+    else if (op == 1) sdlog::stop();
     return mm::ST_OK;
 }
 static uint8_t mmProfileSaveCb(const char* name)
@@ -542,13 +607,17 @@ static void mmProfileInfoCb(uint8_t* out)
 }
 static uint8_t mmAutodetStartCb(uint8_t allowTx)
 {
-    // Same explicit bus takeover as the console path: quiesce, run
-    // (blocking), re-enter the current mode to restore ownership.
+    // Tier B (B4): same explicit bus takeover as the console path, but
+    // routed through ModeManager::requestAutodet — from inside a mode
+    // loop the quiesce/scan/reacquire sequence is deferred to the next
+    // loop boundary instead of running synchronously mid-pass (M19).
+    // ST_OK means "accepted" (queued or completed); the scan result is
+    // visible via the autodet status poll. The console path is
+    // untouched: it runs outside the mode loop, so it keeps its
+    // synchronous quiesce/run/reacquire sequence.
     ModeManager* self = modes::manager();
-    if (self) self->quiesceBuses();
-    bool ok = autodet::start(allowTx != 0);
-    if (self) self->reacquire();
-    return ok ? mm::ST_OK : mm::ST_ERR;
+    if (self == nullptr) return mm::ST_ERR;
+    return self->requestAutodet(allowTx != 0) ? mm::ST_OK : mm::ST_ERR;
 }
 static void mmAutodetStatusCb(uint8_t* out)
 {
@@ -594,13 +663,79 @@ static uint8_t mmDbcDecodeCb(uint32_t id, uint8_t ext, const uint8_t* data,
     return (uint8_t)dbcsig::decode(id, ext != 0, data, len, nullptr, nullptr);
 }
 
+// ELM settings supervision (web GUI /elm page). p = 29-byte payload
+// (see CMD_ELM_CFG, vA7.0 ATSH); elm::cfgSet validates before applying
+// anything.
+// Mode-gated like the other supervision ops: ELM327 or STN (which shares
+// the ELM core) must be active, else ST_ERR.
+static uint8_t mmElmCfgCb(const uint8_t* p)
+{
+    if (!mmOwner) return mm::ST_ERR;
+    Mode m = mmOwner->current();
+    if (m != Mode::ELM327 && m != Mode::STN) return mm::ST_ERR;
+    return elm::cfgSet(p) ? mm::ST_OK : mm::ST_BAD_ARG;
+}
+// out = 30-byte ELM config blob (CMD_ELM_CFG read).
+static void mmElmCfgGetCb(uint8_t* out)
+{
+    if (!mmOwner) { for (uint8_t i = 0; i < 30; i++) out[i] = 0; return; }
+    elm::cfgGet(out);
+}
+
+// vA6.0: SD logging supervision (web GUI /log page). Not mode-gated:
+// sdlog is always-on infrastructure, independent of the active mode.
+// D9 (vA18.0): payload is [ignoreCd] (len 1, legacy) or [ignoreCd,
+// linkLevel] (len 2). BOTH fields are validated before either applies.
+static uint8_t mmSdlogCfgCb(const uint8_t* p, uint8_t len)
+{
+    if (len < 1 || len > 2) return mm::ST_BAD_ARG;
+    if (p[0] > 1) return mm::ST_BAD_ARG;
+    if (len == 2 && (p[1] < 1 || p[1] > 3)) return mm::ST_BAD_ARG;
+    sdlog::setIgnoreCd(p[0] != 0);
+    if (len == 2) linklog::setLevel(p[1], "mm");
+    return mm::ST_OK;
+}
+// out = [ignoreCd][cardPresent][mounted][capturing][linkLevel]
+// (CMD_SDLOG_CFG read; D9 appended linkLevel — blob grew 4 -> 5 bytes).
+static void mmSdlogCfgGetCb(uint8_t* out)
+{
+    out[0] = sdlog::ignoreCd() ? 1 : 0;
+    out[1] = sdlog::cardPresent() ? 1 : 0;
+    out[2] = sdlog::mounted() ? 1 : 0;
+    out[3] = sdlog::capturing() ? 1 : 0;
+    out[4] = linklog::level();
+}
+
+// vA6.0: persist ONLY the ignore-CD bit (CMD_SDLOG_PERSIST). Never
+// captures live settings — see profiles::updateSdIgnoreCd.
+// D9: when the level byte is present, bits 1-2 are persisted too via
+// profiles::updateLinkLogLevel (its own RMW). Both fields are validated
+// before any flash write; either RMW failing reports ST_ERR.
+static uint8_t mmSdlogPersistCb(const uint8_t* p, uint8_t len)
+{
+    if (len < 1 || len > 2) return mm::ST_BAD_ARG;
+    if (p[0] > 1) return mm::ST_BAD_ARG;
+    if (len == 2 && (p[1] < 1 || p[1] > 3)) return mm::ST_BAD_ARG;
+    if (!profiles::updateSdIgnoreCd(p[0] != 0)) return mm::ST_ERR;
+    if (len == 2 && !profiles::updateLinkLogLevel(p[1])) return mm::ST_ERR;
+    return mm::ST_OK;
+}
+
 // p = 15-byte ISO-TP config payload (see CMD_ISOTP_CFG write).
+// vA21.0 (review MAJOR-1): start from the LIVE default and overwrite
+// only the blob fields. The 15-byte legacy layout predates nAsMs and
+// nWftMax, so building a fresh Config here would silently reset a
+// console-set nAs/nWftMax to 1000/3 on every mm write. With this
+// form a mm write preserves them (it does not restore a saved
+// nAs/nWftMax — the blob cannot carry them — and that limitation
+// is documented in profiles.cpp and the changelog, not hidden).
 static uint8_t mmIsotpCfgCb(const uint8_t* p)
 {
     isotp::Config c;
+    isotp::getDefault(c);
     c.nBsMs = (uint16_t)p[0] | ((uint16_t)p[1] << 8);
     c.nCrMs = (uint16_t)p[2] | ((uint16_t)p[3] << 8);
-    c.p2Ms = (uint16_t)p[4] | ((uint16_t)p[5] << 8);
+    c.p2InfoMs = (uint16_t)p[4] | ((uint16_t)p[5] << 8);
     c.p2StarMs = (uint16_t)p[6] | ((uint16_t)p[7] << 8);
     c.maxBlockSize = p[8];
     c.stMin = p[9];
@@ -624,8 +759,8 @@ static void mmIsotpCfgGetCb(uint8_t* out)
     out[1] = (uint8_t)((c.nBsMs >> 8) & 0xFF);
     out[2] = (uint8_t)(c.nCrMs & 0xFF);
     out[3] = (uint8_t)((c.nCrMs >> 8) & 0xFF);
-    out[4] = (uint8_t)(c.p2Ms & 0xFF);
-    out[5] = (uint8_t)((c.p2Ms >> 8) & 0xFF);
+    out[4] = (uint8_t)(c.p2InfoMs & 0xFF);
+    out[5] = (uint8_t)((c.p2InfoMs >> 8) & 0xFF);
     out[6] = (uint8_t)(c.p2StarMs & 0xFF);
     out[7] = (uint8_t)((c.p2StarMs >> 8) & 0xFF);
     out[8] = c.maxBlockSize;
@@ -640,7 +775,16 @@ static void mmIsotpCfgGetCb(uint8_t* out)
 void ModeManager::begin()
 {
     pinMode(BUTTON_PIN, INPUT_PULLUP);
+    leds::begin();  // vA2.0: status LEDs, all off (heartbeat starts in loop).
     SerialUSB.println(F("M2-MULTIMODE phase5"));
+    // Build stamp (2026-10-13): short git SHA so the flashed device can
+    // always answer "what build is this?". FW_VERSION (2026-10-14) is the
+    // human label (vA1.2 format); the SHA is the exact identity.
+    SerialUSB.print(F("build "));
+    SerialUSB.print(F(FW_VERSION));
+    SerialUSB.print(F(" ("));
+    SerialUSB.print(F(FW_GIT_SHA));
+    SerialUSB.println(F(")"));
     SerialUSB.println(F("Type 'help' for console commands."));
     // Register the mm control-channel ops (SuperB web GUI path).
     mmOwner = this;
@@ -677,7 +821,13 @@ void ModeManager::begin()
         mmProfileSaveCb, mmProfileLoadCb, mmProfileInfoCb,
         mmAutodetStartCb, mmAutodetStatusCb,
         mmHarnessRunCb, mmHarnessStatusCb,
-        mmDbcInfoCb, mmDbcDecodeCb
+        mmDbcInfoCb, mmDbcDecodeCb,
+        // ELM settings supervision (web GUI /elm page).
+        mmElmCfgCb, mmElmCfgGetCb,
+        // SD logging supervision (web GUI /log page; vA6.0).
+        mmSdlogCfgCb, mmSdlogCfgGetCb, mmSdlogPersistCb,
+        // Tier B (B2/B4): deferred-switch queue for GET_STATUS.
+        mmGetPendingCb
     };
     mm::setOps(&ops);
     quiesceBuses();       // release-everything first (safe-mode-switch rule)
@@ -686,6 +836,7 @@ void ModeManager::begin()
     currentMode = Mode::ELM327;
     capgate::enterMode((uint8_t)Mode::ELM327);  // Phase 9: boot grant
     SerialUSB.println(F("Booted into ELM327 mode."));
+    sdlog::event("boot: ELM327 mode");  // vA5.0: first SD log line
 }
 
 void ModeManager::quiesceBuses()
@@ -696,6 +847,15 @@ void ModeManager::quiesceBuses()
     //    J1850_PWM_VPW / 5V buck-boost).
     if (can0Begun) Can0.disable();
     if (can1Begun) Can1.disable();
+    // vA32.0 (vA27 Tier A N45 port): clear the begun flags after
+    // disable — the flag tracks current ownership (same pattern as
+    // canEnd0/1), and leaving it set misstated ownership to later
+    // begun-flag checks. (The exitM2RET occurrence is deliberately
+    // left untouched: it already gates on the flags and clears
+    // presence itself.) Double-disable is harmless, which bounds
+    // the sibling risk of a stale flag elsewhere.
+    can0Begun = false;
+    can1Begun = false;
     busstat::setPresent(busstat::Bus::CAN_BUS0, false);  // Phase 6
     busstat::setPresent(busstat::Bus::CAN_BUS1, false);
     // 2. SWCAN to sleep. m2ret::swcanSleep() routes through
@@ -722,6 +882,15 @@ void ModeManager::quiesceBuses()
     // (GPIO-interrupt RX, not timer capture — see j1850.h). They stay free.
     // PWM6 is conceptually owned while J1850-PWM is active; release() parks
     // J1850N_TX so nothing drives it afterwards.
+    // 5. Tier B (B4, M22): TJA1051 S pins back to normal. A mode's
+    // silence claim dies with the mode: a listen-only S left HIGH by
+    // M2RET (or any owner that never exited cleanly) would otherwise
+    // silently disable the next mode's CAN TX with no error. exit()
+    // is idempotent and also clears the ownership flag, so this is
+    // safe even when no owner ever entered listen-only; the autodet
+    // weRaised guard re-arms from the cleared flags on its next run.
+    silentpins::exit(0);
+    silentpins::exit(1);
 }
 
 void ModeManager::enterM2RET()
@@ -745,11 +914,17 @@ void ModeManager::enterM2RET()
     if (!ok0 || !ok1) {
         SerialUSB.println(F("[M2RET] WARNING: CAN controller init failed."));
     }
-    m2ret::setPromiscuousMode();  // open RX filters (M2RET.ino:398-412)
+    // vA31.0 (vA27 Tier A M14 port): only on controllers that began —
+    // a WAKEUP-failed controller must not get filters (and their
+    // mailbox interrupts) programmed.
+    m2ret::setPromiscuousModeBegun(ok0, ok1);  // open RX filters (M2RET.ino:398-412)
     m2ret::setCanSpeeds(can0BaudSet, can1BaudSet);  // keep GVRET replies true
     m2ret::swcanSetSpeed(swcanSpeedSet);  // sync staged speed (no HW touch if inactive)
     m2ret::swcanEnter();          // setupSW(speed) + mode(3) + ISR
-    m2ret::begin(can0Begun && can1Begun);  // both true here: disable() is pin-safe
+    // vA31.0 (review nit N2): the AND gate is the point — when one
+    // begin fails, begin(false) keeps both buses' disable paths
+    // conservative, and disable() is pin-safe (enablePin 255).
+    m2ret::begin(can0Begun && can1Begun);
 }
 
 void ModeManager::exitM2RET()
@@ -766,16 +941,17 @@ void ModeManager::exitM2RET()
 void ModeManager::enterElm()
 {
     // Acquire BEFORE enable (ownership rule): UART0 (Bee link) is already up
-    // and never released. CAN0 / J1850 are acquired lazily by the ELM layer
-    // on first protocol use (ensureProtocol), so entering the mode touches
-    // no bus — the car sees nothing until the first ATSP/OBD command.
+    // and never released. CAN0 / J1850 / SWCAN are acquired lazily by
+    // the ELM layer on first protocol use (ensureProtocol), so entering
+    // the mode touches no bus — the car sees nothing until the first
+    // ATSP/OBD command. (vA23.0 Stage 1: SWCAN = protocol D, monitor-only.)
     elm::setJ1850Enabled(features & 0x01);
     elm::begin();
 }
 
 void ModeManager::exitElm()
 {
-    elm::exit();  // releases CAN0 / J1850 if held (idempotent)
+    elm::exit();  // releases CAN0 / J1850 / SWCAN if held (idempotent)
 }
 
 void ModeManager::enterStn()
@@ -787,7 +963,7 @@ void ModeManager::enterStn()
 
 void ModeManager::exitStn()
 {
-    stn::exit();  // releases CAN0 / J1850 if held (idempotent)
+    stn::exit();  // releases CAN0 / J1850 / SWCAN if held (idempotent)
 }
 
 void ModeManager::enterMitm()
@@ -836,16 +1012,19 @@ void ModeManager::enterProg()
     // setup() and is never released; the CAN bus is acquired lazily by
     // the PROG layer on the first command (entering touches no bus).
     //
-    // SAFETY (docs/SAFETY_REVIEW.md §2): a bridge that modifies flash
-    // payloads is a brick vector. Entering PROG auto-suspends the MITM
-    // rule table (cleared, with an explicit notice); exit does NOT
-    // restore it — re-adding rules is a deliberate user action.
-    // Phase 10: the gateway mapping table is suspended the same way
-    // (a translating gateway during a flash is the same brick vector;
-    // docs/SAFETY_REVIEW.md §12).
-    uint8_t suspended = mitm::suspendRules();
-    gateway::suspend();
-    prog::begin(suspended);
+    // Tier B (B6): entering PROG no longer suspends anything. Merely
+    // passing through PROG (button cycle, accidental mode switch) used
+    // to destroy the MITM rule table and gateway mappings with no
+    // restore. The suspend is deferred to arming: mmProgArmCb
+    // suspends both tables when an mm arm succeeds, and the console
+    // `prog arm` branch hooks the same two suspends. Entering PROG
+    // and leaving without arming now leaves both tables intact; exit
+    // still does NOT restore a table once suspended — re-adding
+    // rules/mappings stays a deliberate user action.
+    // prog::begin's mitmSuspended argument is informational only
+    // (status display); 0 now correctly reports "nothing suspended
+    // on entry".
+    prog::begin(0);
 }
 
 void ModeManager::exitProg()
@@ -889,15 +1068,51 @@ void ModeManager::exitHarness()
 
 bool ModeManager::requestMode(Mode target)
 {
+    // vA36.0 (vA27 Tier A M24 port, option (a) reset-on-reselect,
+    // Marcus's decision 2026-11-02): a same-mode request resets
+    // the capability grant to the mode default and returns true.
+    // It used to be a pure no-op, so an escalation survived a
+    // re-select despite the "grant resets on EVERY mode entry"
+    // rule at switchTo() — a same-mode re-select never reaches
+    // switchTo(). This is a GRANT-ONLY reset: no bus quiesce, no
+    // mode re-entry, no session/bus state touched — unlike
+    // reacquire(), which re-enters fully (and also resets the
+    // grant). Edge, documented: this branch sits before the
+    // inModeLoop deferral check, so a same-mode request from
+    // inside a mode loop resets the grant immediately, while a
+    // different-mode request defers — the failure direction is
+    // a loud refusal, not a silent execution. Note the PROG
+    // quirk: PROG's default IS
+    // ALLOW_FLASH_PROGRAMMING, so resetting there changes
+    // nothing; MITM (default READ_ONLY) is where the reset bites.
     if (target == currentMode) {
+        capgate::enterMode((uint8_t)currentMode);
+        // vA36.0 (review F1): keep the old line verbatim on its
+        // own line — sim T4 and any out-of-tree script pin the
+        // exact string "Already in that mode." — and report the
+        // reset on a second line.
         SerialUSB.println(F("Already in that mode."));
+        SerialUSB.println(F("[cap] grant reset to mode default."));
         return true;
     }
     if (!modeImplemented(target)) {
         SerialUSB.print(F("Mode '"));
         SerialUSB.print(modeName(target));
         SerialUSB.println(F("' not implemented yet. Staying put."));
+        dbg::print(F("Mode '"));
+        dbg::print(modeName(target));
+        dbg::println(F("' not implemented yet. Staying put."));
         return false;
+    }
+    // vA19.0 (F1): a switch requested from inside a mode loop is DEFERRED
+    // to the next loop boundary (loop() applies pendingMode before the next
+    // pass). Returning true here means "accepted" — the mm ST_OK reply then
+    // means accepted, not yet switched. A second in-pass request simply
+    // overwrites pendingMode (latest wins, applied once).
+    if (inModeLoop) {
+        pendingMode = target;
+        hasPending = true;
+        return true;
     }
     // Phase 12: reacquire() shares this body (re-enter the current mode
     // after an explicit bus takeover like auto-detect).
@@ -908,15 +1123,73 @@ bool ModeManager::requestMode(Mode target)
 // Phase 12: re-enter the current mode (exit + quiesce + enter). Used after
 // an explicit bus takeover (auto-detect) to restore the mode's ownership
 // cleanly. The capgate grant still resets (same as a normal switch).
+// vA19.0 (F1): same deferral rule as requestMode — a reacquire inside a
+// mode loop is applied at the next loop boundary instead.
 void ModeManager::reacquire()
 {
+    // vA19.0 (F1, reviewer fix): never clobber an existing pending
+    // switch. If a SET_MODE was already accepted in this pass, the
+    // pending switchTo() already performs exit + quiesce + enter,
+    // which subsumes this re-entry; overwriting pendingMode with
+    // currentMode would silently lose the accepted switch (and the
+    // loop top would pointlessly re-enter the old mode). The reverse
+    // order stays latest-wins: a SET_MODE after a deferred reacquire
+    // overwrites pending, as requestMode() does unconditionally.
+    if (inModeLoop) {
+        if (!hasPending) { pendingMode = currentMode; hasPending = true; }
+        return;
+    }
     switchTo(currentMode);
+}
+
+// Tier B (B4): mm auto-detect with the same boundary rule as a
+// deferred switch. Called from mmAutodetStartCb, which runs on the mm
+// divert — i.e. from inside a mode loop whenever a monitor/sweep is
+// pumping the divert. Running quiesce + a blocking multi-second scan
+// + reacquire synchronously there would pull the buses out from under
+// the running mode (M19); instead the request is queued and loop()
+// runs it between passes, after any pending switch (so the scan runs
+// against the mode the user ends up in, and reacquires that mode).
+// The refuse-while-in-loop alternative was rejected: the mm status
+// enum has no retry/busy code, and adding one would need
+// mm_channel.h (outside this change's file set). Queued requests are
+// latest-wins for allowTx, like pendingMode. Outside a mode loop
+// (e.g. sim consoleMmDefer) the sequence runs immediately, exactly
+// as the old mm callback did.
+bool ModeManager::requestAutodet(bool allowTx)
+{
+    // vA32.0 (vA27 Tier A N35 port): refuse autodet while a PROG
+    // transfer is in flight — the post-scan reacquire exits PROG
+    // and aborts a transfer that cannot resume. Loud, so a refused
+    // mm scan is visible instead of silently queued.
+    if (prog::isTransferActive()) {
+        SerialUSB.println(F("[autodet] REFUSED: PROG transfer in flight (download/stream-done); autodet would abort it."));
+        dbg::println(F("[autodet] refused: PROG transfer active"));
+        return false;
+    }
+    if (inModeLoop) {
+        pendingAutodet = true;
+        pendingAutodetAllowTx = allowTx;
+        return true;
+    }
+    quiesceBuses();
+    bool ok = autodet::start(allowTx);
+    reacquire();
+    return ok;
+}
+
+void ModeManager::cancelPendingAutodet()
+{
+    pendingAutodet = false;
 }
 
 // Safe switch body: release everything the old mode owned, then acquire
 // for the new mode. This ordering is the whole point of the mode manager.
 void ModeManager::switchTo(Mode target)
 {
+    // vA5.0: SD log the switch (old mode captured before the exit path).
+    Mode oldMode = currentMode;
+    const char* oldName = modeName(currentMode);
     switch (currentMode) {
         case Mode::M2RET: exitM2RET(); break;
         case Mode::ELM327: exitElm(); break;
@@ -931,6 +1204,31 @@ void ModeManager::switchTo(Mode target)
         default: break;
     }
     quiesceBuses();
+    // Tier B (B5): suspend TX-enabled scheduler slots on EVERY switch
+    // (including same-mode reacquire: a bus takeover happened, so slots
+    // must not resume silently). Suspended, not cleared: slots stay
+    // listed and inactive until an explicit re-start in the new mode,
+    // and that re-start is itself capgated (txsched::start). The OBD2
+    // poll-engine slot is callback-only and is never suspended here —
+    // and it is already gone by this point anyway, because exitObd2
+    // (above) stops the poller. This is what stops a slot added in
+    // M2RET from transmitting after a switch into MITM READ_ONLY or
+    // PROG: it is inactive on arrival, and re-starting it in MITM
+    // requires ALLOW_TRANSMIT, which MITM's default does not grant.
+    {
+        bool anySuspended = false;
+        for (uint8_t i = 0; i < txsched::MAX_SLOTS; i++) {
+            const txsched::Slot* s = txsched::get(i);
+            if (s != nullptr && s->active && s->txEn) {
+                txsched::stop(i);
+                anySuspended = true;
+            }
+        }
+        if (anySuspended) {
+            SerialUSB.println(F("[txsched] TX slots suspended on mode switch; restart explicitly."));
+            dbg::println(F("[txsched] TX slots suspended on mode switch"));
+        }
+    }
     switch (target) {
         case Mode::M2RET: enterM2RET(); break;
         case Mode::ELM327: enterElm(); break;
@@ -950,12 +1248,64 @@ void ModeManager::switchTo(Mode target)
     capgate::enterMode((uint8_t)target);
     SerialUSB.print(F("Switched to mode: "));
     SerialUSB.println(modeName(currentMode));
+    // vA5.0: SD log the switch. Same-mode re-entry (reacquire() after a
+    // bus takeover) is logged distinctly — it is a real event for
+    // diagnosis, not a no-op.
+    {
+        char buf[64];
+        if (target != oldMode) {
+            snprintf(buf, sizeof(buf), "MODE %s -> %s", oldName,
+                     modeName(currentMode));
+        } else {
+            snprintf(buf, sizeof(buf), "MODE %s re-entered (reacquire)",
+                     oldName);
+        }
+        sdlog::event(buf);
+    }
 }
 
 void ModeManager::loop()
 {
+    // vA19.0 (F1): apply a switch deferred from the previous pass BEFORE
+    // anything else in this pass, so the switch lands between loop
+    // iterations, never inside one.
+    if (hasPending) {
+        hasPending = false;
+        switchTo(pendingMode);
+    }
+    // Tier B (B4): apply a deferred mm auto-detect AFTER any pending
+    // switch, still between passes: the previous pass has fully
+    // finished, the next pass has not started, so quiesce + the
+    // blocking scan + reacquire cannot pull buses out from under a
+    // running mode. inModeLoop is false here, so reacquire() re-enters
+    // the current mode synchronously (which is the newly switched-to
+    // mode when both were pending). A refused scan (capgate/already
+    // running) is logged loudly: the status poll would otherwise keep
+    // showing the previous run's result with no indication this run
+    // never happened.
+    if (pendingAutodet) {
+        pendingAutodet = false;
+        bool allowTx = pendingAutodetAllowTx;
+        // vA32.0 (N35): re-check at the loop boundary — a PROG
+        // transfer may have started after the scan was queued.
+        // On refusal, do NOT quiesce or reacquire: reacquire
+        // re-enters PROG, and re-entry exits it (abort).
+        if (prog::isTransferActive()) {
+            SerialUSB.println(F("[autodet] deferred scan REFUSED: PROG transfer in flight; scan dropped, transfer untouched."));
+            dbg::println(F("[autodet] deferred scan refused: PROG transfer active"));
+        } else {
+            quiesceBuses();
+            bool ok = autodet::start(allowTx);
+            if (!ok) {
+                SerialUSB.println(F("[autodet] deferred scan refused (capgate or already running)."));
+                dbg::println(F("[autodet] deferred scan refused"));
+            }
+            reacquire();
+        }
+    }
     pollButton();
     pollSerialConsole();
+    inModeLoop = true;
     switch (currentMode) {
         case Mode::M2RET: m2ret::loop(); break;
         case Mode::ELM327: elm::loop(); break;
@@ -969,11 +1319,28 @@ void ModeManager::loop()
         case Mode::HARNESS: vharness::loop(); break;
         default: break;
     }
-    // Phase 6: shared transport services, serviced once per loop for every
-    // mode. txsched fires due slots (incl. the OBD2 poll-engine slot);
-    // busstat polls CAN_SR for bus-off / error-warning transitions.
+    // Tier B (B4, M21): the guarded window extends over txsched::poll().
+    // The OBD2 sweep slot's callback pumps the mm divert between PIDs,
+    // so a SET_MODE arriving mid-sweep used to execute synchronously
+    // mid-sweep (inModeLoop was already false here). With the window
+    // extended, that request defers to the next loop boundary like any
+    // other in-loop request: the switch is neither lost (pending is
+    // recorded) nor executed mid-sweep, and sweeps cannot stall on it
+    // (the next pass applies it before anything else). The OBD2
+    // sweep/pollPid guards are the second layer if a sweep ever does
+    // outlive its mode by another path.
+    // Tier B (B5): TX suppression follows the current mode into the
+    // poll — PROG mode suppresses TX firing even for slots added while
+    // in PROG (callback-only slots are unaffected).
+    txsched::setSuppressTx(currentMode == Mode::PROG);
     txsched::poll();
+    inModeLoop = false;
+    // Phase 6: shared transport services, serviced once per loop for every
+    // mode. busstat polls CAN_SR for bus-off / error-warning transitions.
     busstat::poll();
+    leds::tick(millis());  // vA2.0: heartbeat + activity + fault LEDs.
+    sdlog::tick();  // vA5.0: SD log pump (mount-on-insert, drain, sync).
+    linklog::tick(millis());  // vA18.0 (D9): link quiet/summary pump.
 }
 
 void ModeManager::pollButton()
@@ -995,20 +1362,33 @@ void ModeManager::pollButton()
             lastDebounceAt = now;
             if (held >= 1000) {
                 SerialUSB.println(F("[button] long press -> ELM327 (default)"));
+                dbg::println(F("[button] long press -> ELM327"));
                 requestMode(Mode::ELM327);
             } else {
                 // Cycle to next IMPLEMENTED mode (Phase 4: +STN, +MITM).
+                // Tier B (B6, M18): PROG and HARNESS are excluded from
+                // button cycling (console/mm only). Cycling through
+                // PROG used to destroy the MITM/gateway tables via
+                // enterProg's suspend, and HARNESS answers on CAN1 —
+                // neither belongs one accidental press away. The long
+                // press (back to ELM327) is unchanged.
                 Mode next = (Mode)(((uint8_t)currentMode + 1) % (uint8_t)Mode::COUNT);
                 uint8_t guard = 0;
-                while (!modeImplemented(next) && guard++ < (uint8_t)Mode::COUNT) {
+                while ((!modeImplemented(next) || next == Mode::PROG ||
+                        next == Mode::HARNESS) &&
+                       guard++ < (uint8_t)Mode::COUNT) {
                     next = (Mode)(((uint8_t)next + 1) % (uint8_t)Mode::COUNT);
                 }
-                if (modeImplemented(next) && next != currentMode) {
+                if (modeImplemented(next) && next != currentMode &&
+                    next != Mode::PROG && next != Mode::HARNESS) {
                     SerialUSB.print(F("[button] short press -> "));
                     SerialUSB.println(modeName(next));
+                    dbg::print(F("[button] short press -> "));
+                    dbg::println(modeName(next));
                     requestMode(next);
                 } else {
                     SerialUSB.println(F("[button] short press: no other mode implemented"));
+                    dbg::println(F("[button] short press: no other mode implemented"));
                 }
             }
         }
@@ -1119,6 +1499,10 @@ static void consoleTxsched(char* line)
             SerialUSB.println(F("usage: txsched add <bus 0|1> <idhex> <periodms> [datahex] [count] [offsetms]"));
             return;
         }
+        if (id > 0x1FFFFFFFUL) {
+            SerialUSB.println(F("Bad CAN ID (maximum 29-bit identifier)."));
+            return;
+        }
         if (aData != nullptr) {
             dlen = p6HexBytes(aData, data, 8);
             if (dlen < 0) { SerialUSB.println(F("Bad data hex.")); return; }
@@ -1146,7 +1530,10 @@ static void consoleTxsched(char* line)
         s.offsetMs = off;
         s.count = count;
         uint8_t slot = txsched::add(s);
-        if (slot == 0xFF) SerialUSB.println(F("Scheduler full."));
+        // Tier B (B5): 0xFF now also means "refused by the capgate"
+        // (require() already printed the REFUSED line above), so the
+        // old "Scheduler full." text would misreport a denial.
+        if (slot == 0xFF) SerialUSB.println(F("Scheduler full or add refused (see refusal above)."));
         else { SerialUSB.print(F("Slot ")); SerialUSB.println(slot); }
         return;
     }
@@ -1160,7 +1547,18 @@ static void consoleTxsched(char* line)
         }
         bool ok = false;
         if (strcasecmp(tok, "del") == 0) ok = txsched::remove((uint8_t)slot);
-        else if (strcasecmp(tok, "start") == 0) ok = txsched::start((uint8_t)slot);
+        else if (strcasecmp(tok, "start") == 0) {
+            // Tier B (B5): distinguish a capgate refusal from a bad
+            // slot — start() returns false for both, and require()
+            // already printed the REFUSED line for the denial case.
+            const txsched::Slot* s = txsched::get((uint8_t)slot);
+            if (s != nullptr && s->txEn &&
+                capgate::current() < capgate::Grant::ALLOW_TRANSMIT) {
+                SerialUSB.println(F("Refused: txsched start needs ALLOW_TRANSMIT."));
+                return;
+            }
+            ok = txsched::start((uint8_t)slot);
+        }
         else ok = txsched::stop((uint8_t)slot);
         SerialUSB.println(ok ? F("OK") : F("Bad slot."));
         return;
@@ -1291,6 +1689,7 @@ static void consoleBusstat(char* line)
     while (*line == ' ') line++;
     if (strcasecmp(line, "reset") == 0) {
         busstat::resetAll();
+        leds::reseed();  // vA2.0: don't flash the fault LED on a stats reset.
         SerialUSB.println(F("Bus stats reset."));
         return;
     }
@@ -1318,7 +1717,7 @@ static void consoleBusstat(char* line)
 }
 
 // isotp show | isotp set <field> <value>
-//   fields: nbs ncr p2 p2star bs stmin autofc maxpayload addrtype addrext
+//   fields: nbs ncr nas wftmax p2 p2star bs stmin autofc maxpayload addrtype addrext
 static void consoleIsotp(char* line)
 {
     while (*line == ' ') line++;
@@ -1329,8 +1728,12 @@ static void consoleIsotp(char* line)
     if (tok == nullptr || strcasecmp(tok, "show") == 0) {
         SerialUSB.print(F("nBs=")); SerialUSB.print(c.nBsMs);
         SerialUSB.print(F(" nCr=")); SerialUSB.print(c.nCrMs);
-        SerialUSB.print(F(" p2=")); SerialUSB.print(c.p2Ms);
+        SerialUSB.print(F(" p2=")); SerialUSB.print(c.p2InfoMs);
         SerialUSB.print(F(" p2*=")); SerialUSB.print(c.p2StarMs);
+        // vA21.0: new fields. Appended, not inserted, so existing
+        // `isotp show` substring checks (p2=, p2*=) keep passing.
+        SerialUSB.print(F(" nAs=")); SerialUSB.print(c.nAsMs);
+        SerialUSB.print(F(" nWftMax=")); SerialUSB.print(c.nWftMax);
         SerialUSB.println();
         SerialUSB.print(F("bs=")); SerialUSB.print(c.maxBlockSize);
         SerialUSB.print(F(" stMin=0x")); SerialUSB.print(c.stMin, HEX);
@@ -1346,7 +1749,7 @@ static void consoleIsotp(char* line)
         uint32_t v = 0;
         bool hex = false;
         if (aF == nullptr || aV == nullptr) {
-            SerialUSB.println(F("usage: isotp set <nbs|ncr|p2|p2star|bs|stmin|autofc|maxpayload|addrtype|addrext> <value>"));
+            SerialUSB.println(F("usage: isotp set <nbs|ncr|nas|wftmax|p2|p2star|bs|stmin|autofc|maxpayload|addrtype|addrext> <value>"));
             return;
         }
         // stmin/addrext accept hex.
@@ -1357,9 +1760,22 @@ static void consoleIsotp(char* line)
             SerialUSB.println(F("Bad value.")); return;
         }
         bool ok = true;
+        // vA21.0 (review MINOR-2): p6Dec returns an uncapped uint32_t,
+        // and a bare (uint16_t) cast silently truncated values over
+        // 65535 (e.g. nas 70000 became 4464). Reject out-of-range
+        // uint16 fields instead of truncating. This fixes the same
+        // pre-existing flaw for nbs/ncr/p2/p2star, not just nas.
+        if ((strcasecmp(aF, "nbs") == 0 || strcasecmp(aF, "nas") == 0 ||
+             strcasecmp(aF, "ncr") == 0 || strcasecmp(aF, "p2") == 0 ||
+             strcasecmp(aF, "p2star") == 0) && v > 65535) {
+            SerialUSB.println(F("Bad field or out-of-range value."));
+            return;
+        }
         if (strcasecmp(aF, "nbs") == 0) c.nBsMs = (uint16_t)v;
+        else if (strcasecmp(aF, "nas") == 0) c.nAsMs = (uint16_t)v;
+        else if (strcasecmp(aF, "wftmax") == 0 && v <= 255) c.nWftMax = (uint8_t)v;
         else if (strcasecmp(aF, "ncr") == 0) c.nCrMs = (uint16_t)v;
-        else if (strcasecmp(aF, "p2") == 0) c.p2Ms = (uint16_t)v;
+        else if (strcasecmp(aF, "p2") == 0) c.p2InfoMs = (uint16_t)v;
         else if (strcasecmp(aF, "p2star") == 0) c.p2StarMs = (uint16_t)v;
         else if (strcasecmp(aF, "bs") == 0 && v <= 255) c.maxBlockSize = (uint8_t)v;
         else if (strcasecmp(aF, "stmin") == 0 && v <= 255) c.stMin = (uint8_t)v;
@@ -1453,6 +1869,59 @@ static void consoleSwcan(char* line)
         SerialUSB.println(swcan::recover() ? F("recover OK") : F("recover FAILED"));
         return;
     }
+#ifdef SIM_M2
+    // vA23.0 Stage 1: SIM-ONLY test hooks (compiled out on hardware).
+    // swcan inject queues a frame in the shim RX queue for the ELM
+    // monitor drain test; swcan failnext arms a one-shot acquire
+    // refusal for the acquire-failure test; swcan relnext (vA23.0
+    // R3) arms a one-shot mid-session release via the next poll().
+    // None touches a bus.
+    if (strcasecmp(tok, "inject") == 0) {
+        char* aId = strtok_r(nullptr, " \t", &save);
+        char* aData = strtok_r(nullptr, " \t", &save);
+        char* e = nullptr;
+        unsigned long id = aId ? strtoul(aId, &e, 16) : 0;
+        bool ok = aId && aData && *e == '\0' && id <= 0x1FFFFFFFUL;
+        size_t dlen = aData ? strlen(aData) : 0;
+        if (ok && (dlen == 0 || (dlen % 2) != 0 || dlen > 16)) ok = false;
+        if (ok) {
+            for (size_t i = 0; i < dlen; i++) {
+                char ch = aData[i];
+                if (!((ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f') ||
+                      (ch >= 'A' && ch <= 'F'))) { ok = false; break; }
+            }
+        }
+        if (!ok) {
+            SerialUSB.println(F("usage: swcan inject <idHex> <dataHex>"));
+            return;
+        }
+        CAN_FRAME f;
+        f.id = (uint32_t)id;
+        f.extended = (id > 0x7FFUL) ? 1 : 0;
+        f.rtr = 0;
+        f.length = (uint8_t)(dlen / 2);
+        for (uint8_t i = 0; i < f.length; i++) {
+            char pair[3] = { aData[2 * i], aData[2 * i + 1], '\0' };
+            f.data.bytes[i] = (uint8_t)strtoul(pair, nullptr, 16);
+        }
+        swcan::simInjectFrame(f);
+        SerialUSB.println(F("OK inject"));
+        return;
+    }
+    if (strcasecmp(tok, "failnext") == 0) {
+        swcan::simFailNextAcquire();
+        SerialUSB.println(F("OK failnext"));
+        return;
+    }
+    // vA23.0 R3: arm a one-shot mid-session release (next poll()
+    // releases via the real release() path) so the monitor's
+    // acquired()-after-poll() exit to NO DATA is testable in sim.
+    if (strcasecmp(tok, "relnext") == 0) {
+        swcan::simReleaseNextPoll();
+        SerialUSB.println(F("OK relnext"));
+        return;
+    }
+#endif
     SerialUSB.println(F("swcan status | swcan wake <ms> | swcan recover"));
 }
 
@@ -1685,16 +2154,34 @@ static void consoleAutodetect(char* line)
     }
     if (strcasecmp(tok, "cancel") == 0) {
         autodet::cancel();
+        // Tier B (B4): also drop a queued-but-not-yet-run mm auto-
+        // detect, so a cancel cannot be followed by the scan running
+        // anyway at the next loop boundary. A scan already running is
+        // unaffected by this (cancel() above handles that path).
+        ModeManager* self = modes::manager();
+        if (self) self->cancelPendingAutodet();
         SerialUSB.println(F("Cancel requested."));
         return;
     }
     if (strcasecmp(tok, "start") == 0) {
         char* a = strtok_r(nullptr, " \t", &save);
         bool allowTx = (a && strcasecmp(a, "tx") == 0);
+        // vA32.0 (N35): third guard path — console start runs its
+        // own quiesce/scan/reacquire, not requestAutodet(), so it
+        // needs its own check, before any bus is touched.
+        if (prog::isTransferActive()) {
+            SerialUSB.println(F("[autodet] REFUSED: PROG transfer in flight (download/stream-done); autodet would abort it."));
+            dbg::println(F("[autodet] refused: PROG transfer active"));
+            return;
+        }
         SerialUSB.println(F("Auto-detect: EXPLICIT run. Taking over buses;"));
         SerialUSB.println(F("the current mode will be re-entered afterwards."));
         if (allowTx)
-            SerialUSB.println(F("TX consent given: K-line/J1850/SWCAN active stages ENABLED."));
+            // vA35.0 (N33): TX consent currently enables no active
+            // probe — K-line probe is a stub, J1850/SWCAN stages
+            // are passive-only. Say so, or a user granting consent
+            // expects an init/wake probe that never happens.
+            SerialUSB.println(F("TX consent given: NOTE — it currently enables no active probe (K-line probe is a stub; J1850/SWCAN stages are passive-only)."));
         else
             SerialUSB.println(F("No TX consent: CAN listen-only + passive J1850/SWCAN stages only."));
         ModeManager* self = modes::manager();
@@ -1725,7 +2212,12 @@ static void consoleProfile(char* line)
         return;
     }
     if (strcasecmp(tok, "load") == 0) {
-        SerialUSB.println(profiles::load() ? F("Profile loaded.") : F("No stored profile."));
+        // vA31.0 review fix F2: a stored profile that half-installed
+        // must never be reported as "No stored profile."
+        if (profiles::load()) SerialUSB.println(F("Profile loaded."));
+        else if (profiles::loadMapsFailed())
+            SerialUSB.println(F("Profile load FAILED: gateway map(s) did not install (see WARNING above)."));
+        else SerialUSB.println(F("No stored profile."));
         return;
     }
     if (strcasecmp(tok, "clear") == 0) {
@@ -1735,6 +2227,299 @@ static void consoleProfile(char* line)
     }
     SerialUSB.println(F("profile save <name> | load | show | clear"));
 }
+
+// ---- vA5.0: sdlog console (SD logging, Phase 2) ----
+static void consoleSdlog(char* line)
+{
+    while (*line == ' ') line++;
+    char* save = nullptr;
+    char* tok = strtok_r(line, " \t", &save);
+    if (tok == nullptr || strcasecmp(tok, "status") == 0) {
+        sdlog::status();
+        return;
+    }
+    if (strcasecmp(tok, "mount") == 0) {
+        SerialUSB.println(sdlog::mount() ? F("OK") : F("ERR mount failed"));
+        return;
+    }
+    if (strcasecmp(tok, "unmount") == 0) {
+        sdlog::unmount();
+        SerialUSB.println(F("OK"));
+        return;
+    }
+    if (strcasecmp(tok, "test") == 0) {
+        SerialUSB.println(sdlog::smokeTest() ? F("OK") : F("ERR smoke test failed"));
+        return;
+    }
+    if (strcasecmp(tok, "start") == 0) {
+        // vA5.0: begin capturing (mount + open LOG file). False = no file
+        // open yet (no card / mount fail); capturing is still enabled and
+        // events queue until a file opens.
+        SerialUSB.println(sdlog::start() ? F("OK") : F("ERR no log file open"));
+        return;
+    }
+    if (strcasecmp(tok, "stop") == 0) {
+        sdlog::stop();
+        SerialUSB.println(F("OK"));
+        return;
+    }
+    if (strcasecmp(tok, "ignore-cd") == 0) {
+        // vA6.0: `sdlog ignore-cd` (query) / `sdlog ignore-cd on|off`.
+        // The setting takes effect immediately (RAM + driver flag),
+        // live only. Persist it via the web GUI /log toggle
+        // (CMD_SDLOG_PERSIST) — do NOT use `profile save`, which
+        // captures live settings and would overwrite the stored
+        // vehicle profile.
+        char* arg = strtok_r(nullptr, " \\t", &save);
+        if (arg == nullptr) {
+            SerialUSB.print(F("SD ignore CD: "));
+            SerialUSB.println(sdlog::ignoreCd() ? F("on") : F("off"));
+            return;
+        }
+        if (strcasecmp(arg, "on") == 0) {
+            sdlog::setIgnoreCd(true);
+            SerialUSB.println(F("OK"));
+            return;
+        }
+        if (strcasecmp(arg, "off") == 0) {
+            sdlog::setIgnoreCd(false);
+            SerialUSB.println(F("OK"));
+            return;
+        }
+        SerialUSB.println(F("usage: sdlog ignore-cd [on|off]"));
+        return;
+    }
+#ifdef SIM_M2
+    // vA8.0 (SD Phase 3): sim-only CAN tap test hooks. The sim has no
+    // SD hardware, so these drive sdlog::canTapNote() directly and
+    // expose the RAM file model — pinning the ring/format/drain/prune
+    // contract in sim/tests/test_sdlog_can.py. The sim shim's
+    // due_can.h deliberately does NOT call the tap; hook placement in
+    // the vendored fork is verified by review, not sim.
+    if (strcasecmp(tok, "cannote") == 0) {
+        // sdlog cannote <bus 1..3> <r|t> <idHex> <ext 0|1> <len 0..8> <dataHex>
+        char* aBus = strtok_r(nullptr, " \t", &save);
+        char* aDir = strtok_r(nullptr, " \t", &save);
+        char* aId = strtok_r(nullptr, " \t", &save);
+        char* aExt = strtok_r(nullptr, " \t", &save);
+        char* aLen = strtok_r(nullptr, " \t", &save);
+        char* aData = strtok_r(nullptr, " \t", &save);
+        unsigned long bus = aBus ? strtoul(aBus, nullptr, 10) : 0;
+        unsigned long len = aLen ? strtoul(aLen, nullptr, 10) : 99;
+        bool ok = aBus && aDir && aId && aExt && aLen &&
+                  bus >= 1 && bus <= 3 &&
+                  (aDir[0] == 'r' || aDir[0] == 'R' ||
+                   aDir[0] == 't' || aDir[0] == 'T') &&
+                  (aExt[0] == '0' || aExt[0] == '1') && len <= 8;
+        size_t dlen = aData ? strlen(aData) : 0;
+        if (ok && dlen != (size_t)len * 2) ok = false;
+        if (ok) {
+            for (size_t i = 0; i < dlen; i++) {
+                char c = aData[i];
+                if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') ||
+                      (c >= 'A' && c <= 'F'))) { ok = false; break; }
+            }
+        }
+        if (!ok) {
+            SerialUSB.println(
+                F("usage: sdlog cannote <bus 1..3> <r|t> <idHex> <ext 0|1> <len 0..8> <dataHex>"));
+            return;
+        }
+        CAN_FRAME f;
+        f.id = (uint32_t)strtoul(aId, nullptr, 16);
+        f.extended = (aExt[0] == '1') ? 1 : 0;
+        f.length = (uint8_t)len;
+        f.rtr = 0;
+        for (unsigned long i = 0; i < len; i++) {
+            char hb[3] = { aData[2 * i], aData[2 * i + 1], '\0' };
+            f.data.bytes[i] = (uint8_t)strtoul(hb, nullptr, 16);
+        }
+        sdlog::canTapNote((uint8_t)bus,
+                          (aDir[0] == 't' || aDir[0] == 'T'),
+                          &f, micros());
+        SerialUSB.println(F("OK cannote"));
+        return;
+    }
+    if (strcasecmp(tok, "candump") == 0) {
+        sdlog::canTestDump();
+        return;
+    }
+    if (strcasecmp(tok, "evdump") == 0) {
+        sdlog::evTestDump();
+        return;
+    }
+    if (strcasecmp(tok, "candrain") == 0) {
+        sdlog::canTestDrain();
+        SerialUSB.println(F("OK candrain"));
+        return;
+    }
+    if (strcasecmp(tok, "canfiles") == 0) {
+        sdlog::canTestList();
+        return;
+    }
+    if (strcasecmp(tok, "canopen") == 0) {
+        sdlog::canTestOpen();
+        SerialUSB.println(F("OK canopen"));
+        return;
+    }
+    if (strcasecmp(tok, "canrotsize") == 0) {
+        char* a = strtok_r(nullptr, " \t", &save);
+        if (a == nullptr) {
+            SerialUSB.println(F("usage: sdlog canrotsize <bytes>"));
+            return;
+        }
+        sdlog::canTestRotSize((uint32_t)strtoul(a, nullptr, 10));
+        SerialUSB.println(F("OK canrotsize"));
+        return;
+    }
+    if (strcasecmp(tok, "canflood") == 0) {
+        char* a = strtok_r(nullptr, " \t", &save);
+        if (a == nullptr) {
+            SerialUSB.println(F("usage: sdlog canflood <n>"));
+            return;
+        }
+        sdlog::canTestFlood((uint16_t)strtoul(a, nullptr, 10));
+        SerialUSB.println(F("OK canflood"));
+        return;
+    }
+#endif
+    SerialUSB.println(F("usage: sdlog status|mount|unmount|test|start|stop|ignore-cd [on|off]"));
+}
+
+// ---- vA18.0 (D9): linklog console (SuperB<->M2 link logging) ----
+static void consoleLinklog(char* line)
+{
+    while (*line == ' ') line++;
+    char* save = nullptr;
+    char* tok = strtok_r(line, " \t", &save);
+    if (tok == nullptr) {
+        linklog::Stats st;
+        linklog::getStats(st);
+        SerialUSB.print(F("linklog level: "));
+        SerialUSB.println(linklog::level());
+        SerialUSB.print(F("framesOk="));
+        SerialUSB.print(st.framesOk);
+        SerialUSB.print(F(" statusPolls="));
+        SerialUSB.print(st.statusPolls);
+        SerialUSB.print(F(" voltPolls="));
+        SerialUSB.print(st.voltPolls);
+        SerialUSB.print(F(" badXor="));
+        SerialUSB.print(st.badXor);
+        SerialUSB.print(F(" badLen="));
+        SerialUSB.print(st.badLen);
+        SerialUSB.print(F(" unknownCmd="));
+        SerialUSB.print(st.unknownCmd);
+        SerialUSB.print(F(" linkEvents="));
+        SerialUSB.println(st.linkEvents);
+        SerialUSB.print(F("lastCmd="));
+        SerialUSB.print(linklog::cmdName(st.lastCmd));
+        SerialUSB.print(F(" msSinceLastFrame="));
+        if (st.seenFirst) SerialUSB.println(millis() - st.lastFrameMs);
+        else SerialUSB.println(F("n/a"));
+        return;
+    }
+    if (strcasecmp(tok, "level") == 0) {
+        char* arg = strtok_r(nullptr, " \t", &save);
+        if (arg != nullptr && arg[0] >= '1' && arg[0] <= '3' &&
+            arg[1] == '\0') {
+            uint8_t lvl = (uint8_t)(arg[0] - '0');
+            linklog::setLevel(lvl, "console");
+            bool ok = profiles::updateLinkLogLevel(lvl);
+            SerialUSB.print(F("linklog level set to "));
+            SerialUSB.print(lvl);
+            SerialUSB.println(ok ? F(" (persisted)")
+                                 : F(" — persist FAILED (holds until reboot)"));
+            return;
+        }
+        SerialUSB.println(F("usage: linklog level <1|2|3>"));
+        return;
+    }
+    if (strcasecmp(tok, "summary") == 0) {
+        // Emits the L1 summary line via dbg:: immediately (SD log +
+        // USB when debug is on) — field-useful and sim-testable.
+        linklog::printSummary();
+        SerialUSB.println(F("OK summary emitted"));
+        return;
+    }
+    SerialUSB.println(F("usage: linklog [level <1|2|3>|summary]"));
+}
+
+#ifdef SIM_M2
+// ---- sim-only test hook: feed a raw mm frame (the bytes AFTER the
+// F1 7E prefix, as hex: LEN PAYLOAD XOR) through the real parser,
+// exactly as the Bee UART pump would. Lets sim tests exercise
+// dispatch-level validation the SuperB GUI path cannot produce (the
+// GUI validates before sending) — e.g. D9's bad linkLevel byte ->
+// ST_BAD_ARG with nothing applied. The reply goes out over Serial to
+// the sim SuperB, as on hardware. Never compiled into hardware builds.
+static void consoleMmInject(char* line)
+{
+    uint8_t bytes[4 + mm::MAX_PAYLOAD];
+    size_t n = 0;
+    int hi = -1;
+    for (char* p = line; *p; p++) {
+        char c = *p;
+        int v;
+        if (c >= '0' && c <= '9') v = c - '0';
+        else if (c >= 'a' && c <= 'f') v = c - 'a' + 10;
+        else if (c >= 'A' && c <= 'F') v = c - 'A' + 10;
+        else continue;  // spaces / separators
+        if (hi < 0) { hi = v; continue; }
+        if (n >= sizeof(bytes)) {
+            SerialUSB.println(F("mminject: too long"));
+            return;
+        }
+        bytes[n++] = (uint8_t)((hi << 4) | v);
+        hi = -1;
+    }
+    if (hi >= 0 || n < 3) {
+        SerialUSB.println(F("usage: mminject <hex LEN PAYLOAD XOR>"));
+        return;
+    }
+    mm::reset();
+    bool done = false;
+    for (size_t i = 0; i < n; i++) done = mm::feedByte(bytes[i]);
+    SerialUSB.print(F("mminject: fed "));
+    SerialUSB.print((uint32_t)n);
+    SerialUSB.println(done ? F(" bytes, frame consumed")
+                           : F(" bytes, frame INCOMPLETE"));
+}
+#endif  // SIM_M2
+
+#ifdef SIM_M2
+// vA19.0 (F1) sim-only test hook: exercise the deferred-switch path
+// deterministically. Usage: mmdefer <modeA> <modeB> (mode indices, same
+// numbering as the GUI /mode_set form). Sets inModeLoop, calls
+// requestMode() for both targets in one pass, clears the flag. The pending
+// switch is applied at the next loop() boundary, exactly as with a real
+// mid-loop mm frame. Prints the queued pending target; the test then
+// observes the resulting mode via /api/status and counts "Switched to
+// mode:" lines. Never compiled into hardware builds. (A same-mode request
+// still records no pending switch by the requestMode early return —
+// it only resets the grant since vA36.0 M24 — so a supersession test must
+// use two targets different from the current mode.)
+void ModeManager::consoleMmDefer(char* line)
+{
+    while (*line == ' ') line++;
+    char* end = nullptr;
+    long a = strtol(line, &end, 10);
+    if (end == line) { SerialUSB.println(F("usage: mmdefer <modeA> <modeB>")); return; }
+    char* before = end;
+    long b = strtol(end, &end, 10);
+    if (end == before) { SerialUSB.println(F("usage: mmdefer <modeA> <modeB>")); return; }
+    if (a < 0 || a >= (long)Mode::COUNT || b < 0 || b >= (long)Mode::COUNT) {
+        SerialUSB.println(F("mmdefer: bad mode index"));
+        return;
+    }
+    inModeLoop = true;
+    requestMode((Mode)a);
+    requestMode((Mode)b);
+    inModeLoop = false;
+    SerialUSB.print(F("mmdefer: pending="));
+    if (hasPending) SerialUSB.println(modeName(pendingMode));
+    else SerialUSB.println(F("none"));
+}
+#endif  // SIM_M2
 
 // ---- Phase 12: log console ----
 static void consoleLog(char* line)
@@ -1938,6 +2723,8 @@ void ModeManager::handleConsoleLine(char* line)
         SerialUSB.println(F("            explicit only; CAN listen-only; K-line/J1850/SWCAN need 'tx')"));
         SerialUSB.println(F("          profile save <name> | load | show | clear (Phase 12)"));
         SerialUSB.println(F("          log start|stop|status|clear|trig <kind> <svc>|arm <pre> <post> (Phase 12)"));
+        SerialUSB.println(F("          sdlog status|mount|unmount|test|start|stop|ignore-cd [on|off] (vA6.0 SD logging; mount/test may block ~12s worst case (3x Init, ~3s UNUSABLE delay each + ~1s overhead) with ignore-CD on + no card — bounded: once per boot/insert/explicit mount, never every tick; ignore-cd persists via CMD_SDLOG_PERSIST / web /log)"));
+        SerialUSB.println(F("          linklog [level <1|2|3>|summary] (vA18.0 SuperB link logging; level persists via profiles bits 1-2 / web /log)"));
         SerialUSB.println(F("          harness run [mask] | selfcheck | status (Phase 12, HARNESS mode)"));
         SerialUSB.println(F("          dbc list | info <n> | decode <id> | select <idx|name|all> (Phase 12 DBC signals)"));
         SerialUSB.println(F("          m2ret <CMD> (Phase 12 modernization; M2RET mode)"));
@@ -2049,6 +2836,24 @@ void ModeManager::handleConsoleLine(char* line)
         consoleLog(line + 3);
         return;
     }
+    if (strncasecmp(line, "sdlog", 5) == 0 && (line[5] == ' ' || line[5] == '\0')) {
+        consoleSdlog(line + 5);
+        return;
+    }
+    if (strncasecmp(line, "linklog", 7) == 0 && (line[7] == ' ' || line[7] == '\0')) {
+        consoleLinklog(line + 7);
+        return;
+    }
+#ifdef SIM_M2
+    if (strncasecmp(line, "mminject", 8) == 0 && (line[8] == ' ' || line[8] == '\0')) {
+        consoleMmInject(line + 8);
+        return;
+    }
+    if (strncasecmp(line, "mmdefer", 7) == 0 && (line[7] == ' ' || line[7] == '\0')) {
+        consoleMmDefer(line + 7);
+        return;
+    }
+#endif
     if (strncasecmp(line, "harness", 7) == 0 && (line[7] == ' ' || line[7] == '\0')) {
         consoleHarness(line + 7);
         return;
@@ -2098,6 +2903,14 @@ void ModeManager::printStatus()
 {
     SerialUSB.print(F("Mode: "));
     SerialUSB.println(modeName(currentMode));
+    // Build identity (2026-10-14, per Marcus): the boot banner is a one-shot
+    // at reset, so the version must also be queryable on demand.
+    SerialUSB.print(F("Version: "));
+    SerialUSB.println(F(FW_VERSION));
+    SerialUSB.print(F("Build: "));
+    SerialUSB.println(F(FW_GIT_SHA));
+    SerialUSB.print(F("Link log level (D9): "));
+    SerialUSB.println(linklog::level());
     SerialUSB.print(F("CAN begun (enable-pin override active): CAN0="));
     SerialUSB.print(can0Begun ? F("yes") : F("no"));
     SerialUSB.print(F(" CAN1="));
@@ -2110,7 +2923,11 @@ void ModeManager::printStatus()
                          "ELM/STN: CAN0 or J1850 block + UART0/Bee. "
                          "UDS/OBD2/PROG: configured CAN bus + UART0/Bee (lazy). "
                          "MITM: CAN0 + CAN1 + UART0/Bee (begun at entry). "
-                         "PROG entry auto-suspends the MITM rule table (safety)."));
+                         "GATEWAY: CAN0 + SWCAN + UART0/Bee (begun at entry). "
+                         "SLCAN: CAN0 + UART0/Bee (channel opened by 'O'). "
+                         "HARNESS: CAN0 + CAN1 loopback + UART0/Bee. "
+                         "PROG arm auto-suspends the MITM rule table and the "
+                         "gateway mapping table (safety)."));
 }
 
 // ---- mm control-channel ops ----
@@ -2120,12 +2937,16 @@ void ModeManager::mmGetStatus(uint8_t& mode, uint32_t& c0, uint32_t& c1,
     mode = (uint8_t)currentMode;
     c0 = can0BaudSet; c1 = can1BaudSet; sw = swcanSpeedSet; feat = features;
 }
+void ModeManager::mmGetPending(uint8_t& hasPending, uint8_t& pendingMode)
+{
+    hasPending = this->hasPending ? 1 : 0;
+    pendingMode = (uint8_t)this->pendingMode;
+}
 
 static bool validCanBaud(uint32_t b)
 {
-    // 95200 = GM GMLAN mid-speed 95.2 kbit/s (Marcus 2026-10-12).
-    return b == 95200 || b == 100000 || b == 125000 || b == 250000 ||
-           b == 500000 || b == 800000 || b == 1000000;
+    return b == 100000 || b == 125000 || b == 250000 || b == 500000 ||
+           b == 800000 || b == 1000000;
 }
 
 uint8_t ModeManager::mmSetCanBaud(uint8_t bus, uint32_t baud, uint8_t& applied)
@@ -2136,6 +2957,16 @@ uint8_t ModeManager::mmSetCanBaud(uint8_t bus, uint32_t baud, uint8_t& applied)
     // Live-apply only in M2RET mode (GVRET cmd 5 is the other live path;
     // both write through here eventually). ELM applies its protocol baud
     // on next ATSP/activation — staged, documented.
+    // Tier A N4 (comment only — NO behaviour change): the staged
+    // values can0BaudSet/can1BaudSet are NOT consumed on entry by
+    // MITM (its own baudA/baudB), Gateway (its own gCanBaud via
+    // mmCfg), SLCAN (its own speed table), or ELM (its protocol
+    // table). A web "CAN baud" change made while in one of those
+    // modes is therefore staged nowhere that matters for that mode —
+    // it only becomes real if the mode's own setting path is used, or
+    // on a later M2RET live-apply. Do not "fix" this by routing those
+    // modes through the staged values without a per-mode review: each
+    // mode's own setting source currently wins by design.
     if (currentMode == Mode::M2RET) {
         // Grok audit: begin() can fail — only claim begun/present/applied
         // on success. The flags must mean "successfully begun".
@@ -2157,6 +2988,15 @@ uint8_t ModeManager::mmSetSwcanSpeed(uint32_t speed, uint8_t& applied)
     applied = 0;
     // TH8056 GMLAN speeds (VERIFIED: audit HW-055/HW-056 context).
     if (speed != 33333 && speed != 83333) return mm::ST_BAD_ARG;
+    // Tier A N4 (comment only — NO behaviour change): same staged-
+    // not-consumed caveat as mmSetCanBaud. swcanSpeedSet is NOT read
+    // on entry by Gateway (its own gSwcanSpeed via mmCfg), ELM (its
+    // protocol-table baud, 33333 for protocol D), SLCAN, or MITM
+    // (no SWCAN leg). Only M2RET live-applies it below. The SWCAN
+    // speed whitelists also still disagree across paths (manager:
+    // 33333/83333 only; gateway mmCfg: 33333/50000/83333/100000;
+    // M2RET GVRET: clamps any value <= 100000) — unifying them is a
+    // separate decision, not made here.
     swcanSpeedSet = speed;
     if (currentMode == Mode::M2RET) {
         m2ret::swcanSetSpeed(speed);  // live re-setup if active

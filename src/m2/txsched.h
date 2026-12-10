@@ -10,8 +10,17 @@
 // OWNERSHIP: the scheduler owns no bus. A slot fires only while its
 // target bus is present (busstat::present); the mode that configured the
 // slot must hold the bus (acquire-on-entry, like every other bus user).
-// Scheduler and filters are bounded by the owning mode's existing
-// transmit authority — Phase 6 adds no new authority (see SAFETY_REVIEW).
+//
+// Tier B (B5): the Phase 6 "no new authority" line is superseded for
+// transmit slots. A TX-enabled slot may only be added or (re)started
+// while the capgate holds ALLOW_TRANSMIT or above; callback-only slots
+// (txEn=false) are pure timers and are exempt — the OBD2 poll engine
+// and K-line tester-present use them, and gating them would break
+// read-only polling. The mode manager additionally suspends all
+// TX-enabled slots on every mode switch (explicit re-start required)
+// and suppresses TX firing while the current mode is PROG (see
+// setSuppressTx); a pre-added slot therefore cannot smuggle
+// transmission into MITM READ_ONLY or into a flash.
 //
 // Evidence: VERIFIED = compiles. INFERRED = timing untested on hardware.
 
@@ -48,6 +57,12 @@ void clear();
 bool start(uint8_t idx);   // re-arm a stopped slot (fresh offset)
 bool stop(uint8_t idx);    // halt; keeps the slot for later start()
 bool setPeriod(uint8_t idx, uint32_t periodMs);  // live re-arm
+// Tier B (B5): suspend TX firing (PROG mode). While set, poll() skips
+// TX-enabled slots entirely — they are neither transmitted nor
+// consumed (nextAt/remaining untouched, so no catch-up burst when the
+// suppression lifts); callback-only slots still fire. The mode manager
+// sets this every loop pass from its current mode.
+void setSuppressTx(bool suppress);
 void poll();               // call once per main loop (ModeManager::loop)
 uint8_t count();
 const Slot* get(uint8_t idx);

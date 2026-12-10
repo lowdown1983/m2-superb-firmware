@@ -87,6 +87,16 @@ public:
         return kv_.find(key ? key : "") != kv_.end();
     }
 
+    // Tier B (B1/N4): mirrors the real Preferences::remove() API.
+    bool remove(const char* key) {
+        if (!key) return false;
+        auto it = kv_.find(key);
+        if (it == kv_.end()) return false;
+        kv_.erase(it);
+        save();
+        return true;
+    }
+
 private:
     bool open_;
     std::string ns_;
