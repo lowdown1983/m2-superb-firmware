@@ -22,6 +22,18 @@
 #include <Arduino.h>
 #include <can_common.h>
 
+// ---- Fork change #1 (SD logging Phase 3, vA8.0): CRTD tap hook ----
+// The funnel calls sdlog::canTapNote() on every successful RX pull
+// and every successful TX queue (see due_can.cpp). The tap is
+// IMPLEMENTED in src/m2/sdlog.cpp (hardware) and its SIM_M2 stub —
+// this fork only declares and calls it. The tap does NO SD I/O:
+// ring push only (~2 instructions when not capturing). Details and
+// the rejected setGeneralCallback() alternative: README-FORK.md.
+class CAN_FRAME;  // fully defined by <can_common.h> above
+namespace sdlog {
+void canTapNote(uint8_t bus, bool isTx, const CAN_FRAME* f, uint32_t tsUs);
+} // namespace sdlog
+
 #define DUE_CAN_MAILBOX_TX_BUFFER_SUPPORT  // helper definition for handling different FlexCAN revisions
 #define DUE_CAN_DYNAMIC_BUFFER_SUPPORT  // helper definition for handling different FlexCAN revisions
 
@@ -63,7 +75,16 @@
 #define CAN_MAILBOX_RX_OVER           0x02  //! Message overwriting happens or there're messages lost in different receive modes.
 #define CAN_MAILBOX_RX_NEED_RD_AGAIN  0x04  //! Application needs to re-read the data register in Receive with Overwrite mode.
 
-#define SIZE_RX_BUFFER	32 //RX incoming ring buffer is this big
+#define SIZE_RX_BUFFER	128 //RX incoming ring buffer is this big
+    // vA29.0 (M2 multi-frame fix F4): was 32. At the Bolt's ~800 fps
+    // broadcast rate, 32 frames is ~40 ms of traffic; any main-loop
+    // stall longer than that silently overwrote unread frames,
+    // including ISO-TP consecutive frames, with no counter anywhere.
+    // 128 frames is ~160 ms. CAN_FRAME is 24 bytes (8-byte data union
+    // + id + length + extended/rtr/timestamp fields, 8-byte aligned,
+    // no packing), so a 128-frame ring is 3,072 B/bus and the delta
+    // vs 32 frames is 2,304 B/bus / 4,608 B for both buses (review B3
+    // corrected the earlier "~2 KB per bus" estimate).
 #define SIZE_TX_BUFFER	16 //TX ring buffer is this big
 
 	/** Define the timemark mask. */
@@ -96,13 +117,7 @@ typedef struct {
 /** Values of bit time register for different baudrates, Sample point = ((1 + uc_prog + uc_phase1) / uc_tq) * 100%. */
 const can_bit_timing_t can_bit_time[] = {
    //TQ     PROG     PH1      PH2      SJW    SAMP
-	// 2026-10-12 FORK FIX (m2-superb-firmware): 8-TQ row SJW corrected from
-	// (2+1)=3 to (1+1)=2. SJW=3 violated SJW <= min(PH1,PH2) (PH1=PH2=2)
-	// per the Bosch bit-timing paper and the struct's own documented
-	// constraint (uc_sjw = min(uc_phase1, 4)). This row is selected for
-	// 100/125/250/500 kbit/s at 84 MHz, including the firmware's 500k
-	// default. Upstream: collin80/due_can@2.1.6 (unfixed).
-	{8,   (2 + 1), (1 + 1), (1 + 1), (1 + 1), 75},
+	{8,   (2 + 1), (1 + 1), (1 + 1), (2 + 1), 75},
 	{9,   (1 + 1), (2 + 1), (2 + 1), (1 + 1), 67},
 	{10,  (2 + 1), (2 + 1), (2 + 1), (2 + 1), 70},
 	{11,  (3 + 1), (2 + 1), (2 + 1), (2 + 1), 72},
@@ -133,6 +148,13 @@ public:
 
     // Before begin, you can define global tx buffer size. Default is SIZE_TX_BUFFER. This does not have effect after begin.
     void setTxBufferSize(uint16_t size) { if (!isInitialized() ) sizeTxBuffer=size; }
+
+    // vA29.0 F4: read the RX ring-drop counter (private member, like
+    // numRxFrames — there is no public counter accessor in due_can).
+    // This accessor is in the public section on purpose: isotp.cpp
+    // (a non-derived caller) reads it, and the protected section
+    // below would make it inaccessible there.
+    uint32_t getRxRingDrops() { return numRxRingDrops; }
 
     // You can define mailbox specific tx buffer size. This can be defined only once per mailbox.
     // As default prioritized messages will not be buffered. If you define buffer size for mail box, the messages will be
@@ -249,6 +271,12 @@ private:
 	Can* m_pCan;
     IRQn_Type nIRQ;
 
+    // Fork change #1 (SD Phase 3, vA8.0): bus index for the CRTD tap
+    // (1 = CAN0, 2 = CAN1 — 1-based, matching the documented CRTD bus
+    // map 1=CAN0, 2=CAN1, 3=SWCAN). Set in init() from m_pCan; the
+    // instance knows its own peripheral, so the funnel needs no lookup.
+    uint8_t m_busIdx = 0;
+
 	volatile CAN_FRAME *rx_frame_buff; //[SIZE_RX_BUFFER];
 	volatile CAN_FRAME *tx_frame_buff; //[SIZE_TX_BUFFER];
     ringbuffer_t txRing;
@@ -266,6 +294,24 @@ private:
     
     uint32_t numBusErrors;
     uint32_t numRxFrames;
+    // vA29.0 (M2 multi-frame fix F4): frames dropped because the RX
+    // ring was full when the ISR tried to queue them. Previously this
+    // was silent (addToRingBuffer() returning false was ignored), so
+    // a lost consecutive frame was indistinguishable from a sender
+    // that never sent one. Reset in init() alongside numRxFrames —
+    // so the counter is per-begin, not cumulative across mode
+    // switches, which also discard unread ring frames uncounted
+    // (review N4). Coverage (review N5): the counted path is the RX
+    // mailbox cases with no callback/listener and a full ring — the
+    // isotp path (no callbacks are registered in src/m2, RX mailboxes
+    // default to receive mode, not overwrite). Frames later discarded
+    // by the waitFrame gate/filter or by drain() are NOT ring drops,
+    // and a mailbox-overwrite configuration (if ever enabled) would
+    // lose frames before the ISR read, uncounted. So "0 drops" means
+    // "no ring-full loss in this begin window", never "no loss".
+    // Volatile (review N3): written in interrupt context, read in
+    // the main loop, like the ring head/tail.
+    volatile uint32_t numRxRingDrops;
 };
 
 extern CANRaw Can0;
