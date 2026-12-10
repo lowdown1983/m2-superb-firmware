@@ -25,7 +25,7 @@ it moves bytes the user supplies. It does not know what the bytes mean.
 | **Voltage sag** | Flash write during cranking/low battery; charge-pump brownout mid-write | High — partial page write |
 | **Session drop** | Tester-present lapse → ECU drops programming session mid-transfer | Medium — transfer aborts; ECU state depends on OEM bootloader |
 | **Seed/key lockout** | Wrong key attempts → ECU `0x36 exceedNumberOfAttempts` lockout / delay | Medium — time delay, possible lockout |
-| **App injection** | A connected app (Torque/SavvyCAN/pen-test tool) injects control frames | Low — mitigated by the F1 7E TX filter (Phase 2, VERIFIED by design) |
+| **App injection** | A connected app (Torque/SavvyCAN/pen-test tool) injects control frames | Low — mitigated by the F1 7E TX filter + M2 prefix expiry (§10.6, vA27.0). The Phase 2 "VERIFIED by design" claim was wrong: the 2026-10-30 sweep (C02) showed the filter's idle flush plus the M2's never-expiring `sawF1` let a timed `[F1]`, quiet, `[7E + frame]` through. That hole is closed by vA27.0, not by the original design argument. |
 
 ---
 
@@ -38,14 +38,17 @@ controller*; a bridge sitting between the tool and the ECU can change them
 afterwards. This is the single most dangerous interaction in the system.
 
 **Rule (implemented, non-negotiable):**
-- Entering PROG mode **automatically suspends the MITM rule table**:
-  the table is cleared, and the count + a notice are printed on the
-  SerialUSB console and shown on the `/prog` web page.
+- Arming PROG mode (`prog arm` / `CMD_PROG_ARM`) **automatically
+  suspends the MITM rule table** (vA35.0 N38: entering PROG used to
+  suspend; the suspension moved to arming so merely passing through
+  PROG cannot destroy the table): the table is cleared, and the
+  count + a notice are printed on the SerialUSB console and shown
+  on the `/prog` web page.
 - Exiting PROG mode does **NOT** restore the rules. There is no silent
   restore path. The user re-adds rules deliberately via `mitm rule add`
   / the `/mitm` page.
 - `CMD_PROG_STATUS` reports `mitmSuspended` (number of rules that were
-  cleared on entry) so the web UI can display it honestly.
+  cleared on the most recent arm) so the web UI can display it honestly.
 
 Why clear instead of "disable with restore": a restore-on-exit path is a
 loaded gun pointed at the *next* flash session — one forgotten restore and
@@ -83,7 +86,7 @@ documented.
 - Entering PROG runs `quiesceBuses()`: native CAN controllers to
   init/off, SWCAN TH8056 to sleep, J1850 rail off — the car sees nothing
   during the switch (the manager's universal rule, Phase 1).
-- The MITM rule suspension (§2) is part of PROG entry, not a separate step.
+- The MITM rule suspension (§2) is part of PROG arming, not a separate step (and not part of entry).
 - **If skipped:** impossible through any supported path — `CMD_SET_MODE`
   dispatches exclusively through `requestMode()`. There is no backdoor.
 
@@ -303,9 +306,24 @@ Grants are hierarchical: each level includes everything below it.
 - **UDS mode** (`mode_uds.cpp::grantFor`): every `sendRaw` (console) and
   `mmTx` (mm channel) maps the service byte to its minimum grant and
   refuses with a message when the grant is missing. 0x11/0x2E keep their
-  arm-confirm as defense-in-depth *after* the gate passes.
+  arm-confirm as defense-in-depth *after* the gate passes. Tier B B3:
+  `mmTx` additionally arm-confirms the destructive set
+  (0x11/0x14/0x28/0x85/0x86/0x2E/0x2F) on its own mm arm slot — the
+  first call stages (`ST_STAGED`, no bus TX) and only the identical
+  repeat within 10 s executes; the slot is separate from the console
+  arm (neither satisfies the other) and is cleared on mode entry/exit.
+  The cap-gate still precedes the stage: a missing grant refuses
+  before any staging.
 - **ELM/STN** (`mode_elm.cpp::obdRequest`): OBD services 04 and 08 refuse
-  with `?` unless `ALLOW_DIAGNOSTIC_WRITE` is held.
+  with `?` unless `ALLOW_DIAGNOSTIC_WRITE` is held. Tier B B5 adds a
+  transport-side gate (`elmTxGate`, called by `obdCan`/`obdJ1850`/
+  `obdKline`/`stpxExec`, so console hex, STPX, and STPX `DATA>` all
+  get the identical rule): raw 0x11/0x2E and raw 0x34/0x36/0x37 are
+  refused outright with `?`. The 0x11/0x2E refusal is outright, not
+  stage/repeat: the ELM/STN reply channel has no staged
+  acknowledgement that apps parse safely, and an app auto-retrying a
+  `?` would turn stage+repeat into accidental execution. Destructive
+  services belong in UDS mode (arm-confirm) or the PROG engine.
 - **OBD2 mode**: `obd2 clear` (04) and `obd2 ctl` (08) refuse unless
   `ALLOW_DIAGNOSTIC_WRITE` is held.
 - **MITM** (`mode_mitm.cpp`): `A_MODIFY` rule adds (console and mm) refuse
@@ -340,6 +358,61 @@ Grants are hierarchical: each level includes everything below it.
   cannot be issued without a deliberate, visible escalation step.
 - They do not replace the PROG interlocks (§3) or the 0x11/0x2E
   arm-confirm; those stay as defense-in-depth.
+- Tier B B5 scope limit, stated not hidden: the ELM/STN transport gate
+  covers 0x11/0x2E/0x34/0x36/0x37 only. Other state-changing services
+  sent as raw ELM hex (0x14, 0x28, 0x85, 0x86, 0x2F, 0x31 startRoutine)
+  still pass on ELM/STN's default `ALLOW_DIAGNOSTIC_WRITE` grant.
+  Closing that set is a follow-up decision (it touches FORScan STPX
+  flows), not something the B5 gate claims to cover. Likewise the
+  UDS mm confirm set above does not include 0x31 startRoutine, which
+  stays cap-gated only on the mm path.
+
+### 10.6 Bee trust model (vA27.0, sweep C02)
+
+The Bee UART is **not** a trusted channel for raw-pipe clients. A BT,
+TCP, or WebSocket raw stream reaches the mm channel only through two
+mediations, and neither half alone is the fix:
+
+- **SuperB TX filter** (`src/superb/main.cpp`, `mmc` namespace): an
+  `F1 7E` pair from app traffic is dropped, never forwarded. A held
+  `0xF1` is **dropped** (vA27.0; this reverses the earlier FLUSH
+  choice) after 50 ms of that source's quiet, on disconnect, on
+  owner change, and before any web control frame. Filter state is
+  per source (BT, each TCP slot, each WS slot), so one source's held
+  byte can never pair with another source's bytes.
+- **M2 prefix expiry** (`src/m2/mm_channel.*`, ELM/OBD2/UDS pumps,
+  M2RET `GET_COMMAND`): a held `0xF1` prefix expires after 10 ms
+  (`mm::kSawF1TimeoutMs`). Legitimate mm frames are single writes,
+  so their `F1`→`7E` gap is sub-ms at 115200 baud; the attack needed
+  ≥50 ms. A late `0x7E` is ordinary data, not an mm prefix.
+  Measured at pump-read time, not wire-arrival time: during a
+  blocking window (e.g. `isotp::waitFrame`, which never pumps
+  Serial) Bee bytes buffer and are read back-to-back, so a
+  direct-Bee sender bypassing SuperB entirely can still pair a
+  stale `0xF1` with a later `0x7E`. That sender was never
+  authenticated and is outside this fix's threat model (the BT/TCP
+  owner slot); closing it needs mm origin authentication, the
+  separate undecided question above.
+
+The **web path is different and stays role-gated**: `mmcTransact`
+writes control frames directly (bypassing the filter) and is reached
+only through role-checked web handlers (§13). The raw pipes have no
+web role — the filter + expiry *is* their mediation, not an
+authentication. That is the honest boundary: this closes the timed
+injection hole for a deliberate raw-byte sender holding the BT/TCP
+owner slot. It does **not** authenticate mm frames by origin — a
+sender that already holds the owner slot and speaks the framing
+promptly is still speaking the framing. Origin authentication for mm
+is a separate, undecided design question, out of scope for vA27.0.
+
+Documented cost of DROP (not hidden): any held `0xF1` is lost — a
+trailing lone `0xF1` after >50 ms quiet, and a split frame header
+(`0xF1` at a chunk end, command byte >50 ms later); M2-side, a
+Bee-wire header split by >10 ms likewise expires. Mid-frame `0xF1`
+bytes are unaffected — the
+next byte arrives in the same chunk and the held byte is emitted
+immediately. Sim tests pin both halves (`test_c02_m2_divert.py`,
+`test_c02_superb_filter.py`); neither half is hardware-proven.
 
 ## 11. Dual-use statement
 
@@ -397,7 +470,7 @@ payload fabrication gated higher — not as a stealth bridge.
    already covers it, so the arm-confirm's explicit WARNING + identical
    repeat carries the intent friction there — consistent with §10.5's
    threat model (intent, not authentication).
-3. **PROG-entry auto-suspend.** Entering PROG clears the mapping table
+3. **PROG-arm auto-suspend.** Arming PROG clears the mapping table
    with an explicit notice (same brick-vector reasoning as the MITM rule
    suspension, §2: a translating gateway during a flash could corrupt the
    transfer). There is **no silent restore** — re-adding mappings
@@ -502,7 +575,11 @@ monitor (receives the full broadcast; TX is dropped, **counted**
   the **private key lives at `~/.ota-keys/` (outside the firmware tree,
   mode 0600)** and is never in the repo or any zip. `scripts/sign_ota.py`
   packages `firmware.bin` as `magic "M2SBOTA1" | version u32 LE |
-  image_len u32 LE | 64-byte ECDSA-SHA256 r\|\|s | image`.
+  image_len u32 LE | sig_len u16 LE | id_len u8 | build_id
+  ("FW_VERSION-FW_GIT_SHA") | DER ECDSA-SHA256 signature | image`
+  (v2 format; the old raw-r||s format is rejected). Key rotation
+  (`--force`) backs up the old key and requires typed YES
+  confirmation, naming the orphan consequence.
 - **Verify before commit:** the SuperB streams the upload through a
   running SHA-256 while staging bytes to the inactive OTA partition;
   the ECDSA signature (against the baked-in public key,
@@ -511,6 +588,12 @@ monitor (receives the full broadcast; TX is dropped, **counted**
   bootable. The running firmware is untouched by a failed update.
 - **Anti-rollback:** version must exceed the NVS-stored `ota_ver`
   (fresh NVS = 0); older or equal versions are rejected with a message.
+  Version accounting is confirm-on-boot: a successful `Update.end()`
+  records only `ota_pend`, confirmed into `ota_ver` on the first boot
+  of the new image, so a failed attempt leaves `ota_ver` untouched
+  and a same-version retry succeeds. Anti-rollback holds ONLY while
+  NVS survives — a USB reflash that wipes NVS resets it. This is not
+  secure-boot/eFuse rollback resistance.
 - **Recovery:** if an update ever bricks the SuperB, reflash over USB:
   `esptool.py --chip esp32 --port /dev/ttyUSB0 erase_flash`, then
   `pio run -e superb -t upload`. There is no automatic rollback — the
@@ -595,3 +678,8 @@ the Bee link on poll, and persist to the SuperB's SPIFFS; the web UI
 offers download in native/GVRET/CRTD/CSV. There is no upload path —
 nothing leaves the device except over the local web download the user
 explicitly requests.
+
+CORRECTION 2026-10-15: the SPIFFS sink and the web download are
+retired (see `docs/FLASH_WRITE_POLICY.md`). Logs now live in the M2
+RAM ring only until the SD writer lands; the privacy conclusion
+above — no upload path, nothing leaves the device — still holds.

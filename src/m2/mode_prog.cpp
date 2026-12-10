@@ -7,10 +7,15 @@
 #include "mode_prog.h"
 #include "mode_manager.h"  // modes::canBegin0/1, canEnd0/1
 #include "mode_mitm.h"     // mitm::suspendRules() (called by the manager)
+#include "mode_gateway.h"  // gateway::suspend() (Tier B B6 console-arm hook)
 #include "mode_uds.h"      // uds::nrcText() (shared NRC table)
 #include "mm_channel.h"    // mm::ST_* codes, mm::Divert/divertByte
 #include "isotp.h"
 #include "xfer.h"          // Phase 9: shared 0x34/0x36/0x37 download engine
+#include "debug.h"         // D3: diagnostic events -> SD log
+#ifndef SIM_M2
+#include <watchdog.h>
+#endif
 #include <due_can.h>
 
 namespace prog {
@@ -41,8 +46,21 @@ uint8_t seedLevel = 0;     // last 0x27 requestSeed level (for sendKey level+1)
 // (no image buffering — one chunk at a time). PROG's interlocks
 // (armed, powerOk, configured) stay here, untouched.
 xfer::State dl;
+// vA28.0 (M20): snapshot of the finalized TX CRC32 at finalize time.
+// doDone()'s xfer::finish() resets dl (including dl.txCrc32) after
+// the CRC compare, so a later doVerify() in ST_DONE would compute
+// finalTx = 0 and report MISMATCH on a good flash. doVerify() uses
+// this snapshot in ST_DONE and the live accumulator otherwise.
+uint32_t doneTxCrc = 0;
 bool tpOn = false;         // tester-present auto-enabled in session
 uint32_t lastTp = 0;
+// vA32.0 (vA27 Tier A M21 port, interim): STREAM_DONE stall bound.
+// PROVISIONAL value — it must exceed any legitimate human
+// CRC-computation delay, and a human must confirm 300 s (see
+// CHANGELOG). Once per episode: the flag resets whenever the
+// state leaves STREAM_DONE, so a new transfer warns again.
+bool stallWarned = false;
+constexpr uint32_t STREAM_DONE_STALL_MS = 300000;  // PROVISIONAL, confirm
 uint8_t mitmSuspended = 0;
 
 constexpr uint32_t TP_MS = 2000;        // INFERRED tester-present interval
@@ -146,6 +164,7 @@ bool needActive()
 {
     if (!active) {
         SerialUSB.println(F("PROG mode is not active. Switch to 'prog' mode first."));
+        dbg::println(F("[prog] refused: not active"));
         return false;
     }
     return true;
@@ -155,6 +174,7 @@ bool needArmed()
     if (!armed || (uint32_t)(millis() - armedAt) >= ARM_MS) {
         armed = false;
         SerialUSB.println(F("Not armed. Run `prog arm` first (arming lasts 120 s)."));
+        dbg::println(F("[prog] refused: not armed"));
         return false;
     }
     return true;
@@ -164,6 +184,7 @@ bool needPower()
     if (!powerOk) {
         SerialUSB.println(F("No power attestation. Run `prog power ok` to confirm"));
         SerialUSB.println(F("a stable 12V+ supply (see docs/SAFETY_REVIEW.md §4)."));
+        dbg::println(F("[prog] refused: power not attested"));
         return false;
     }
     return true;
@@ -172,6 +193,7 @@ bool needConfigured()
 {
     if (!configured) {
         SerialUSB.println(F("Addressing not configured. Set bus/tx/rx explicitly first."));
+        dbg::println(F("[prog] refused: addressing not configured"));
         return false;
     }
     return true;
@@ -188,6 +210,11 @@ bool txService(const uint8_t* svc, uint8_t svcLen,
     isotp::Endpoint ep = endpoint();
     if (!isotp::request(ep, svc, svcLen, resp, respCap, respLen, timeoutMs)) {
         SerialUSB.println(F("NO DATA (timeout)"));
+        dbg::print(F("[prog] TX svc=0x"));
+        dbg::print((uint32_t)svc[0], HEX);
+        dbg::print(F(" NO DATA (timeout "));
+        dbg::print((uint32_t)timeoutMs);
+        dbg::println(F(" ms)"));
         return false;
     }
     if (respLen >= 3 && resp[0] == 0x7F) {
@@ -196,12 +223,24 @@ bool txService(const uint8_t* svc, uint8_t svcLen,
         SerialUSB.print(F(" (NRC 0x"));
         printHex2(resp[2]);
         SerialUSB.println(')');
+        dbg::print(F("[prog] NEGATIVE svc=0x"));
+        dbg::print((uint32_t)svc[0], HEX);
+        dbg::print(F(" NRC 0x"));
+        dbg::print((uint32_t)resp[2], HEX);
+        dbg::print(F(" ("));
+        dbg::print(uds::nrcText(resp[2]));
+        dbg::println(F(")"));
         return false;
     }
     if (respLen >= 1 && resp[0] == (uint8_t)(svc[0] + 0x40)) return true;
     SerialUSB.print(F("UNEXPECTED response SID 0x"));
     printHex2(resp[0]);
     SerialUSB.println();
+    dbg::print(F("[prog] UNEXPECTED response SID 0x"));
+    dbg::print((uint32_t)resp[0], HEX);
+    dbg::print(F(" (svc=0x"));
+    dbg::print((uint32_t)svc[0], HEX);
+    dbg::println(F(")"));
     return false;
 }
 
@@ -239,6 +278,8 @@ void progNote(void* ctx, const char* msg)
     (void)ctx;
     SerialUSB.print(F("[prog] "));
     SerialUSB.println(msg);
+    dbg::print(F("[prog] "));
+    dbg::println(msg);
 }
 xfer::Io progXferIo()
 {
@@ -252,6 +293,7 @@ xfer::Io progXferIo()
 
 void abortTransfer(const char* reason, bool userAbort)
 {
+    const uint8_t priorState = state;
     // Phase 9: the shared engine does the best-effort 0x37 + state clear;
     // PROG clears its own arm/session state here (interlocks intact).
     if (state == ST_DOWNLOADING || state == ST_STREAM_DONE) {
@@ -260,7 +302,24 @@ void abortTransfer(const char* reason, bool userAbort)
     }
     state = userAbort ? ST_ABORTED : ST_ERROR;
     armed = false; tpOn = false;
+    // vA32.0 (vA27 Tier A M20 port, interim warning only): aborting
+    // from STREAM_DONE sends 0x37 via the shared engine above, with
+    // no CRC comparison — so this "discard" may finalize the transfer
+    // from the ECU's point of view. Say so loudly; do NOT gate abort
+    // on armed (SAFETY_REVIEW §3(a): abort stays always available).
+    // A true discard primitive (e.g. stop tester-present and let the
+    // session time out without 0x37) is still owed as Tier B.
+    if (priorState == ST_STREAM_DONE) {
+        SerialUSB.println(F("WARNING: abort from STREAM_DONE sent 0x37 (best-effort) — the ECU may treat this transfer as COMPLETE."));
+        SerialUSB.println(F("This is NOT a verified finalize and NOT a discard: CRC was never compared."));
+        dbg::println(F("[prog] abort from STREAM_DONE: 0x37 sent (best-effort), NOT a verified finalize, NOT a discard, CRC never compared"));
+    }
     SerialUSB.println(F("Transfer state cleared and disarmed. See docs/SAFETY_REVIEW.md §5."));
+    dbg::print(F("[prog] abort: "));
+    dbg::print(reason);
+    dbg::print(userAbort ? F(" (user), state was ") : F(" (error), state was "));
+    dbg::print(stateName(priorState));
+    dbg::println(F(", state cleared, disarmed"));
 }
 
 // ---- service flows ----
@@ -275,6 +334,7 @@ bool doSession()
     state = ST_SESSION;
     tpOn = true; lastTp = 0;  // keep the session alive during the sequence
     SerialUSB.println(F("Positive: programming session active."));
+    dbg::println(F("[prog] session 0x02 positive: programming session active"));
     return true;
 }
 
@@ -294,6 +354,10 @@ bool doSeed(uint8_t level, bool fromConsole)
     else SerialUSB.print(F("(none — zero-length seed)"));
     SerialUSB.println();
     SerialUSB.println(F("Compute the key with your own tooling and send it via `prog key`."));
+    // Level only — seed bytes are never logged (D3 redaction rule).
+    dbg::print(F("[prog] seed received, level 0x"));
+    dbg::print((uint32_t)level, HEX);
+    dbg::println(F(" (seed bytes not logged)"));
     return true;
 }
 
@@ -311,6 +375,7 @@ bool doKey(const uint8_t* key, uint8_t keyLen)
     if (!txService(req, (uint8_t)(2 + keyLen), r, sizeof(r), rl)) return false;
     state = ST_UNLOCKED;
     SerialUSB.println(F("Positive: security unlocked."));
+    dbg::println(F("[prog] sendKey positive: security unlocked (key not logged)"));
     return true;
 }
 
@@ -327,6 +392,9 @@ bool doErase(uint16_t routineId)
     if (!txService(req, 4, r, sizeof(r), rl, 30000)) return false;
     state = ST_ERASED;
     SerialUSB.println(F("Positive: erase routine completed."));
+    dbg::print(F("[prog] erase routine 0x"));
+    dbg::print((uint32_t)routineId, HEX);
+    dbg::println(F(" positive: completed"));
     return true;
 }
 
@@ -340,6 +408,7 @@ bool doDownload(uint32_t addr, uint32_t len, uint8_t alfid)
     uint8_t sLen = (uint8_t)((alfid >> 4) & 0x0F);
     if (aLen == 0 || aLen > 4 || sLen == 0 || sLen > 4) {
         SerialUSB.println(F("Bad alfid (nibbles must be 1..4)."));
+        dbg::println(F("[prog] download rejected: bad alfid"));
         return false;
     }
     uint8_t req[3 + 8];
@@ -369,10 +438,13 @@ bool doDownload(uint32_t addr, uint32_t len, uint8_t alfid)
             SerialUSB.print(F("  WARNING: smaller than our 43-byte 0x36 blocks!"));
     } else SerialUSB.print(F("(not reported)"));
     SerialUSB.println();
+    dbg::print(F("[prog] download accepted, ECU max block "));
+    dbg::println(maxBlock);
     // Phase 9: open the shared download engine.
     // F-03-01: the 0x34-declared length is now the engine's invariant.
     if (!xfer::open(dl, len, maxBlock, millis())) {
         SerialUSB.println(F("Download rejected: zero declared length."));
+        dbg::println(F("[prog] download rejected: zero declared length"));
         return false;
     }
     state = ST_DOWNLOADING;
@@ -389,6 +461,23 @@ uint8_t feedChunk(uint16_t seq, uint8_t flags, const uint8_t* data, uint8_t len,
     ackSeq = seq;
     if (state != ST_DOWNLOADING) {
         SerialUSB.println(F("[prog] chunk rejected: not in DOWNLOADING state."));
+        dbg::println(F("[prog] chunk rejected: not in DOWNLOADING state"));
+        return mm::ST_ERR;
+    }
+    // Tier B B3: re-check arm AND power on EVERY chunk. The old code
+    // checked only state, so a 120 s arm could expire mid-upload
+    // (large image, slow chunks) and flashing continued to
+    // ST_STREAM_DONE — by then the bytes were already in the ECU
+    // and mmDone refusing only blocked 0x37, not the written blocks.
+    // On expiry, abortTransfer() sends the best-effort 0x37 via the
+    // shared engine and clears state (policy: abort, not finish the
+    // block). A normal fast upload (arm live, power attested) is
+    // unaffected. Note: prog::feedChunk is called only from mmData,
+    // so this re-check is mm-path-only; the console upload path
+    // does not go through here.
+    if (!armed || (uint32_t)(millis() - armedAt) >= ARM_MS || !powerOk) {
+        abortTransfer("arm expired or power not attested during download",
+                      false);
         return mm::ST_ERR;
     }
     xfer::Io io = progXferIo();
@@ -414,9 +503,16 @@ bool doDone(uint32_t fileCrc32)
         return false;
     }
     uint32_t finalCrc = dl.txCrc32 ^ 0xFFFFFFFFUL;
+    // vA28.0 (M20): snapshot BEFORE finish() resets dl (see above).
+    doneTxCrc = finalCrc;
     SerialUSB.print(F("TX CRC32: 0x")); printHex32(finalCrc);
     SerialUSB.print(F("  file CRC32: 0x")); printHex32(fileCrc32);
     SerialUSB.println();
+    dbg::print(F("[prog] done: TX CRC32 0x"));
+    dbg::print(finalCrc, HEX);
+    dbg::print(F(" file CRC32 0x"));
+    dbg::print(fileCrc32, HEX);
+    dbg::println(finalCrc == fileCrc32 ? F(" MATCH") : F(" MISMATCH"));
     // Phase 9: shared finalize (CRC compare + 0x37).
     xfer::Io io = progXferIo();
     if (!xfer::finish(dl, io, fileCrc32)) {
@@ -465,6 +561,7 @@ bool doVerify(uint32_t addr, uint32_t len, uint8_t alfid,
         uint8_t r[160]; uint8_t rl = 0;
         if (!txService(req, reqLen, r, sizeof(r), rl, 2000)) {
             SerialUSB.println(F("Verify aborted: ECU did not answer 0x23."));
+            dbg::println(F("[prog] verify aborted: ECU did not answer 0x23"));
             SerialUSB.println(F("(0x23 availability is INFERRED — the ECU may not support it.)"));
             return false;
         }
@@ -474,13 +571,32 @@ bool doVerify(uint32_t addr, uint32_t len, uint8_t alfid,
         cur += got;
         if (got == 0 || (uint32_t)got > remaining) break;  // avoid infinite loop
         remaining -= got;
+#ifndef SIM_M2
+        // vA30.0 R4: each chunk's txService() is bounded by its
+        // 2,000 ms deadline, so a completed chunk is progress, but
+        // a large verify is many chunks and would false-reset
+        // without this kick — during a flash-related operation,
+        // the worst place for a surprise reset. A hang inside one
+        // chunk never reaches it.
+        watchdogReset();
+#endif
         if (got < want) break;  // ECU gave less than asked; stop
     }
     uint32_t finalRx = rxCrc ^ 0xFFFFFFFFUL;
-    uint32_t finalTx = dl.txCrc32 ^ 0xFFFFFFFFUL;
+    // vA28.0 (M20): in ST_DONE the live accumulator is gone (console
+    // doDone's finish() reset it), so use the finalize-time snapshot
+    // — set by doDone() or, for the mm path, by mmDone(). In
+    // ST_STREAM_DONE the live accumulator is still the right source.
+    uint32_t finalTx = (state == ST_DONE) ? doneTxCrc
+                                          : (dl.txCrc32 ^ 0xFFFFFFFFUL);
     SerialUSB.print(F("Read-back CRC32: 0x")); printHex32(finalRx);
     SerialUSB.print(F("  transmitted CRC32: 0x")); printHex32(finalTx);
     SerialUSB.println();
+    dbg::print(F("[prog] verify CRC32 read-back 0x"));
+    dbg::print(finalRx, HEX);
+    dbg::print(F(" transmitted 0x"));
+    dbg::print(finalTx, HEX);
+    dbg::println(finalRx == finalTx ? F(" MATCH") : F(" MISMATCH"));
     if (finalRx == finalTx) {
         SerialUSB.println(F("VERIFY: MATCH — ECU content equals transmitted image."));
         if (rxCrcOut) *rxCrcOut = finalRx;
@@ -501,6 +617,7 @@ bool doReset()
     if (!txService(req, 2, r, sizeof(r), rl)) return false;
     session = 0x01; state = ST_IDLE; tpOn = false; armed = false;
     SerialUSB.println(F("Positive: ECU reset. Session back to default; disarmed."));
+    dbg::println(F("[prog] ECU reset positive: session default, disarmed"));
     return true;
 }
 
@@ -523,7 +640,7 @@ void printStatus()
     SerialUSB.print(F("  ECU max block: "));
     SerialUSB.println(dl.maxBlockLen ? String(dl.maxBlockLen) : F("(unknown)"));
     SerialUSB.print(F("  TX CRC32: 0x")); printHex32(dl.txCrc32 ^ 0xFFFFFFFFUL); SerialUSB.println();
-    SerialUSB.print(F("  MITM rules suspended on entry: ")); SerialUSB.println(mitmSuspended);
+    SerialUSB.print(F("  MITM rules suspended on arm: ")); SerialUSB.println(mitmSuspended);
 }
 
 void printHelp()
@@ -541,6 +658,14 @@ void printHelp()
 
 } // namespace (anonymous)
 
+// vA35.0 (N38): the count the status page reports is the most
+// recent ARM's suspend count. begin()'s argument is legacy
+// (enterProg passes 0); the arm paths call this setter.
+void setMitmSuspended(uint8_t n)
+{
+    mitmSuspended = n;
+}
+
 void begin(uint8_t suspended)
 {
     active = true;
@@ -552,18 +677,30 @@ void begin(uint8_t suspended)
     powerOk = false;    // attestation does NOT survive a mode switch
     seedLevel = 0;
     xfer::reset(dl);  // Phase 9: shared download engine state
+    doneTxCrc = 0;  // vA28.0 (M20): no finalized transfer on entry
+    stallWarned = false;  // vA32.0 (M21): fresh episode per entry
     tpOn = false;
     mitmSuspended = suspended;
-    divert.sawF1 = false; divert.binActive = false;
+    divert.sawF1 = false; divert.sawF1At = 0; divert.binActive = false;
     xfer::crcInit();
     SerialUSB.println(F("PROG mode: UDS flashing over CAN ISO-TP (11-bit)."));
     SerialUSB.println(F("READ docs/SAFETY_REVIEW.md before use. Nothing is armed."));
+    dbg::print(F("[prog] enter (MITM rules suspended="));
+    dbg::print((uint32_t)suspended);
+    dbg::println(F(")"));
     if (suspended > 0) {
         SerialUSB.print(F("[prog] MITM rule table auto-suspended: "));
         SerialUSB.print(suspended);
         SerialUSB.println(F(" rule(s) cleared. They are NOT restored on exit —"));
         SerialUSB.println(F("re-add them deliberately via `mitm rule add` / the /mitm page."));
     }
+}
+
+// vA32.0 (vA27 Tier A N35 port): see mode_prog.h. SESSION/IDLE/DONE
+// are not transfers in flight — autodet during those states is fine.
+bool isTransferActive()
+{
+    return active && (state == ST_DOWNLOADING || state == ST_STREAM_DONE);
 }
 
 void loop()
@@ -578,7 +715,9 @@ void loop()
     // Tester-present keepalive while a non-default session is up.
     if (tpOn && busUp && session != 0x01 &&
         (uint32_t)(now - lastTp) >= TP_MS) {
-        const uint8_t tp[2] = { 0x3E, 0x00 };
+        // vA10.0 (A2-3): 0x80 = suppressPosRspMsgIndicationBit (ISO 14229-1),
+        // same fix as mode_uds.cpp.
+        const uint8_t tp[2] = { 0x3E, 0x80 };
         isotp::Endpoint ep = endpoint();
         uint8_t r[8]; uint8_t rl = 0;
         isotp::request(ep, tp, 2, r, sizeof(r), rl, 500);
@@ -594,6 +733,29 @@ void loop()
             SerialUSB.println(F("Transfer state cleared and disarmed. See docs/SAFETY_REVIEW.md §5."));
         }
     }
+    // vA32.0 (M21, interim): a complete-but-unfinalized STREAM_DONE
+    // transfer used to sit forever with tester-present holding the
+    // ECU session open, because the chunk watchdog fires only while
+    // DOWNLOADING. On stall, stop the keepalive and disarm — but
+    // PRESERVE the stream state and send NO 0x37, so re-arm +
+    // `prog done` can still finalize. A naive abort here would
+    // trigger M20 (0x37 finalizing a "discard"). The vA30 watchdog
+    // does not supersede this: the main loop is alive and kicking
+    // during a stall, so no reset fires.
+    if (state == ST_STREAM_DONE) {
+        if (!stallWarned &&
+            (uint32_t)(now - dl.lastChunkAt) >= STREAM_DONE_STALL_MS) {
+            stallWarned = true;
+            tpOn = false;
+            armed = false;
+            SerialUSB.println(F("WARNING: STREAM_DONE stall — tester-present STOPPED after 300 s (PROVISIONAL bound)."));
+            SerialUSB.println(F("Transfer NOT finalized, NO 0x37 sent, stream state PRESERVED."));
+            SerialUSB.println(F("Re-arm and run `prog done` to finalize, or abort deliberately."));
+            dbg::println(F("[prog] STREAM_DONE stall: keepalive stopped, state preserved, no 0x37"));
+        }
+    } else {
+        stallWarned = false;
+    }
 }
 
 void exit()
@@ -604,6 +766,21 @@ void exit()
     active = false;
     armed = false;
     tpOn = false;
+    // Tier A (N1): reset runtime state in exit, matching begin(), so
+    // mmStatus between exit and the next entry does not report a stale
+    // session, transfer state, configured interlock, power attestation,
+    // or seed level. Applied after abortTransfer (which may set
+    // ST_ABORTED) so the post-exit status is the begin-state, IDLE.
+    // Bus/baud/tx/rx values themselves are staged config and are
+    // intentionally left alone; `configured` (the interlock flag) is
+    // reset, and must be set explicitly again on the next entry.
+    session = 0x01;
+    state = ST_IDLE;
+    configured = false;
+    powerOk = false;
+    seedLevel = 0;
+    doneTxCrc = 0;  // vA28.0 (M20): snapshot dies with the session
+    dbg::println(F("[prog] exit"));
 }
 
 void console(char* line)
@@ -652,13 +829,22 @@ void console(char* line)
     if (strcasecmp(tok, "arm") == 0) {
         if (!needActive()) return;
         armed = true; armedAt = millis();
+        // Tier B (B6): PROG suspend is deferred to arming, not entry —
+        // same hook as the mm arm path (mmProgArmCb). Both suspends
+        // are idempotent, so a console arm after an mm arm clears
+        // nothing new. Entering PROG and leaving without arming
+        // leaves both tables intact.
+        setMitmSuspended(mitm::suspendRules());  // vA35.0 (N38): record the arm's count for prog status
+        gateway::suspend();
         SerialUSB.println(F("Armed for 120 s. Destructive steps will now run."));
+        dbg::println(F("[prog] armed (120 s window)"));
         return;
     }
     if (strcasecmp(tok, "power") == 0) {
         char* a = strtok_r(nullptr, " \t", &save);
         if (a && strcasecmp(a, "ok") == 0) {
             powerOk = true;
+            dbg::println(F("[prog] power attested (user attestation, not measured)"));
             SerialUSB.println(F("Power attested: stable 12V+ confirmed (user attestation,"));
             SerialUSB.println(F("NOT a measurement — see docs/SAFETY_REVIEW.md §4)."));
         } else SerialUSB.println(F("usage: prog power ok"));
@@ -693,6 +879,17 @@ void console(char* line)
              a = strtok_r(nullptr, " \t", &save)) {
             if (!hexByte(a, b)) { SerialUSB.println(F("Bad hex byte.")); return; }
             key[n++] = b;
+        }
+        // vA28.0 (N34): the loop stops at 64 bytes, so a longer key
+        // used to be silently truncated and the truncated key sent
+        // (fail-safe in direction — the ECU rejects it — but with no
+        // signal until the unlock fails). Any token left over after
+        // a full buffer means the input was over-long: refuse with
+        // nothing sent. (If the loop ended on end-of-input, the
+        // extra strtok_r below returns null and nothing changes.)
+        if (strtok_r(nullptr, " \t", &save) != nullptr) {
+            SerialUSB.println(F("key too long (max 64 bytes), nothing sent."));
+            return;
         }
         if (n == 0) { SerialUSB.println(F("usage: prog key <hex...>")); return; }
         doKey(key, n);
@@ -784,10 +981,53 @@ uint8_t mmTx(const uint8_t* svc, uint8_t svcLen,
     // flows are unaffected — this closes the hole where a future caller
     // forgets to arm. Same pattern does NOT apply to CMD_UDS_TX (diagnostics
     // only); PROG mode can brick an ECU, so it gets the stronger rule.
+    // vA31.0 (vA27 Tier A M16 port, console parity): the mm path used
+    // to gate only the destructive set below, so 0x10 session control,
+    // 0x27 security access and 0x23 read-memory went out with no
+    // configured/armed check while the console path gated them.
+    // (a) Every service now requires `configured` (console-parity with
+    // `prog session` / `prog seed`). (b) A 0x27 sendKey (svcLen >= 3:
+    // subfunction + at least one key byte) requires a live arm
+    // (console-parity with `prog key`); a bare 2-byte seed request
+    // stays arm-free, matching console `prog seed`. Deliberately NOT
+    // done here: moving 0x10/0x27 into the full destructive set
+    // (configured+armed+power) — that needs a separate decision
+    // (Tier B remainder: should session entry itself require arm?).
+    if (!configured) {
+        dbg::println(F("[prog] mmTx refused: not configured"));
+        return mm::ST_ERR;
+    }
+    if (svcLen >= 1 && svc[0] == 0x27 && svcLen >= 3) {
+        if (!armed || (uint32_t)(millis() - armedAt) >= ARM_MS) {
+            armed = false;
+            dbg::println(F("[prog] mmTx refused: sendKey not armed"));
+            return mm::ST_ERR;
+        }
+    }
     if (svcLen >= 1) {
         switch (svc[0]) {
-            case 0x11: case 0x2E: case 0x31:
-            case 0x34: case 0x36: case 0x37:
+            case 0x11: case 0x14: case 0x28: case 0x2E:
+            case 0x2F: case 0x31: case 0x34: case 0x36:
+            case 0x37: case 0x85: case 0x86:
+                // Tier B B3 review (N3): the residual services that
+                // change ECU state (0x14 clear DTCs, 0x28 comm
+                // control, 0x85/0x86 DTC setting/event, 0x2F
+                // actuator control) previously fell through the
+                // default branch unarmed. They now require the same
+                // configured + armed + power interlock. Read-only /
+                // session services (0x10, 0x19, 0x22, 0x27, 0x3E)
+                // stay in the default branch.
+                // Tier B B3: the `configured` interlock (explicit
+                // bus/baud/tx/rx via mmCfg) now applies to the mm raw
+                // path too, matching mmDownload's interlock set
+                // (active + configured + armed + power). A web client
+                // that arms + attests power without ever setting
+                // addressing can no longer reach the default 7E0/7E8
+                // through this path.
+                if (!configured) {
+                    dbg::println(F("[prog] mmTx refused: not configured"));
+                    return mm::ST_ERR;
+                }
                 // F3 (2026-10-08): destructive services require a live arm
                 // AND power attestation. mmArm() latches powerOk only when
                 // powerOkIn is true, so arming without attestation leaves
@@ -801,8 +1041,10 @@ uint8_t mmTx(const uint8_t* svc, uint8_t svcLen,
             default: break;
         }
     }
-    // No M2-side arm beyond the above: the web wizard confirms per step
-    // (same pattern as CMD_UDS_TX) and the console path enforces arm.
+    // vA31.0 (M16): the gating above is now the M2-side rule — every
+    // service needs configured, 0x27 sendKey needs a live arm, and the
+    // destructive set needs configured+armed+power. The web wizard
+    // confirms per step on top of this; it does not replace it.
     uint8_t r[64]; uint8_t rl = 0;
     if (!busAcquire()) return mm::ST_ERR;
     isotp::Endpoint ep = endpoint();
@@ -848,6 +1090,15 @@ uint8_t mmDone(uint32_t fileCrc32, uint32_t& txCrc, uint8_t& match)
         abortTransfer("0x37 RequestTransferExit failed", false);
         return mm::ST_ERR;
     }
+    // vA28.0 (M20, DEVIATION — see report): mmDone is the second
+    // producer of ST_DONE, and doVerify() in ST_DONE reads the
+    // snapshot, not the live accumulator. Without this line a
+    // verify after an mm finalize would read the begin()-reset
+    // snapshot (0) and report MISMATCH on a good flash — a
+    // regression of a path the sketch states must stay unchanged.
+    // This snapshots the already-computed txCrc; it changes no
+    // mmDone control flow, return, or bus traffic.
+    doneTxCrc = txCrc;
     state = ST_DONE;
     armed = false; tpOn = false;
     match = 1;

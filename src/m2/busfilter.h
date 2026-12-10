@@ -79,6 +79,20 @@ bool matchOne(const Filter& f, Bus bus, Proto proto, uint32_t addr,
               uint32_t id, Dir dir, const uint8_t* pl, uint8_t pln);
 
 // OR over the table: true when the table is empty or any filter matches.
+//
+// Tier A N25 — LIMITATION, READ BEFORE USING THIS AS A BLOCK LIST:
+// accept() CANNOT express pass-then-block. It returns true as soon as
+// ANY table entry matches, so a frame that matches a pass entry passes
+// even if another entry would block it, and an inverted entry
+// (Filter.invert, applied per-filter inside matchOne()) is bypassed
+// whenever any other entry matches the same frame — including an
+// inverted entry that matches nothing (e.g. wrong bus), which passes
+// by negation. A "block pattern B" expressed as an inverted filter is
+// therefore not a block. If true blocking is ever needed, add an
+// explicit block-list pass evaluated BEFORE this OR pass (not
+// implemented); do not try to fake it with invert. The STN filter
+// tables in mode_elm.cpp implement true pass-then-block and do not
+// share this limitation — the two models are deliberately different.
 bool accept(Bus bus, Proto proto, uint32_t addr, uint32_t id, Dir dir,
             const uint8_t* pl, uint8_t pln);
 

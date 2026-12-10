@@ -134,6 +134,18 @@ bool decode(const PidEntry* e, const uint8_t* d, uint8_t n,
             char* out, size_t cap)
 {
     if (e == nullptr || out == nullptr || cap == 0) return false;
+    // Tier A (M35): refuse short payloads instead of decoding them as
+    // plausible values. LINEAR needs its full nBytes (a missing byte
+    // used to read as 0 — e.g. `41 0C 12` decoded as 1152 rpm); other
+    // kinds (BITMASK/ASCII/RAW) print whatever arrived, so they need
+    // only at least 1 byte. Callers already fall back to raw-hex on
+    // false, so a short response now surfaces as raw/short, not as a
+    // confident wrong number.
+    if (e->kind == DecKind::LINEAR) {
+        if (n < e->nBytes) return false;
+    } else {
+        if (n == 0) return false;
+    }
     static const char* H = "0123456789ABCDEF";
     switch (e->kind) {
         case DecKind::LINEAR: {

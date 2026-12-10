@@ -1,0 +1,202 @@
+{
+  "$defs": {
+    "evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "source": {
+          "pattern": "^S-[A-Z0-9-]+$",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "VERIFIED",
+            "UNVERIFIED",
+            "INFERRED"
+          ]
+        }
+      },
+      "required": [
+        "source",
+        "ref",
+        "status"
+      ],
+      "type": "object"
+    },
+    "status": {
+      "enum": [
+        "VERIFIED",
+        "UNVERIFIED",
+        "INFERRED"
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "conflicts": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "claim_assessment": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "claimants": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/$defs/evidence"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^C[0-9]+$",
+            "type": "string"
+          },
+          "m2_pins": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "nature": {
+            "type": "string"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resource": {
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "CRITICAL",
+              "HIGH",
+              "MEDIUM",
+              "LOW"
+            ]
+          },
+          "status": {
+            "$ref": "#/$defs/status"
+          },
+          "superb_gpios": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "resource",
+          "claimants",
+          "nature",
+          "severity",
+          "m2_pins",
+          "superb_gpios",
+          "evidence",
+          "status"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "invariants": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence": {
+            "items": {
+              "$ref": "#/$defs/evidence"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^INV-[A-Z0-9-]+$",
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/$defs/status"
+          },
+          "test": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "rule",
+          "test",
+          "evidence",
+          "status"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "tc_numbering_note": {
+      "type": "string"
+    },
+    "dropped_claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "assessment": {
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/$defs/evidence"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/$defs/status"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "assessment",
+          "evidence",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "conflicts",
+    "invariants"
+  ],
+  "title": "conflicts.yaml",
+  "type": "object"
+}

@@ -234,3 +234,117 @@ def test_mf_fs_wait_aborts(mf_console):
     frames = rx_frames(m2, con, 0)
     assert frames == [], "Wait must not emit CFs, got %r" % frames
     print("PASS: FS=1 Wait aborts")
+
+
+def _resp_payload(frames, resp_id="7E8"):
+    """Reassemble response-side MF frames (FF + CFs) into a payload hex string."""
+    payload = ""
+    for f in frames:
+        fid, _, data = f.partition("#")
+        if fid.strip().upper().lstrip("0") != resp_id.lstrip("0"):
+            continue
+        data = data.strip()
+        if data.startswith("10"):
+            payload += data[4:]  # FF: skip PCI (2 bytes)
+        elif data.startswith("2"):
+            payload += data[2:]  # CF: skip PCI (1 byte)
+    return payload.upper()
+
+
+VIN_HEX = "3147315959323552365835313030303031"  # "1G1YY25R6X5100001"
+
+
+def _drain_vin_response(m2, con, ff_frames):
+    """Given the ECU's VIN FF frames: FC BS=0, collect CFs, reassemble all."""
+    send(m2, con, b"can tx 0 7E0 300000\n", b"OK tx")  # FC BS=0
+    frames = rx_frames(m2, con, 0)
+    payload = _resp_payload(ff_frames + frames)
+    assert payload == "62F190" + VIN_HEX, \
+        "VIN response payload mismatch, got %r" % payload
+    return payload
+
+
+def test_rx_mf_vin_roundtrip(mf_console):
+    """B1: MF request (FF + CF) reassembles → UDS dispatch → MF VIN response."""
+    m2, con = mf_console
+    send(m2, con, b"can rx 0\n", b"OK rx")
+    # FF: total 10, payload 22 F1 90 + 7 pad bytes (DID read ignores padding).
+    send(m2, con, b"can tx 0 7E0 100A22F190000000\n", b"OK tx")
+    frames = rx_frames(m2, con, 0)
+    assert any("7E8#3000" in f.upper().replace(" ", "") for f in frames), \
+        "expected FC 30 00 00 on 7E8, got %r" % frames
+    send(m2, con, b"can tx 0 7E0 2100000000\n", b"OK tx")  # CF SN=1, last 4 bytes
+    ff_frames = rx_frames(m2, con, 0)  # ECU's VIN FF
+    assert any("7E8#1014" in f.upper().replace(" ", "") for f in ff_frames), \
+        "expected VIN FF 10 14 on 7E8, got %r" % ff_frames
+    _drain_vin_response(m2, con, ff_frames)
+    print("PASS: RX MF VIN roundtrip")
+
+
+def test_rx_mf_escape(mf_console):
+    """B1: 32-bit FF escape (length 10) reassembles like a 12-bit FF."""
+    m2, con = mf_console
+    send(m2, con, b"can rx 0\n", b"OK rx")
+    # FF escape: 10 00 + 32-bit len 10 + first 2 payload bytes (22 F1).
+    send(m2, con, b"can tx 0 7E0 10000000000A22F1\n", b"OK tx")
+    frames = rx_frames(m2, con, 0)
+    assert any("7E8#3000" in f.upper().replace(" ", "") for f in frames), \
+        "expected FC on 7E8 for escape FF, got %r" % frames
+    # CF SN=1: next 7 bytes (90 + 6 pad). CF SN=2: final pad byte.
+    send(m2, con, b"can tx 0 7E0 2190000000000000\n", b"OK tx")
+    send(m2, con, b"can tx 0 7E0 2200\n", b"OK tx")
+    ff_frames = rx_frames(m2, con, 0)
+    assert any("7E8#1014" in f.upper().replace(" ", "") for f in ff_frames), \
+        "expected VIN FF after escape reassembly, got %r" % ff_frames
+    _drain_vin_response(m2, con, ff_frames)
+    print("PASS: RX MF 32-bit escape")
+
+
+def test_rx_mf_overflow(mf_console):
+    """B1: FF length 300 (> 256 B buffer) → FC Overflow, no dispatch."""
+    m2, con = mf_console
+    send(m2, con, b"can rx 0\n", b"OK rx")
+    send(m2, con, b"can tx 0 7E0 10000000012CAABB\n", b"OK tx")
+    frames = rx_frames(m2, con, 0)
+    assert any("7E8#3200" in f.upper().replace(" ", "") for f in frames), \
+        "expected FC Overflow 32 on 7E8, got %r" % frames
+    send(m2, con, b"can tx 0 7E0 2100000000000000\n", b"OK tx")  # stray CF
+    frames = rx_frames(m2, con, 0)
+    assert frames == [], "overflow must not dispatch, got %r" % frames
+    print("PASS: RX MF overflow → FC Overflow")
+
+
+def test_rx_mf_wrong_sn(mf_console):
+    """B1: CF with wrong sequence number aborts reception, ECU stays alive."""
+    m2, con = mf_console
+    send(m2, con, b"can rx 0\n", b"OK rx")
+    send(m2, con, b"can tx 0 7E0 100A22F190000000\n", b"OK tx")
+    rx_frames(m2, con, 0)  # FC
+    send(m2, con, b"can tx 0 7E0 2200000000\n", b"OK tx")  # CF SN=2, expected 1
+    frames = rx_frames(m2, con, 0)
+    assert frames == [], "wrong SN must abort with no response, got %r" % frames
+    # ECU still answers a fresh SF request (04 62 F1 86 <session>).
+    send(m2, con, b"can tx 0 7E0 0322F186\n", b"OK tx")
+    frames = rx_frames(m2, con, 0)
+    assert any("7E8#0462F186" in f.upper().replace(" ", "") for f in frames), \
+        "ECU must still answer SF after abort, got %r" % frames
+    print("PASS: RX MF wrong SN aborts, ECU alive")
+
+
+def test_tx_stmin_pacing(mf_console):
+    """B1: FC STmin=20 ms → the gap between the 2 VIN CFs takes >= 20 ms."""
+    m2, con = mf_console
+    send(m2, con, b"can rx 0\n", b"OK rx")
+    send(m2, con, b"can tx 0 7E0 0322F190\n", b"OK tx")
+    rx_frames(m2, con, 0)  # FF
+    # Time only the FC round (send() helper's 50 ms pre-drain would mask it).
+    con.drain(0.05)
+    m2.stdin.write(b"can tx 0 7E0 300014\n")  # FC BS=0, STmin=20 ms
+    m2.stdin.flush()
+    t0 = time.monotonic()
+    con.expect(b"OK tx", timeout=10)
+    elapsed = time.monotonic() - t0
+    assert elapsed >= 0.015, "STmin=20 ms must pace CFs, FC round took %r" % elapsed
+    frames = rx_frames(m2, con, 0)
+    assert len(frames) == 2, "BS=0 must still emit both CFs, got %r" % frames
+    print("PASS: TX STmin pacing (%.1f ms)" % (elapsed * 1000))

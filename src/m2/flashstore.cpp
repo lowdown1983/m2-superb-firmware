@@ -12,49 +12,115 @@ namespace flashstore {
 namespace {
 
 #ifndef SIM_M2
-// Last two pages of IFLASH1 (EFC1 manages 0x000C0000-0x000FFFFF).
-constexpr uint32_t SLOT_A_ADDR = IFLASH1_ADDR + IFLASH1_SIZE - 2 * PAGE_BYTES;
-constexpr uint32_t SLOT_B_ADDR = IFLASH1_ADDR + IFLASH1_SIZE - 1 * PAGE_BYTES;
-// EFC1-relative page numbers (FARG is per-EFC).
-constexpr uint16_t SLOT_A_PAGE =
-    (uint16_t)((SLOT_A_ADDR - IFLASH1_ADDR) / PAGE_BYTES);
-constexpr uint16_t SLOT_B_PAGE =
-    (uint16_t)((SLOT_B_ADDR - IFLASH1_ADDR) / PAGE_BYTES);
+// Last two 512-byte slots of IFLASH1 (EFC1 manages 0x000C0000-0x000FFFFF).
+// 2026-10-13 FIX (CRITICAL audit finding): the SAM3X8E has 256-byte
+// physical flash pages (CMSIS IFLASH1_PAGE_SIZE), not 512. The old code
+// divided by 512, producing EFC page numbers 510/511 — which target
+// 0x000DFE00/0x000DFF00, NOT the slot addresses. Each 512-byte slot is
+// now programmed as two 256-byte physical pages with correct FARG values.
+constexpr uint32_t SLOT_A_ADDR = IFLASH1_ADDR + IFLASH1_SIZE - 2 * SLOT_BYTES;
+constexpr uint32_t SLOT_B_ADDR = IFLASH1_ADDR + IFLASH1_SIZE - 1 * SLOT_BYTES;
+// EFC1-relative FIRST physical page number for each slot (FARG counts
+// 256-byte pages from IFLASH1_ADDR).
+constexpr uint16_t SLOT_A_FIRST_PAGE =
+    (uint16_t)((SLOT_A_ADDR - IFLASH1_ADDR) / PHYS_PAGE_BYTES);  // 1020
+constexpr uint16_t SLOT_B_FIRST_PAGE =
+    (uint16_t)((SLOT_B_ADDR - IFLASH1_ADDR) / PHYS_PAGE_BYTES);  // 1022
+// Compile-time geometry guards: fail the build if the assumptions break.
+static_assert(IFLASH1_PAGE_SIZE == PHYS_PAGE_BYTES,
+              "SAM3X8E flash page size changed — update flashstore geometry");
+static_assert(SLOT_BYTES % PHYS_PAGE_BYTES == 0,
+              "profile slot must be a whole number of physical pages");
+static_assert((SLOT_A_ADDR - IFLASH1_ADDR) % PHYS_PAGE_BYTES == 0,
+              "slot A must start on a physical page boundary");
+static_assert((SLOT_B_ADDR - IFLASH1_ADDR) % PHYS_PAGE_BYTES == 0,
+              "slot B must start on a physical page boundary");
 #endif
 
 int8_t activeSlot = -1;   // 0 = A, 1 = B, -1 = none valid
 uint32_t saveCounter = 0;
-uint8_t pageBuf[PAGE_BYTES];
+// 2026-10-13 (review): 4-byte aligned — writePhysPage() casts this to
+// uint32_t* for EFC latch writes; unaligned 32-bit access is UB in C++
+// (works on Cortex-M3 by default, HardFaults if UNALIGN_TRP is enabled).
+alignas(4) uint8_t pageBuf[SLOT_BYTES];
 
 #ifndef SIM_M2
 void readPage(uint32_t addr, uint8_t* out)
 {
     const volatile uint8_t* p = (const volatile uint8_t*)addr;
-    for (uint16_t i = 0; i < PAGE_BYTES; i++) out[i] = p[i];
+    for (uint16_t i = 0; i < SLOT_BYTES; i++) out[i] = p[i];
 }
 
-// Erase + write one full page from pageBuf. IRQs masked: the EFC stalls
-// the bus while FRDY is low, and an interrupt vector fetch mid-sequence
-// would wedge. Latch the page with 32-bit writes, then EWP.
-bool writePage(uint32_t addr, uint16_t efcPage)
+// Erase + write ONE 256-byte physical page from src256. IRQs masked: the
+// EFC stalls the bus while FRDY is low, and an interrupt vector fetch
+// mid-sequence would wedge. Latch the page with 32-bit writes, then EWP.
+//
+// Tier B (B7, M27): the FRDY wait is BOUNDED. The old code spun
+// forever with IRQs masked: a wedged EFC (FRDY never sets) hard-hung
+// the device with no SysTick and no watchdog recovery until power
+// cycle. The bound counts loop iterations, not time — SysTick is
+// masked, so millis() cannot advance here. 1,000,000 iterations is
+// orders of magnitude beyond a normal page program at 84 MHz, while
+// still returning control. On expiry the code re-enables IRQs first
+// (never return with IRQs masked), reports loudly including the FSR
+// error bits (FCMDE = command error, FLOCKE = lock error), and
+// returns false — save() then leaves activeSlot unchanged, exactly
+// as it does for a read-back verify failure. A timed-out EFC may
+// still be busy; that is unrecoverable from here, but a loud failure
+// with IRQs live beats a silent masked hang. Never test this path by
+// writing to a live device's code pages.
+bool writePhysPage(uint32_t addr, uint16_t efcPage, const uint8_t* src256)
 {
     __disable_irq();
     volatile uint32_t* p = (volatile uint32_t*)addr;
-    const uint32_t* src = (const uint32_t*)pageBuf;
-    for (uint16_t i = 0; i < PAGE_BYTES / 4; i++) p[i] = src[i];
+    const uint32_t* src = (const uint32_t*)src256;
+    for (uint16_t i = 0; i < PHYS_PAGE_BYTES / 4; i++) p[i] = src[i];
     // NOTE: the Arduino SAM core's CMSIS names the command field
     // EEFC_FCR_FCMD(value) (0x3 = Erase Page and Write Page); the
     // EEFC_FCR_FCMD_EWP named constant only exists in the standalone
     // framework-cmsis-atmel headers.
     EFC1->EEFC_FCR = EEFC_FCR_FKEY(0x5A) | EEFC_FCR_FARG(efcPage) |
                      EEFC_FCR_FCMD(0x3);
-    while (!(EFC1->EEFC_FSR & EEFC_FSR_FRDY)) { /* stall with bus */ }
+    uint32_t waited = 0;
+    while (!(EFC1->EEFC_FSR & EEFC_FSR_FRDY)) {
+        if (++waited >= 1000000UL) {
+            uint32_t fsr = EFC1->EEFC_FSR;
+            __enable_irq();
+            dbg::print(F("[flashstore] EFC FRDY TIMEOUT page "));
+            dbg::print((uint32_t)efcPage);
+            dbg::print(F(" FSR=0x"));
+            dbg::print(fsr, HEX);
+            if (fsr & EEFC_FSR_FCMDE) dbg::print(F(" FCMDE"));
+            if (fsr & EEFC_FSR_FLOCKE) dbg::print(F(" FLOCKE"));
+            dbg::println(F(" (activeSlot unchanged)"));
+            SerialUSB.print(F("[flashstore] EFC FRDY TIMEOUT page "));
+            SerialUSB.print((uint32_t)efcPage);
+            SerialUSB.println(F(" — profile NOT saved, old slot still active."));
+            return false;
+        }
+    }
     __enable_irq();
     // Read-back verify.
     const volatile uint32_t* rp = (const volatile uint32_t*)addr;
-    for (uint16_t i = 0; i < PAGE_BYTES / 4; i++) {
+    for (uint16_t i = 0; i < PHYS_PAGE_BYTES / 4; i++) {
         if (rp[i] != src[i]) return false;
     }
+    return true;
+}
+
+// Erase + write one 512-byte slot as two physical pages.
+// vA32.0 (vA27 Tier A M15 port): header page LAST. The header
+// (counter + CRC) lives in the first physical page; the old order
+// wrote it first, so a second-page failure on a payload of 240
+// bytes or fewer left a "failed" save whose newer-counter header
+// became the active record after reboot. Writing the second page
+// first means any failure leaves the slot invalid or
+// stale-but-older, never a failed record that wins.
+bool writeSlot(uint32_t slotAddr, uint16_t firstPage)
+{
+    if (!writePhysPage(slotAddr + PHYS_PAGE_BYTES, firstPage + 1,
+                       pageBuf + PHYS_PAGE_BYTES)) return false;
+    if (!writePhysPage(slotAddr, firstPage, pageBuf)) return false;
     return true;
 }
 #endif
@@ -93,7 +159,7 @@ bool init()
     activeSlot = -1;
     return false;  // host has no EFC; profiles stay RAM-only in sim
 #else
-    uint8_t pa[PAGE_BYTES], pb[PAGE_BYTES];
+    uint8_t pa[SLOT_BYTES], pb[SLOT_BYTES];
     readPage(SLOT_A_ADDR, pa);
     readPage(SLOT_B_ADDR, pb);
     Header ha, hb;
@@ -125,10 +191,10 @@ bool save(const uint8_t* data, uint16_t len)
     // Write to the INACTIVE slot; it becomes active only after verify.
     int8_t target = (activeSlot == 0) ? 1 : 0;
     uint32_t addr = (target == 0) ? SLOT_A_ADDR : SLOT_B_ADDR;
-    uint16_t page = (target == 0) ? SLOT_A_PAGE : SLOT_B_PAGE;
+    uint16_t firstPage = (target == 0) ? SLOT_A_FIRST_PAGE : SLOT_B_FIRST_PAGE;
     saveCounter++;
 
-    for (uint16_t i = 0; i < PAGE_BYTES; i++) pageBuf[i] = 0xFF;
+    for (uint16_t i = 0; i < SLOT_BYTES; i++) pageBuf[i] = 0xFF;
     pageBuf[0] = (uint8_t)(MAGIC & 0xFF);
     pageBuf[1] = (uint8_t)((MAGIC >> 8) & 0xFF);
     pageBuf[2] = (uint8_t)((MAGIC >> 16) & 0xFF);
@@ -148,12 +214,12 @@ bool save(const uint8_t* data, uint16_t len)
     pageBuf[15] = (uint8_t)((crc >> 24) & 0xFF);
     for (uint16_t i = 0; i < len; i++) pageBuf[HDR_BYTES + i] = data[i];
 
-    if (!writePage(addr, page)) {
+    if (!writeSlot(addr, firstPage)) {
         dbg::println(F("[flashstore] save: EFC write/verify FAILED"));
         return false;
     }
     // Re-read the header through the normal path before trusting it.
-    uint8_t verify[PAGE_BYTES];
+    uint8_t verify[SLOT_BYTES];
     readPage(addr, verify);
     Header h;
     if (!headerOk(verify, h)) {
@@ -172,7 +238,7 @@ uint16_t load(uint8_t* out, uint16_t outCap)
     return 0;
 #else
     uint32_t addr = (activeSlot == 0) ? SLOT_A_ADDR : SLOT_B_ADDR;
-    uint8_t page[PAGE_BYTES];
+    uint8_t page[SLOT_BYTES];
     readPage(addr, page);
     Header h;
     if (!headerOk(page, h)) return 0;

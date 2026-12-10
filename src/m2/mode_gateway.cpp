@@ -37,12 +37,19 @@ struct Mapping {
     // runtime:
     uint32_t hits = 0;
     uint32_t drops = 0;
+    // vA34.0 (N32): MODIFY mappings whose modOff is out of range
+    // for a short frame — forwarded unmodified, counted here.
+    uint32_t modSkipped = 0;
 };
 
 struct Stats {
     uint32_t fwdCS = 0, fwdSC = 0;    // frames accepted into a TX queue
     uint32_t dropCS = 0, dropSC = 0;  // frames lost to the overflow policy
     uint32_t modCS = 0, modSC = 0;    // forwarded frames with MODIFY applied
+    // vA34.0 (N30): frames matching no mapping, dropped in the
+    // handleRx() fallthrough. Console status only; the mmStats()
+    // wire blob is a fixed format and deliberately unchanged.
+    uint32_t dropUnmatched = 0;
 };
 
 struct QEntry {
@@ -63,6 +70,14 @@ QEntry qSC[Q_SC];  // SWCAN -> CAN0
 uint8_t qSCHead = 0, qSCTail = 0, qSCCount = 0;
 
 bool active = false;
+
+// Tier A M15: per-leg begin results (see begin()). `active` is true only
+// when BOTH legs began — a bridge with a dead leg must not forward, and
+// the mm/console status (which reports `active`) must not claim a bridge
+// that cannot bridge. The flags are also reported in console status so
+// a failed leg is named, not just implied by active=no.
+bool can0Up = false;
+bool swcanUp = false;
 
 // Staged config (applies live when the mode is active).
 uint32_t gCanBaud = 500000;     // HS-CAN side (GM diagnostics)
@@ -162,10 +177,31 @@ void handleRx(uint8_t srcBus, CAN_FRAME& f)
                 (uint8_t)((out.data.bytes[m.modOff] & ~m.modMask) |
                           (m.modVal & m.modMask));
             modified = true;
+        } else if (m.action == ACT_MODIFY) {
+            // vA34.0 (N32, visibility only): the mapping meant to
+            // alter a byte, but the frame is too short — forwarded
+            // unmodified, counted per-mapping, logged. Forward-
+            // vs-drop stays Tier B.
+            m.modSkipped++;
+            dbg::print(F("[gw] MODIFY skipped: map="));
+            dbg::print((uint32_t)i);
+            dbg::print(F(" id=0x")); dbg::print(f.id, HEX);
+            dbg::print(F(" off=")); dbg::print((uint32_t)m.modOff);
+            dbg::print(F(" len=")); dbg::println((uint32_t)f.length);
         }
         enqueue(m.dstBus, out, m, modified);
         return;
     }
+    // vA34.0 (vA27 Tier A N30 port): the unmatched fallthrough
+    // used to drop silently, so a misconfigured/empty table was
+    // indistinguishable in stats from no traffic. Count it and
+    // feed the per-bus dropped counter.
+    stats.dropUnmatched++;
+    busstat::noteDropped(srcBus == BUS_CAN0 ? busstat::Bus::CAN_BUS0
+                                            : busstat::Bus::SWCAN);
+    dbg::print(F("[gw] drop unmatched src="));
+    dbg::print((uint32_t)srcBus);
+    dbg::print(F(" id=0x")); dbg::println(f.id, HEX);
 }
 
 // NOTE: swcan::sendFrame feeds busstat::noteTx / noteTxFail itself —
@@ -388,7 +424,8 @@ void printMap(uint8_t i)
     SerialUSB.print(m.dropPolicy == POL_DROP_OLDEST ? F("oldest") :
                      m.dropPolicy == POL_DROP_NEWEST ? F("newest") : F("global"));
     SerialUSB.print(F(" hits=")); SerialUSB.print(m.hits);
-    SerialUSB.print(F(" drops=")); SerialUSB.println(m.drops);
+    SerialUSB.print(F(" drops=")); SerialUSB.print(m.drops);
+    SerialUSB.print(F(" mod-skipped=")); SerialUSB.println(m.modSkipped);
 }
 
 // Console token helpers.
@@ -493,27 +530,45 @@ void conMapAdd()
 
 void begin()
 {
+    // vA27.0 (C02, review F3): no stale divert state survives re-entry.
+    divert.sawF1 = false; divert.sawF1At = 0; divert.binActive = false;
     // Acquire BEFORE enable (ownership rule): CAN0 at the staged baud,
     // SWCAN at the staged speed. UART0/Bee was begun in setup() and is
     // never released. quiesceBuses() already handles both on switch.
-    modes::canBegin0(gCanBaud);
-    promiscuous(&Can0);
-    if (!swcan::acquire(gSwcanSpeed)) {
-        SerialUSB.println(F("[gateway] WARNING: SWCAN acquire failed; SWCAN legs will not forward."));
+    // Tier A M15: honour the begin results (ELM pattern) instead of
+    // claiming the bridge regardless. A failed leg is warned about by
+    // name, promiscuous filters are only set on a begun controller,
+    // and `active` requires BOTH legs — a half-up bridge used to run
+    // with CAN0 frames queued for a SWCAN leg that could never drain.
+    // loop() still pumps the Bee divert while !active (Tier A M7), so
+    // supervision stays live and the user can reconfigure or leave.
+    can0Up = modes::canBegin0(gCanBaud);
+    if (can0Up) {
+        promiscuous(&Can0);
+    } else {
+        SerialUSB.println(F("[gateway] WARNING: CAN0 begin failed; bridge NOT active."));
+    }
+    swcanUp = swcan::acquire(gSwcanSpeed);
+    if (!swcanUp) {
+        SerialUSB.println(F("[gateway] WARNING: SWCAN acquire failed; bridge NOT active."));
     }
     stats = Stats();
     qCSHead = qCSTail = qCSCount = 0;
     qSCHead = qSCTail = qSCCount = 0;
-    active = true;
+    active = can0Up && swcanUp;
     // Mappings persist across mode switches (config, like MITM rules) —
-    // but a PROG-entry suspend is never silently lifted.
+    // but a PROG-arm suspend is never silently lifted.
     if (suspendedFlag) {
-        SerialUSB.println(F("[gateway] suspended on PROG entry: add mappings to re-enable."));
+        SerialUSB.println(F("[gateway] suspended on PROG arm: add mappings to re-enable."));
     }
     SerialUSB.print(F("[gateway] up: CAN0@"));
     SerialUSB.print(gCanBaud);
+    SerialUSB.print(can0Up ? F("(up)") : F("(FAILED)"));
     SerialUSB.print(F(" <-> SWCAN@"));
     SerialUSB.print(gSwcanSpeed);
+    SerialUSB.print(swcanUp ? F("(up)") : F("(FAILED)"));
+    SerialUSB.print(F(", active="));
+    SerialUSB.print(active ? F("yes") : F("no"));
     SerialUSB.print(F(", "));
     SerialUSB.print(nMaps);
     SerialUSB.println(F(" mapping(s)."));
@@ -522,14 +577,19 @@ void begin()
 
 void loop()
 {
-    if (!active) return;
-    if (suspendedFlag) return;  // defense in depth: cleared table anyway
-    // mm control-channel divert on Serial (supervision stays live; the
-    // gateway data plane is CAN<->SWCAN, Serial carries only mm frames).
+    // Tier A M7: pump the mm control-channel divert FIRST, above both
+    // early returns. Previously the pump sat below them, so a suspended
+    // gateway (the normal state after any PROG entry) could never
+    // receive CMD_GW_MAP_ADD — the very command that clears the
+    // suspension — nor SET_MODE out, over Bee. Supervision stays live
+    // while the data plane stays stopped; the gateway data plane is
+    // CAN<->SWCAN, Serial carries only mm frames.
     while (Serial.available() > 0) {
         uint8_t b = (uint8_t)Serial.read();
         mm::divertByte(divert, b);
     }
+    if (!active) return;
+    if (suspendedFlag) return;  // defense in depth: cleared table anyway
     // RX: HS-CAN side.
     while (Can0.available() > 0) {
         CAN_FRAME f;
@@ -538,11 +598,19 @@ void loop()
         handleRx(BUS_CAN0, f);
     }
     // RX: SWCAN side. NOTE: swcan::getFrame feeds busstat::noteRx itself
-    // (and the shared busfilter table when non-empty, counting filtered
-    // frames as dropped) — do NOT count here or every frame counts twice.
+    // — do NOT count here or every frame counts twice.
+    // Tier A M12 (chosen semantics, stated once): the gateway BYPASSES
+    // the shared busfilter table on its SWCAN leg (bypassFilter=true),
+    // exactly like the ELM/STN SWCAN monitor. The gateway's own mapping
+    // table is its filter; the shared table is a console-set,
+    // mode-persistent table, and gating only one leg of a bridge with
+    // it silently dropped SWCAN->CAN frames while CAN->SWCAN frames
+    // flowed (the CAN0 leg never consulted the table at all). The
+    // table is NOT cleared on mode switch by this change — that is a
+    // separate decision, still open (see audit M12 note).
     {
         CAN_FRAME f;
-        while (swcan::getFrame(f)) {
+        while (swcan::getFrame(f, nullptr, true)) {
             handleRx(BUS_SWCAN, f);
         }
     }
@@ -556,8 +624,15 @@ void exit()
 {
     // Drain-or-drop on exit (documented): queued frames are dropped and
     // counted — a mode switch must quiesce fast, not flush stale frames.
+    // vA32.0 (vA27 Tier A N29 port): clear the arm-confirm staging
+    // here, and only here (not also exitGateway()) — otherwise a
+    // mapping staged before leaving the mode could still be confirmed
+    // after re-entering within the 10 s window.
+    armPending = false;
     dropQueues();
     active = false;
+    can0Up = false;
+    swcanUp = false;
     modes::canEnd0();
     swcan::release();
     dbg::println(F("[gw] exit"));
@@ -568,7 +643,7 @@ uint8_t suspend()
     uint8_t was = countMaps();
     clearMaps();  // bumps version, disarms any pending confirm
     suspendedFlag = true;
-    SerialUSB.print(F("[gateway] PROG entry: mapping table auto-suspended, "));
+    SerialUSB.print(F("[gateway] PROG arm: mapping table auto-suspended, "));  // vA35.0 (N38): was "PROG entry" — suspension happens on arm, not entry
     SerialUSB.print(was);
     SerialUSB.println(F(" mapping(s) cleared (NOT restored on exit)."));
     dbg::print(F("[gw] suspended, cleared=")); dbg::println(was);
@@ -653,11 +728,19 @@ uint8_t mmCfg(const uint8_t* p, uint8_t& applied)
     applied = 0;
     if (active && !suspendedFlag) {
         // Live re-init (gateway active): safe — quiesce this mode's own
-        // buses only, then re-acquire.
+        // buses only, then re-acquire. Review B2: the M15 invariant
+        // applies here too — a failed leg must deactivate the bridge,
+        // not leave a half-up bridge forwarding one direction while
+        // status claims it live. Results are captured, promiscuous
+        // filters set only on begun controllers, and active is the
+        // conjunction (supervision survives via the M7 divert pump).
         modes::canEnd0();
-        modes::canBegin0(gCanBaud);
-        promiscuous(&Can0);
-        swcan::reconfigure(gSwcanSpeed);
+        can0Up = modes::canBegin0(gCanBaud);
+        if (can0Up) promiscuous(&Can0);
+        else SerialUSB.println(F("[gateway] WARNING: CAN0 re-init failed; bridge NOT active."));
+        swcanUp = swcan::reconfigure(gSwcanSpeed);
+        if (!swcanUp) SerialUSB.println(F("[gateway] WARNING: SWCAN reconfigure failed; bridge NOT active."));
+        active = can0Up && swcanUp;
         applied = 1;
     }
     dbg::println(F("[gw] cfg updated"));
@@ -677,6 +760,8 @@ void console(char* line)
     char* tok = strtok(line, " ");
     if (!tok || !strcasecmp(tok, "status")) {
         SerialUSB.print(F("[gateway] active=")); SerialUSB.print(active ? F("yes") : F("no"));
+        SerialUSB.print(F(" CAN0=")); SerialUSB.print(can0Up ? F("up") : F("FAILED"));
+        SerialUSB.print(F(" SWCAN=")); SerialUSB.print(swcanUp ? F("up") : F("FAILED"));
         SerialUSB.print(F(" suspended=")); SerialUSB.print(suspendedFlag ? F("yes") : F("no"));
         SerialUSB.print(F(" table v")); SerialUSB.print(tableVersion);
         SerialUSB.print(F(" ")); SerialUSB.print(nMaps); SerialUSB.println(F(" mapping(s)"));
@@ -689,7 +774,8 @@ void console(char* line)
         SerialUSB.print(F(" drop C->S=")); SerialUSB.print(stats.dropCS);
         SerialUSB.print(F(" S->C=")); SerialUSB.print(stats.dropSC);
         SerialUSB.print(F(" mod C->S=")); SerialUSB.print(stats.modCS);
-        SerialUSB.print(F(" S->C=")); SerialUSB.println(stats.modSC);
+        SerialUSB.print(F(" S->C=")); SerialUSB.print(stats.modSC);
+        SerialUSB.print(F(" drop-unmatched=")); SerialUSB.println(stats.dropUnmatched);
         return;
     }
     if (!strcasecmp(tok, "enable")) {
@@ -744,7 +830,13 @@ void console(char* line)
                 canBaud = v;
             } else if (!strcasecmp(t, "swcanspeed")) {
                 t = strtok(nullptr, " "); uint32_t v;
-                if (!t || !parseDecTok(t, 100000, v)) goto cfgusage;
+                // vA23.0 F4: reject 0 here with a clean usage error,
+                // like drain does below. (mmCfg's whitelist would
+                // reject 0 downstream too, but with a confusing
+                // "ERR (staged)" message; and swcan::acquire(0)
+                // rejects it as well — defense in depth, so no path
+                // can stage an auto-baud speed.)
+                if (!t || !parseDecTok(t, 100000, v) || v == 0) goto cfgusage;
                 swSpeed = v;
             } else if (!strcasecmp(t, "policy")) {
                 t = strtok(nullptr, " ");

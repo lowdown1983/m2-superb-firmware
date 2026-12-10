@@ -142,6 +142,13 @@ public:
     // setListenOnlyMode() API; the shim only had the older autobaud pair.
     void setListenOnlyMode(bool en) { listenOnly_ = en; }
 
+    // vA29.0 F4 mirror of the hardware due_can counter (see
+    // lib/due_can/src/due_can.h). The sim RX queue is an unbounded
+    // deque, so it never drops — this stays 0 and exists only so
+    // isotp.cpp compiles identically on sim and hardware.
+    uint32_t numRxRingDrops = 0;
+    uint32_t getRxRingDrops() { return numRxRingDrops; }
+
     // Test hook: inject a frame as if it arrived from the vehicle.
     void injectFrame(const CAN_FRAME& f) { rxq_.push_back(f); }
 

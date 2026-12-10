@@ -15,6 +15,11 @@ public:
                                         speed_(0), mode_(0) {}
 
     void setupSW(unsigned long speed) { speed_ = speed; }  // recorded (INFERRED)
+    // vA23.0 F8: Init() on hardware resets the MCP2515 RX buffers, so
+    // frames queued before an acquire must not survive it. The shim
+    // previously kept them, which let tests "prove" post-acquire drain
+    // with pre-acquire injections. acquire() clears the queue first.
+    void clearQueue() { rxq_.clear(); }
     void mode(byte m) { mode_ = m; }                        // recorded (INFERRED)
     void intHandler() {}  // no-op: no MCP2515 interrupt line in sim (INFERRED)
 

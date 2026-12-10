@@ -217,3 +217,134 @@ def test_y_unsupported_service_nrc(uds_console):
     print("PASS: unsupported SID -> NRC 0x7F")
 
 
+# ---- B1: raw can tx/rx fixture for exact-byte 0x27 / 0x10 checks ----
+
+def _can_send(m2, con, line: bytes, needle: bytes, timeout=10):
+    con.drain(0.05)
+    m2.stdin.write(line if line.endswith(b"\n") else line + b"\n")
+    m2.stdin.flush()
+    return con.expect(needle, timeout=timeout)
+
+
+def _can_rx_frames(m2, con, bus=0):
+    out = _can_send(m2, con, b"can rx %d\n" % bus, b"OK rx", timeout=5)
+    out += con.drain(0.15)
+    frames = []
+    for line in out.splitlines():
+        line = line.strip()
+        if b"#" in line and not line.startswith(b"OK"):
+            frames.append(line.strip().decode("ascii", "replace"))
+    return frames
+
+
+def _frame_data(frames, resp_id="7E8"):
+    """Payload hex of the first SF frame from resp_id (PCI + padding stripped)."""
+    for f in frames:
+        fid, _, data = f.partition("#")
+        if fid.strip().upper().lstrip("0") == resp_id.lstrip("0"):
+            data = data.strip().upper()
+            pci = int(data[:2], 16)
+            if pci <= 7:
+                return data[2:2 + 2 * pci]
+            return data
+    return None
+
+
+@pytest.fixture(scope="module")
+def can_console():
+    for p in (M2_BIN, SB_BIN):
+        assert os.path.isfile(p), "missing binary %s — run pio build first" % p
+    procs = []
+    try:
+        broker = subprocess.Popen(
+            [sys.executable, BROKER], cwd=PROJ,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        procs.append(broker)
+        assert wait_port(14001), "broker not up"
+        m2 = subprocess.Popen(
+            [M2_BIN], cwd=PROJ,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT)
+        procs.append(m2)
+        sb = subprocess.Popen(
+            [SB_BIN], cwd=PROJ,
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL)
+        procs.append(sb)
+        con = PipeReader(m2.stdout)
+        con.expect(b"M2-MULTIMODE", timeout=20)
+        con.drain(0.5)
+        yield m2, con
+    finally:
+        for p in reversed(procs):
+            try:
+                p.terminate()
+                p.wait(timeout=3)
+            except Exception:
+                try:
+                    p.kill()
+                except Exception:
+                    pass
+
+
+def test_b1_10_carries_p2_p2star(can_console):
+    """B1 (bytes corrected in B2): 0x10 0x03 → 50 03 00 32 01 F4.
+
+    P2 = 0x0032 = 50 ms (1 ms units). P2* = 0x01F4 = 500 x 10 ms = 5000 ms
+    (10 ms units per ISO 14229-1 — the B1 original 0x1388 decoded to 50 s).
+    """
+    m2, con = can_console
+    _can_send(m2, con, b"can rx 0\n", b"OK rx")
+    _can_send(m2, con, b"can tx 0 7E0 021003\n", b"OK tx")
+    frames = _can_rx_frames(m2, con, 0)
+    data = _frame_data(frames)
+    assert data == "5003003201F4", "0x50 must carry P2/P2*, got %r" % frames
+    print("PASS: 0x10 0x03 -> 50 03 + P2/P2*")
+
+
+def test_b1_27_unlock_flow(can_console):
+    """B1: seed varies, correct key unlocks, 3 bad keys → NRC 0x36 lockout."""
+    m2, con = can_console
+    _can_send(m2, con, b"can rx 0\n", b"OK rx")
+
+    def seed_request():
+        _can_send(m2, con, b"can tx 0 7E0 022701\n", b"OK tx")
+        data = _frame_data(_can_rx_frames(m2, con, 0))
+        assert data is not None and data.startswith("6701") and len(data) == 12, \
+            "expected 67 01 + 4-byte seed, got %r" % data
+        return int(data[4:12], 16)
+
+    # Wrong subfunction level → NRC 0x12.
+    _can_send(m2, con, b"can tx 0 7E0 022703\n", b"OK tx")
+    data = _frame_data(_can_rx_frames(m2, con, 0))
+    assert data == "7F2712", "level 3 must be NRC 0x12, got %r" % data
+
+    seed1 = seed_request()
+    seed2 = seed_request()
+    assert seed1 != seed2, "seed must vary between requests"
+
+    # Correct key (TEST-ONLY fixture formula) → positive 67 02.
+    key = seed2 ^ 0xA5A5A5A5
+    _can_send(m2, con, b"can tx 0 7E0 062702%08X\n" % key, b"OK tx")
+    data = _frame_data(_can_rx_frames(m2, con, 0))
+    assert data == "6702", "correct key must unlock, got %r" % data
+
+    # Three bad keys: NRC 0x35, 0x35, then lockout NRC 0x36.
+    wrong = (seed_request() ^ 0xA5A5A5A5) ^ 0x00000001  # guaranteed wrong
+    for i, expect in enumerate(("7F2735", "7F2735", "7F2736")):
+        _can_send(m2, con, b"can tx 0 7E0 062702%08X\n" % wrong, b"OK tx")
+        data = _frame_data(_can_rx_frames(m2, con, 0))
+        assert data == expect, "bad key %d must give %s, got %r" % (i + 1, expect, data)
+
+    # Locked: seed request → NRC 0x36.
+    _can_send(m2, con, b"can tx 0 7E0 022701\n", b"OK tx")
+    data = _frame_data(_can_rx_frames(m2, con, 0))
+    assert data == "7F2736", "locked seed request must be NRC 0x36, got %r" % data
+
+    # 0x10 session change resets lockout; seed works again.
+    _can_send(m2, con, b"can tx 0 7E0 021001\n", b"OK tx")
+    _can_rx_frames(m2, con, 0)
+    seed_request()
+    print("PASS: 0x27 unlock flow + lockout + 0x10 reset")
+
+

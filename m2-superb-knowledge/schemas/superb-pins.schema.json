@@ -1,0 +1,279 @@
+{
+ "$defs": {
+  "evidence": {
+   "additionalProperties": false,
+   "properties": {
+    "ref": {
+     "type": "string"
+    },
+    "source": {
+     "pattern": "^S-[A-Z0-9-]+$",
+     "type": "string"
+    },
+    "status": {
+     "enum": [
+      "VERIFIED",
+      "UNVERIFIED",
+      "INFERRED"
+     ]
+    }
+   },
+   "required": [
+    "source",
+    "ref",
+    "status"
+   ],
+   "type": "object"
+  },
+  "status": {
+   "enum": [
+    "VERIFIED",
+    "UNVERIFIED",
+    "INFERRED"
+   ]
+  }
+ },
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "additionalProperties": false,
+ "properties": {
+  "flash": {
+   "additionalProperties": true,
+   "properties": {
+    "evidence": {
+     "items": {
+      "$ref": "#/$defs/evidence"
+     },
+     "minItems": 1,
+     "type": "array"
+    },
+    "note": {
+     "type": "string"
+    },
+    "size_mb": {
+     "type": "integer"
+    },
+    "status": {
+     "$ref": "#/$defs/status"
+    }
+   },
+   "required": [
+    "size_mb",
+    "evidence",
+    "status"
+   ],
+   "type": "object"
+  },
+  "led": {
+   "additionalProperties": true,
+   "properties": {
+    "active": {
+     "type": "string"
+    },
+    "designator": {
+     "type": "string"
+    },
+    "evidence": {
+     "items": {
+      "$ref": "#/$defs/evidence"
+     },
+     "minItems": 1,
+     "type": "array"
+    },
+    "gpio": {
+     "type": "integer"
+    },
+    "note": {
+     "type": "string"
+    },
+    "status": {
+     "$ref": "#/$defs/status"
+    },
+    "wroom32d_pin": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "gpio",
+    "evidence",
+    "status"
+   ],
+   "type": "object"
+  },
+  "module": {
+   "type": "string"
+  },
+  "module_pins": {
+   "items": {
+    "additionalProperties": false,
+    "properties": {
+     "board_net": {
+      "type": "string"
+     },
+     "esp32_gpio": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "evidence": {
+      "items": {
+       "$ref": "#/$defs/evidence"
+      },
+      "minItems": 1,
+      "type": "array"
+     },
+     "function": {
+      "type": "string"
+     },
+     "notes": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "status": {
+      "$ref": "#/$defs/status"
+     },
+     "wroom32d_pin": {
+      "maximum": 39,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "wroom32d_pin",
+     "board_net",
+     "function",
+     "evidence",
+     "status"
+    ],
+    "type": "object"
+   },
+   "maxItems": 39,
+   "minItems": 39,
+   "type": "array"
+  },
+  "power": {
+   "additionalProperties": true,
+   "type": "object"
+  },
+  "soc": {
+   "type": "string"
+  },
+  "strapping": {
+   "items": {
+    "additionalProperties": false,
+    "properties": {
+     "default": {
+      "type": "string"
+     },
+     "evidence": {
+      "items": {
+       "$ref": "#/$defs/evidence"
+      },
+      "minItems": 1,
+      "type": "array"
+     },
+     "gpio": {
+      "type": "integer"
+     },
+     "note": {
+      "type": "string"
+     },
+     "status": {
+      "$ref": "#/$defs/status"
+     }
+    },
+    "required": [
+     "gpio",
+     "evidence",
+     "status"
+    ],
+    "type": "object"
+   },
+   "type": "array"
+  },
+  "superseded_note": {
+   "type": "string"
+  },
+  "test_points": {
+   "items": {
+    "additionalProperties": false,
+    "properties": {
+     "evidence": {
+      "items": {
+       "$ref": "#/$defs/evidence"
+      },
+      "minItems": 1,
+      "type": "array"
+     },
+     "gpio": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "id": {
+      "type": "string"
+     },
+     "net": {
+      "type": "string"
+     },
+     "status": {
+      "$ref": "#/$defs/status"
+     }
+    },
+    "required": [
+     "id",
+     "net",
+     "evidence",
+     "status"
+    ],
+    "type": "object"
+   },
+   "type": "array"
+  },
+  "usb": {
+   "additionalProperties": true,
+   "type": "object"
+  },
+  "wireless": {
+   "additionalProperties": true,
+   "type": "object"
+  },
+  "at_firmware": {
+   "type": "object",
+   "additionalProperties": true,
+   "properties": {
+    "evidence": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/evidence"
+     },
+     "minItems": 1
+    },
+    "status": {
+     "$ref": "#/$defs/status"
+    }
+   },
+   "required": [
+    "evidence",
+    "status"
+   ]
+  }
+ },
+ "required": [
+  "module",
+  "soc",
+  "module_pins",
+  "test_points",
+  "led",
+  "flash",
+  "wireless",
+  "usb",
+  "power",
+  "strapping"
+ ],
+ "title": "superb-pins.yaml",
+ "type": "object"
+}

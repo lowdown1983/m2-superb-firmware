@@ -54,7 +54,38 @@ enum class Mode : uint8_t {
 // TH8056 to NORMAL with the Sleep->Normal <= 50 ms settle, INT attached,
 // presence tracked. Returns false if already acquired or the MCP2515 does
 // not answer the health check.
+// vA23.0 E0 (fail-safe contract): acquire() contains no unbounded wait
+// and never holds noInterrupts() across a delay-carrying vendored call
+// (see the SPI-arbiter note in swcan.cpp: SAM delay() advances only in
+// SysTick_Handler, which noInterrupts() blocks — the 2026-10-25
+// Gateway-enter hang). A failed chip therefore returns false promptly;
+// callers must turn false into NO DATA / a warning, never retry in a
+// loop. This is proven by code inspection only (INFERRED on hardware:
+// the host sim has no SAM delay/interrupt semantics, so sim passes
+// cannot prove the deadlock is gone — a car/bench acquire is still owed).
+// vA23.0 F4: speed must be > 0. Speed 0 is rejected promptly with
+// false — it never means vendored auto-baud here (Init(0) loops
+// candidates with 500 ms dwells, up to ~100 s).
 bool acquire(uint32_t speed);
+#ifdef SIM_M2
+// SIM-ONLY test hooks (compiled out on hardware; see sim/tests/
+// test_elm_swcan_stage1.py). simInjectFrame() queues a frame in the
+// shim RX queue, as if it arrived from the vehicle — the monitor
+// drain path reads it via getFrame(). simFailNextAcquire() arms a
+// one-shot acquire refusal so the acquire-failure path (ELM answers
+// NO DATA, mode stays alive) is testable even though the shim's
+// setupSW() never fails on its own.
+void simInjectFrame(const CAN_FRAME& frame);
+void simFailNextAcquire();
+// vA23.0 R3: simReleaseNextPoll() arms a one-shot mid-session
+// release: the next poll() in sim releases the bus via the real
+// release() path (the same path a hardware recover() failure
+// takes). The trigger is SIM-only; the monitor-exit path it
+// exercises (acquired() check after poll() -> NO DATA) is the
+// real hardware path. poll() itself is a no-op in sim, so this
+// hook is the only way to test that exit in sim.
+void simReleaseNextPoll();
+#endif
 // Release: INT detached, TH8056 to sleep, presence cleared. Idempotent.
 void release();
 bool acquired();
@@ -81,7 +112,15 @@ bool waitWake(uint32_t timeoutMs);
 void setListenOnly(bool lo);
 bool listenOnly();
 
-// Transmit one frame. False when not acquired or the mailbox refused it.
+// Transmit one frame. False when not acquired, when the session is
+// listen-only (a listen-only session must never transmit), or when the
+// bounded TX queue is full. True means the frame was loaded into a HW
+// TX buffer OR accepted into the bounded swcan TX queue for a later
+// poll() drain — busstat noteTx / the CRTD tap fire only on the actual
+// HW load, never on mere queueing. The vendored sendFrame() return
+// value is deliberately NOT used (it is undefined behaviour — the
+// vendored function has no return); HW acceptance is proven by a
+// Status() TXREQ clear->set transition instead (Tier A M23/M24).
 // Feeds busstat (tx / txFail).
 bool sendFrame(CAN_FRAME& frame);
 
@@ -89,7 +128,16 @@ bool sendFrame(CAN_FRAME& frame);
 // (micros(), INFERRED precision). Applies the busfilter table
 // (SWCAN/RX) when non-empty; filtered frames are counted as dropped.
 // Feeds busstat (rx / dropped).
-bool getFrame(CAN_FRAME& frame, uint32_t* tsUs = nullptr);
+// vA23.0 F7: bypassFilter=true skips the busfilter gate (the frame
+// is still counted and tapped). Only the ELM/STN SWCAN monitor uses
+// it, for CAN-monitor parity (Can0.read() has no such gate); the
+// monitor applies its own ATCRA/ST filters instead. Tier A M12: the
+// gateway also bypasses — its own mapping table is its filter, and
+// gating only one leg of a bridge silently dropped one direction.
+// M2RET and ISO-TP callers keep the gate. Bypassing never clears the
+// table (clearing it on mode switch is a separate, still-open decision).
+bool getFrame(CAN_FRAME& frame, uint32_t* tsUs = nullptr,
+              bool bypassFilter = false);
 
 // Call from the PIOC16 ISR trampoline (owned by this module).
 // NOTE: the trampoline calls the vendored hw.intHandler() directly;
@@ -99,12 +147,32 @@ bool getFrame(CAN_FRAME& frame, uint32_t* tsUs = nullptr);
 // Health + bus-off poll: call once per main loop while acquired. Reads
 // EFLG/TEC; on TXBO counts a bus-off, logs it, and re-requests normal
 // mode (the MCP2515 auto-recovers after 128x11 recessive bits per its
-// datasheet); on repeated unreadable registers runs recover().
+// datasheet), then re-applies listen-only when it was wanted (vA23.0
+// F2 — a bus-off must not silently turn a listen-only session into
+// an ACKing one); on repeated unreadable registers runs recover().
+// NOTE: poll() is a no-op in sim, so the bus-off/listen-only path is
+// hardware-only until a bench bus-off test exists.
+// Tier A M25/M24: poll() also recovers on a TX error state (CANINTF
+// ERRIF/MERRF still visible, or sendFrame()'s refused-with-free-slot
+// flag — the vendored `running` flag itself is private and unreadable
+// from here) and drains the bounded TX queue into free HW buffers.
+// NOTE: the SWCAN RX software ring overwrite has NO counter (audit
+// N18 remainder) — that needs a vendored-lib change, deliberately not
+// done here; only the poll() bad-reads counter reset was applied.
 void poll();
 
 // Full MCP2515 recovery: Reset + re-init at the acquired speed + re-apply
 // the TH8056 mode and listen-only. Returns true if the controller answers
-// afterwards. NOTE: hardware RX filters set via setHwFilter/setHwMask are
+// afterwards. On failure (vA23.0 F6) the bus is RELEASED to a safe,
+// honestly reported state (TH8056 sleep, acquired()=false, presence
+// cleared) instead of being left detached-but-reported-acquired;
+// callers must still check the return value. vA23.0 R3: that
+// release is TERMINAL-BY-DESIGN for the session — poll() becomes
+// a permanent no-op and no caller re-acquires (there is
+// deliberately no unbounded re-acquire loop); a later mode
+// re-entry re-acquires cleanly. The ELM/STN SWCAN monitor exits
+// with NO DATA when it observes acquired()==false after poll().
+// NOTE: hardware RX filters set via setHwFilter/setHwMask are
 // NOT re-applied here — no caller sets them yet; when one does, it must
 // re-program them after recover() (and note the vendored SetRXMask drops
 // the controller to MODE_CONFIG mid-call, so never call it on a live bus

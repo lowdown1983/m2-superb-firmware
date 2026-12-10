@@ -6,6 +6,7 @@
 #include "mm_channel.h"
 #include "busfilter.h"  // Phase 6: unified filter model on GVRET output
 #include "busstat.h"    // Phase 6: per-bus stats
+#include "leds.h"         // vA2.0: reseed after stats reset
 #include "swcan.h"      // Phase 8: hardened SWCAN driver (TH8056 state machine)
 #include "debug.h"      // Phase 8: dbg:: for the M2RET fixes
 #include "capgate.h"    // Phase 12: SET_SECURITY_LEVEL -> grant escalation
@@ -63,14 +64,26 @@ bool swcanEnabled = true;
 bool swcanListenOnly = false;
 uint8_t sysType = 0;
 
-// Tracks whether due_can begin(baud, 255) has run (set by the mode manager
-// via m2ret::begin(bool)). disable() is only pin-safe after that: a raw
-// disable() would drive Arduino 50/48 (J1850_PWM_VPW / 5V buck-boost).
+// Tracks whether due_can begin(baud, 255) has run, PER BUS (Tier B,
+// B4/M26). The old single flag was set by either bus's successful
+// begin and then consulted by both buses' disable paths: a GVRET
+// SETUP_CANBUS that began CAN0 but failed CAN1 would still let the
+// CAN1 disable run, driving Arduino 50/48 (J1850_PWM_VPW / 5V
+// buck-boost). Each flag is set only by its own bus's begin outcome
+// and is sticky once set (begin(...,255) leaves the enable pin at 255,
+// so later disables stay pin-safe); m2ret::begin(bool) seeds both from
+// the manager's AND-gate at mode entry, and applyCanBusConfig()
+// refines each flag from that bus's own outcome afterwards.
 // See mode_manager.cpp header.
-bool canSafeToDisable = false;
+bool canSafeToDisable0 = false;
+bool canSafeToDisable1 = false;
 
 // ---- parser state
 PState state = PState::IDLE;
+uint32_t getCommandAt = 0;  // vA27.0 (C02): valid only in GET_COMMAND
+// vA34.0 (vA27 Tier A N7 port): timestamp of the current state's
+// entry, stamped on every transition (see handleByte's tail).
+uint32_t stateAt = 0;
 uint8_t buff[20];
 int step = 0;
 uint32_t buildInt = 0;
@@ -167,6 +180,21 @@ void applyCanBusConfig(uint8_t which, uint32_t word)
     bool& enabled = (which == 0) ? can0Enabled : can1Enabled;
     bool& listenOnly = (which == 0) ? can0ListenOnly : can1ListenOnly;
     if (word > 0) {
+        // vA34.0 (vA27 Tier A N8 port): the allow-list check now
+        // runs BEFORE the flag-bit/S-pin block. Previously the
+        // listen-only S-pin was driven before the check, so an
+        // invalid baud left listenOnly true on a bus that was
+        // never begun, and GET_CANBUS_PARAMS reported enabled = 0
+        // with the listen-only bit set.
+        if (word & 0x80000000UL) {
+            uint32_t spd = word & 0xFFFFF;
+            if (spd != 100000UL && spd != 125000UL && spd != 250000UL &&
+                spd != 500000UL && spd != 800000UL && spd != 1000000UL) {
+                enabled = false;
+                listenOnly = false;
+                return;
+            }
+        }
         if (word & 0x80000000UL) {
             enabled = (word & 0x40000000UL) != 0;
             listenOnly = (word & 0x20000000UL) != 0;
@@ -183,14 +211,37 @@ void applyCanBusConfig(uint8_t which, uint32_t word)
             enabled = true;  // M2RET old behavior: bare speed => enable
         }
         word &= 0xFFFFF;
-        if (word > 1000000) word = 1000000;
+        // Tier A N27: GVRET speeds are allow-listed to the UDS/OBD2
+        // valid-baud set (100k/125k/250k/500k/800k/1M — the same six
+        // values as mode_uds.cpp/mode_obd2.cpp validBaud() and
+        // mode_manager.cpp validCanBaud(); no helper for that set is
+        // declared in a header reachable from this file, so the set is
+        // spelled out here deliberately rather than inventing a second
+        // list — if the UDS/OBD2 set ever changes, this copy must
+        // change with it). The old code clamped anything over 1M to 1M
+        // and recorded whatever begin() returned, so a reported speed
+        // need not equal an achieved baud (due_can prescale truncation
+        // for bauds that do not divide the 84 MHz clock evenly). A
+        // non-listed speed now takes the existing error path instead:
+        // no begin(), no recorded speed, bus left disabled — the same
+        // outcome as a failed begin() below. (vA34.0 N8: for flag-bit
+        // words this check already ran above, before any S-pin
+        // drive; this second check covers bare-speed words.)
+        if (word != 100000UL && word != 125000UL && word != 250000UL &&
+            word != 500000UL && word != 800000UL && word != 1000000UL) {
+            enabled = false;
+            return;
+        }
         // 255 = no transceiver-enable pin (M2 pin-safety rule, see
         // mode_manager.cpp header). M2RET does Can0.begin(speed, 255).
         // Grok audit: begin() can fail — only claim begun/safe-to-disable
         // on success; a failed begin leaves the bus disabled.
+        // Tier B (B4/M26): the flag is per-bus — a good bus's success
+        // must never license the failed bus's disable (pin hazard).
         if (can.begin(word, 255) != 0) {
             speed = word;
-            canSafeToDisable = true;
+            if (which == 0) canSafeToDisable0 = true;
+            else canSafeToDisable1 = true;
             setPromiscuousMode();
         } else {
             enabled = false;
@@ -200,7 +251,9 @@ void applyCanBusConfig(uint8_t which, uint32_t word)
         // Arduino 50/48 (J1850_PWM_VPW / 5V buck-boost). Cannot happen via
         // the boot path (manager begins both CANs first), but a stray
         // disable-all command must never be the thing that finds out.
-        if (canSafeToDisable) can.disable();
+        // Tier B (B4/M26): consult this bus's own flag only.
+        if (which == 0 ? canSafeToDisable0 : canSafeToDisable1)
+            can.disable();
         enabled = false;
     }
 }
@@ -314,10 +367,26 @@ void handleCommandByte(uint8_t cmd)
 void handleByte(uint8_t inByte)
 {
     // VERIFIED state machine: M2RET.ino loop() (lines 820-1280).
+    // vA34.0 (vA27 Tier A N7 port): EVERY non-IDLE state expires
+    // after 10 ms from its entry (mm::kSawF1TimeoutMs — legitimate
+    // GVRET bytes arrive in one chunk, sub-ms apart). Previously
+    // only GET_COMMAND expired, so a host aborting mid-frame left
+    // a stale step/length and the next legitimate command's bytes
+    // were consumed as frame data and dropped on checksum failure.
+    // Expiry drops back to IDLE with step = 0 first, so this byte
+    // is handled fresh: a late 0x7E is ignored here (it is not a
+    // GVRET command and not 0xE7), never the mm escape, and a late
+    // 0xF1 simply starts a new prefix with a fresh stamp.
+    PState prevState = state;
+    if (state != PState::IDLE &&
+        (uint32_t)(millis() - stateAt) > mm::kSawF1TimeoutMs) {
+        state = PState::IDLE; getCommandAt = 0; step = 0;
+        prevState = state;  // the expiry itself is not a new entry
+    }
     switch (state) {
         case PState::IDLE:
             if (inByte == 0xF1) {
-                state = PState::GET_COMMAND;
+                state = PState::GET_COMMAND; getCommandAt = millis();
             } else if (inByte == 0xE7) {
                 // VERIFIED: M2RET.ino:829-832. 0xE7 enables binary comm and
                 // sets promiscuous mode.
@@ -511,7 +580,6 @@ void handleByte(uint8_t inByte)
                         uint32_t spd = buildInt & 0xFFFFF;
                         if (spd > 100000) spd = 100000;
                         if (spd == 0) spd = 33333;  // INFERRED sane default
-                        swcanSpeed = spd;
                         if (en) {
                             // Phase 8: listen-only is now actually applied
                             // (was: flag set, MCP2515 never told).
@@ -522,12 +590,30 @@ void handleByte(uint8_t inByte)
                             // new speed/listen-only are staged but never
                             // reach the MCP2515 while GET_EXT_BUSES reports
                             // them (silent reported-vs-actual divergence).
+                            // vA34.0 (vA27 Tier A N9 port): the reported
+                            // speed used to be assigned from the request
+                            // BEFORE reconfigure/acquire, whose results
+                            // were ignored, so GET_EXT_BUSES could report
+                            // a speed never achieved alongside enabled = 0.
+                            // Assign only on success; keep the previous
+                            // value on failure.
+                            bool ok = false;
                             if (swcan::acquired()) {
-                                swcan::reconfigure(spd);
+                                ok = swcan::reconfigure(spd);
+                                // vA34.0 (review F2): setListenOnly
+                                // stays unconditional here — it
+                                // stages wantListenOnly even when
+                                // unacquired, so guarding it behind
+                                // reconfigure success would leave a
+                                // stale listen mode for a later
+                                // re-acquire. Only the speed
+                                // assignment is success-gated.
                                 swcan::setListenOnly(swcanListenOnly);
                             } else if (swcan::acquire(spd)) {
+                                ok = true;
                                 swcan::setListenOnly(swcanListenOnly);
                             }
+                            if (ok) swcanSpeed = spd;
                             swcanEnabled = swcan::acquired();
                         } else {
                             swcan::release();
@@ -577,15 +663,28 @@ void handleByte(uint8_t inByte)
             if (mm::feedByte(inByte)) state = PState::IDLE;
             break;
     }
+    // N7: stamp every state entry, not every byte. Entry expiry
+    // bounds abort recovery (a stale state always clears within
+    // 10 ms), at the cost of killing a legitimate frame whose
+    // bytes span more than 10 ms — the draft-mandated tradeoff;
+    // per-byte restamping would let a trickle hold the parser
+    // forever. IDLE needs no stamp (the expiry check excludes it).
+    if (state != prevState) stateAt = millis();
 }
 
 } // namespace (anonymous)
 
 void begin(bool canSafe)
 {
-    state = PState::IDLE;
+    state = PState::IDLE; getCommandAt = 0;
     step = 0;
-    canSafeToDisable = canSafe;
+    // Tier B (B4/M26): entry seed from the manager's AND-gate (both
+    // controllers begun this entry). Per-bus outcomes in
+    // applyCanBusConfig() refine these flags afterwards; a bus whose
+    // GVRET begin later fails keeps its flag false even if the other
+    // bus succeeded, because the disable path reads its own flag.
+    canSafeToDisable0 = canSafe;
+    canSafeToDisable1 = canSafe;
 }
 
 void setPromiscuousMode()
@@ -598,6 +697,29 @@ void setPromiscuousMode()
     for (int f = 3; f < 7; f++) {
         Can0.setRXFilter(f, 0, 0, false);
         Can1.setRXFilter(f, 0, 0, false);
+    }
+}
+
+// vA31.0 (vA27 Tier A M14 port): M2RET entry version of the above that
+// programs filters only on controllers that actually began. Programming
+// filters on a failed controller also enables its mailbox interrupts
+// (_setFilterSpecific enables the mailbox IER), which is exactly how a
+// WAKEUP-failed controller stayed live and interrupt-enabled.
+// Note (review nit N1): two other call sites still call the ungated
+// version (0xE7 binary-mode enable, trailing SETUP_CANBUS call), but
+// they are contained — the M14 teardown leaves a failed controller
+// with CANEN cleared and its NVIC IRQ disabled, so a programmed
+// mailbox IER cannot fire an ISR. Gating those two sites is a
+// future hardening item, not part of this port.
+void setPromiscuousModeBegun(bool ok0, bool ok1)
+{
+    for (int f = 0; f < 3; f++) {
+        if (ok0) Can0.setRXFilter(f, 0, 0, true);
+        if (ok1) Can1.setRXFilter(f, 0, 0, true);
+    }
+    for (int f = 3; f < 7; f++) {
+        if (ok0) Can0.setRXFilter(f, 0, 0, false);
+        if (ok1) Can1.setRXFilter(f, 0, 0, false);
     }
 }
 
@@ -789,6 +911,7 @@ void console(char* line)
         }
     } else if (strcmp(line, "RESET_STATS") == 0) {
         busstat::resetAll();
+        leds::reseed();  // vA2.0: don't flash the fault LED on a stats reset.
         SerialUSB.println(F("OK"));
     } else if (strcmp(line, "LOG") == 0) {
         if (strcmp(arg, "START") == 0) { logrec::start(); SerialUSB.println(F("OK")); }

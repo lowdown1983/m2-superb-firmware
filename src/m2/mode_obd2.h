@@ -11,7 +11,8 @@
 // when the (service,PID) has no decoder. The SuperB bridges this text
 // stream to TCP:23/BT and keeps recent lines for the web GUI live view.
 //
-// Protocol: CAN 11-bit, auto-detect 500k then 250k (INFERRED order), retry
+// Protocol: CAN 11-bit, auto-detect tries the staged baud first, then
+// 500k/250k (Tier A N3; cycle staged -> 500k -> 250k -> staged), retry
 // every 5 s until an ECU answers 0100. PID formulas per SAE J1979 (public
 // standard); DTC text per SAE J2012.
 //

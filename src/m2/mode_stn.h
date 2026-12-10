@@ -16,6 +16,12 @@
 //   STCMM 0|1|2         CAN monitoring mode (0 = silent, no ACKs)
 //   STCFCPA / STCFCPC   flow-control address pairs
 //   STCAF / STCSEGR / STCSEGT / STCSTM / STCTOR  (accepted, stored)
+//   STFA / STFAC / STFBA / STFBC / STFPA / STFPC / STFFCA / STFFCC
+//     filtering family (vA22.0): pass/block/flow-control pattern,mask
+//     tables, 8 per type, OUT OF MEMORY over cap; STMA suspends them
+//     (+ ATCRA) for the session — tables are never mutated, so no
+//     explicit restore is needed (ATMA in STN mode is pass-all too);
+//     STFA installs auto defaults, recomputed on ATSH/protocol change
 // '?' for: STSL*, STCS (standalone), STWCF, STDP/STDPN — not FRPM commands.
 //
 // Transport: Serial (Bee UART @115200, immutable) — the SuperB bridges app
@@ -23,8 +29,9 @@
 // in the shared byte pump.
 //
 // Resource claims: same as ELM — CAN0 (lazy, CAN protocols) or the J1850
-// block (lazy, protocols 1/2) + UART0/Bee (never released). exit() releases
-// before the manager's quiesceBuses().
+// block (lazy, protocols 1/2) or the SWCAN block (vA23.0 Stage 1:
+// protocol D, monitor-only, listen-only) + UART0/Bee (never released).
+// exit() releases before the manager's quiesceBuses().
 //
 // Evidence: VERIFIED = compiles / FRPM-cited. INFERRED = untested on HW.
 

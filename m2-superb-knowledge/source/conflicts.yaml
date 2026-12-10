@@ -1,0 +1,302 @@
+# M2 Resource Ownership & Peripheral Conflict Matrix — canonical
+# Derived 2026-10-05 from primary sources (see evidence per entry).
+# Evidence source IDs: S-VARH=variant.h, S-VARCPP=variant.cpp, S-SAM3X=Atmel-11057,
+# S-DOCS=Macchina Docs, S-SCH-P=SCH-01005 (processor), S-SCH-I=SCH-01006 (interface),
+# S-TH8056=TH8056 datasheet, S-TJA1051=TJA1051 datasheet, S-WINT=WInterrupts.c,
+# S-DUECAN=due_can 2.1.6 vendored, S-PSU=TPS54328/LD39200 datasheets.
+
+tc_numbering_note: "SAM3X TC blocks: TC0 = channels 0-2, TC1 = channels 3-5, TC2 = channels 6-8. Arduino-style TC6/TC7/TC8 = TC2 channels 6/7/8."
+
+conflicts:
+  - id: "C1"
+    resource: "TC2 channel 6 (TIOA6+TIOB6)"
+    claimants: ["J1850_VPW_RX (M2 Arduino pin 52, PC26)", "RGB_BLUE LED (M2 Arduino pin 19, PC25)"]
+    nature: "Both TIO lines of the SAME TC channel are routed to different functions. Channel mode (capture vs waveform) is per-channel, so TC2_CH6 cannot simultaneously do VPW-RX edge capture and RGB-blue timer/PWM drive."
+    severity: "HIGH"
+    m2_pins: [52, 19]
+    superb_gpios: []
+    evidence:
+      - {source: S-VARCPP, ref: "variant.cpp:192 (PIO_PC25B_TIOA6, TC2_CHA6, DS7_BLUE)", status: VERIFIED}
+      - {source: S-VARCPP, ref: "variant.cpp:236 (PIO_PC26B_TIOB6, TC2_CHB6, J1850_VPW_RX)", status: VERIFIED}
+    status: VERIFIED
+    notes: null
+    claim_assessment: null
+
+  - id: "C2"
+    resource: "TC2 channel 7 (TIOA7+TIOB7)"
+    claimants: ["J1850_PWM_RX (M2 Arduino pin 51, PC28)", "SWCAN SOF (M2 Arduino pin 68, PC29, MCP2515 CLKOUT/SOF)"]
+    nature: "One TC channel, two claimants on A/B lines. SOF is the MCP2515 start-of-frame timing output; J1850_PWM_RX needs edge capture. Mutually exclusive channel configuration."
+    severity: "HIGH"
+    m2_pins: [51, 68]
+    superb_gpios: []
+    evidence:
+      - {source: S-VARCPP, ref: "variant.cpp:235 (TC2_CHA7, J1850_PWM_RX)", status: VERIFIED}
+      - {source: S-VARCPP, ref: "variant.cpp:257 (TC2_CHB7, SWC_SOF)", status: VERIFIED}
+      - {source: S-SCH-I, ref: "sheet 16: MCP2515 U12 pin 3 CLKOUT/SOF, net SWC SOF", status: VERIFIED}
+    status: VERIFIED
+    notes: null
+    claim_assessment: null
+
+  - id: "C3"
+    resource: "PB15 pin function"
+    claimants: ["DACC channel 0 analog output (DA0, Arduino pin 72)", "CAN1RX peripheral A (Arduino pin 104, CAN1 mode)"]
+    nature: "Hard silicon pin-mux conflict: PB15 is EITHER the DAC0 output OR CAN1 RX. Enabling the CAN1 peripheral on PB15 precludes DAC0 output on the pin and vice versa."
+    severity: "HIGH"
+    m2_pins: [72, 104]
+    superb_gpios: []
+    evidence:
+      - {source: S-VARCPP, ref: "variant.cpp pin-72 entry (PIO_PB15X1_DAC0, ADC12, DA0)", status: VERIFIED}
+      - {source: S-VARCPP, ref: "variant.cpp pin-104 entry (PIO_PB15A_CANRX1)", status: VERIFIED}
+    status: VERIFIED
+    notes: null
+    claim_assessment: null
+
+  - id: "C4"
+    resource: "due_can default enable pins"
+    claimants: ["Can0/Can1 init()/enable()/disable() defaults (due_can 2.1.6)", "M2 pin 50 = J1850_PWM_VPW; M2 pin 48 = PS_BUCK/BUCK_DIS"]
+    nature: "due_can.h defines CAN0_EN=50 and CAN1_EN=48. init() does pinMode(enablePin, OUTPUT) + digitalWrite(HIGH); disable() drives LOW unless overridden with 255. On the M2, pin 50 is the J1850 PWM/VPW mode select and pin 48 is the buck-regulator enable (BUCK_nDIS -> TPS54328 EN). Can0.begin() with defaults stomps the J1850 mode pin; Can1.disable() with defaults drives pin 48 LOW -> buck disable -> +5V rail collapse."
+    severity: "CRITICAL"
+    m2_pins: [50, 48]
+    superb_gpios: []
+    evidence:
+      - {source: S-DUECAN, ref: "due_can.h (CAN0_EN 50, CAN1_EN 48)", status: VERIFIED}
+      - {source: S-DUECAN, ref: "due_can.cpp:267-269 (init pinMode+digitalWrite HIGH), :451 (enable -> HIGH), :462 (disable -> LOW)", status: VERIFIED}
+      - {source: S-VARH, ref: "variant.h (PS_BUCK 48, J1850_PWM_VPW 50)", status: VERIFIED}
+      - {source: S-SCH-I, ref: "sheet P6: net BUCK_nDIS -> TPS54328 EN", status: VERIFIED}
+      - {source: S-PSU, ref: "TPS54328 datasheet: EN is active-high", status: VERIFIED}
+    status: VERIFIED
+    notes: null
+    claim_assessment: null
+
+  - id: "C5"
+    resource: "PWM channel 6"
+    claimants: ["J1850N_TX (M2 Arduino pin 54, PC23, PWML6)"]
+    nature: "Single-owner resource: J1850N_TX is the ONLY M2 pin mapped to PWM_CH6. Configuring PWM channel 6 for anything else while J1850 is active corrupts the J1850- transmit waveform; channel enable/duty registers are per-channel, not per-pin."
+    severity: "MEDIUM"
+    m2_pins: [54]
+    superb_gpios: []
+    evidence:
+      - {source: S-VARCPP, ref: "variant.cpp:238 (PIO_PC23B_PWML6, PWM_CH6, J1850N_TX); full-variant grep shows no other PWM_CH6 mapping", status: VERIFIED}
+    status: VERIFIED
+    notes: null
+    claim_assessment: null
+
+  - id: "C6"
+    resource: "TC2 channel 8 (TIOA8+TIOB8)"
+    claimants: ["RGB_RED (M2 Arduino pin 20, PD7)", "RGB_GREEN (M2 Arduino pin 21, PD8)"]
+    nature: "Same-channel A/B sharing inside the RGB LED: independent timer/PWM fading of red and green requires sharing TC2_CH8's single mode/period configuration."
+    severity: "MEDIUM"
+    m2_pins: [20, 21]
+    superb_gpios: []
+    evidence:
+      - {source: S-VARCPP, ref: "variant.cpp:193 (TC2_CHA8, DS7_RED)", status: VERIFIED}
+      - {source: S-VARCPP, ref: "variant.cpp:194 (TC2_CHB8, DS7_GREEN)", status: VERIFIED}
+    status: VERIFIED
+    notes: null
+    claim_assessment: null
+
+  - id: "C7"
+    resource: "J1850/9141 power domain"
+    claimants: ["J1850 interface circuit (+12V_SW, +5V_SW)", "ISO9141/K-line interface circuits (K + L)"]
+    nature: "Shared power enable: pin 49 PS_J1850_9141 (PB5) drives the single net 'J1850 9141 ON'. The two subsystems cannot be powered or low-powered independently — pulling pin 49 LOW ('LOW power') kills both."
+    severity: "MEDIUM"
+    m2_pins: [49]
+    superb_gpios: []
+    evidence:
+      - {source: S-SCH-I, ref: "sheet P16 (J1850 Interface Circuit, net 'J1850 9141 ON', rails +12V_SW/+5V_SW)", status: VERIFIED}
+      - {source: S-DOCS, ref: "Macchina Docs pin table: PS_J1850_9141 | J1850 9141 ON | Bring LOW for LOW power | PB5 | 49", status: VERIFIED}
+    status: VERIFIED
+    notes: null
+    claim_assessment: null
+
+  - id: "C8"
+    resource: "J1850 mode-select sequencing"
+    claimants: ["Pin 50 J1850_PWM_VPW (PB8): HIGH = PWM 41.6 kbps (Ford), LOW = VPW 10.4 kbps (GM)", "Pin 49 PS_J1850_9141 power enable"]
+    nature: "Ordering dependency: the mode pin must be settled BEFORE the interface is powered, and must not change while traffic is active. Cross-conflict with C4 (due_can default CAN0_EN=50 stomps this pin)."
+    severity: "MEDIUM"
+    m2_pins: [50, 49]
+    superb_gpios: []
+    evidence:
+      - {source: S-DOCS, ref: "Macchina Docs J1850 section: 'Make this pin HIGH for PWM and LOW for VPW... connected to physical pin 123 (PB8)'", status: VERIFIED}
+      - {source: S-DUECAN, ref: "due_can.h (CAN0_EN 50)", status: VERIFIED}
+    status: VERIFIED
+    notes: null
+    claim_assessment: null
+
+  - id: "C9"
+    resource: "SPI0 bus"
+    claimants: ["SWCAN MCP2515 (hardware NPCS3 = pin 63, PB23; 16 MHz crystal)", "Expansion-connector SPI devices (26-pin header: MISO 43 / MOSI 44 / CLK 45; CS0=47, CS1=46, CS2=83)"]
+    nature: "Single on-board SPI0 claimant (SWCAN MCP2515). The bus is shared with the expansion header: concurrent use requires chip-select arbitration (never assert two NPCS at once) and per-transaction SPI mode/clock reconfiguration (MCP2515 = mode 0,0). Note: CAN0_CS (71) / CAN1_CS (74) are NOT SPI chip selects — see C10."
+    severity: "MEDIUM"
+    m2_pins: [63, 43, 44, 45, 46, 47, 83]
+    superb_gpios: []
+    evidence:
+      - {source: S-VARH, ref: "variant.h (SPI0_MISO 43, SPI0_MOSI 44, SPI0_CLK 45, SPI0_CS3 63 = PB23B_SPI0_NPCS3)", status: VERIFIED}
+      - {source: S-SCH-I, ref: "sheet 16: MCP2515 U12 CS <- net SPI0_nCS3, SO/SI/SCK <- SPI0 MISO/MOSI/CLK, crystal X1 16 MHz", status: VERIFIED}
+    status: VERIFIED
+    notes: null
+    claim_assessment: null
+
+  - id: "C10"
+    resource: "TJA1051 silent-mode pins (clarified non-conflict)"
+    claimants: ["HSC_S -> pin 71 = PD3 (CAN0_CS/HS_CS)", "MSC_S -> pin 74 = PD0 (CAN1_CS/MS_CS)"]
+    nature: "These are TJA1051 pin-8 S (silent-mode) controls, NOT SPI chip selects. HIGH on S = silent mode (transmitter disabled)."
+    severity: "LOW"
+    m2_pins: [71, 74]
+    superb_gpios: []
+    evidence:
+      - {source: S-SCH-P, ref: "sheet P10/P11 region: net HSC_S -> PD3, net MSC_S -> PD0", status: VERIFIED}
+      - {source: S-SCH-I, ref: "HS/MS CAN sheets: U9/U10 = TJA1051, TXD <- CANTX0/1, RXD -> CANRX0/1 (SAM3X internal CAN controllers, no SPI CAN involved)", status: VERIFIED}
+      - {source: S-TJA1051, ref: "datasheet section 7.1.2: 'A HIGH level on pin S selects Silent mode. In Silent mode the transmitter is disabled'", status: VERIFIED}
+    status: VERIFIED
+    notes: "Informational non-conflict recorded to prevent SPI-arbitration misreading of the _CS names."
+    claim_assessment: null
+
+  - id: "C11"
+    resource: "TC0 channel 0 (TIOA0+TIOB0)"
+    claimants: ["SWC_M0 (M2 Arduino pin 64, PB27, TC0_CHB0; TH8056 MODE0 select)", "XBEE_RTS (M2 Arduino pin 2, PB25, TC0_CHA0)"]
+    nature: "Same-channel A/B sharing; only matters if firmware uses TC0_CH0 capture/waveform for either function (both are normally plain GPIO)."
+    severity: "LOW"
+    m2_pins: [64, 2]
+    superb_gpios: []
+    evidence:
+      - {source: S-VARCPP, ref: "variant.cpp:173 (PIO_PB25B_TIOA0, TC0_CHA0, XBEE_RTS)", status: VERIFIED}
+      - {source: S-VARCPP, ref: "variant.cpp SWC_M0 entry (PIO_PB27B_TIOB0, TC0_CHB0)", status: VERIFIED}
+    status: VERIFIED
+    notes: null
+    claim_assessment: null
+
+  - id: "C12"
+    resource: "PIOC16 (SWC_INT, pin 67 = PC16) — 'single callback slot' claim"
+    claimants: ["MCP2515 INT output (net SWC nINT -> PC16)"]
+    nature: "An alleged second PIOC interrupt user was claimed to create a 'single callback slot' limitation for PIOC16. No second claimant could be verified."
+    severity: "LOW"
+    m2_pins: [67]
+    superb_gpios: []
+    evidence:
+      - {source: S-WINT, ref: "WInterrupts.c:23-26,83-89,164 (callbacksPioC[32]: one slot per PIOC pin, dispatched by PIOC_Handler)", status: VERIFIED}
+      - {source: S-VARCPP, ref: "variant.cpp:256 (PIO_PC16, PIO_OUTPUT_0, SWC_INT)", status: VERIFIED}
+      - {source: S-SCH-I, ref: "sheet 16: U12 pin 13 INT -> net SWC nINT", status: VERIFIED}
+    status: UNVERIFIED
+    notes: "Separately VERIFIED: variant.cpp:256 configures pin 67 as PIO_OUTPUT_0, but S-SCH-I sheet 16 shows it driven BY the MCP2515 INT output — firmware must reconfigure it as input + interrupt; the variant default is unsuitable."
+    claim_assessment: "CONTRADICTED by S-WINT WInterrupts.c (callbacksPioC[32]: one slot per PIOC pin)"
+
+invariants:
+  - id: "INV-TC7"
+    rule: "No two modes may hold TC2 channel 7 concurrently. A mode using J1850_PWM_RX (PC28/TIOA7) or SWCAN SOF capture (PC29/TIOB7) must acquire TC2_CH7 on entry and release it on exit."
+    test: "After mode exit, TC2->TC_CHANNEL[1].TC_CMR (channel 7) equals its reset/neutral value and neither PC28 nor PC29 is muxed to peripheral B for TC."
+    evidence:
+      - {source: S-VARCPP, ref: "variant.cpp:235,257", status: VERIFIED}
+      - {source: S-SCH-I, ref: "sheet 16: SWC SOF net", status: VERIFIED}
+    status: VERIFIED
+
+  - id: "INV-TC6"
+    rule: "No two modes may hold TC2 channel 6 concurrently. J1850_VPW_RX (PC26/TIOB6) and RGB_BLUE (PC25/TIOA6) are mutually exclusive owners of TC2_CH6."
+    test: "RGB fade routines must not touch TC2_CH6 config while a J1850 mode owns it, and vice versa."
+    evidence:
+      - {source: S-VARCPP, ref: "variant.cpp:192,236", status: VERIFIED}
+    status: VERIFIED
+
+  - id: "INV-TC8"
+    rule: "RGB_RED (PD7/TIOA8) and RGB_GREEN (PD8/TIOB8) share TC2_CH8; only one waveform/period configuration may be active."
+    test: "Setting red fade parameters must not alter green's active capture/compare behavior."
+    evidence:
+      - {source: S-VARCPP, ref: "variant.cpp:193,194", status: VERIFIED}
+    status: VERIFIED
+
+  - id: "INV-PWM6"
+    rule: "Only the J1850 driver may enable/configure PWM channel 6. On J1850 mode exit, PWM channel 6 must be disabled (PWM_DIS) and PC23 returned to GPIO input."
+    test: "After J1850 exit, PWM->PWM_DIS has bit 6 set and no other driver writes PWM_CMR6/PWM_CDTY6."
+    evidence:
+      - {source: S-VARCPP, ref: "variant.cpp:238", status: VERIFIED}
+    status: VERIFIED
+
+  - id: "INV-SPI0"
+    rule: "SPI0 has exactly one on-board claimant (SWCAN MCP2515 on NPCS3). Any expansion-header SPI use must: (a) use NPCS0/1/2 only, never NPCS3; (b) never assert two NPCS lines simultaneously; (c) save and restore SPI0->SPI_MR and SPI_CSR[3] around its transactions."
+    test: "Logic-assert in the SPI helper that the NPCS3 bit is never in the asserted mask except inside the SWCAN driver."
+    evidence:
+      - {source: S-VARH, ref: "variant.h (SPI0_CS3 63 = PB23B_SPI0_NPCS3)", status: VERIFIED}
+      - {source: S-SCH-I, ref: "sheet 16: MCP2515 U12 on SPI0_nCS3", status: VERIFIED}
+    status: VERIFIED
+
+  - id: "INV-PB15"
+    rule: "PB15 is EXCLUSIVE: either CAN1RX (peripheral A, CAN1 mode) or DAC0 output — never both. A mode enabling CAN1 must assert that DACC channel 0 output is disabled, and a mode using DAC0 must assert CAN1 is not begun."
+    test: "Can1.begin() requires (DACC->DACC_CHSR & DACC_CHSR_CH0) == 0; DAC0 enable requires CAN1 not begun."
+    evidence:
+      - {source: S-VARCPP, ref: "variant.cpp pin-72 and pin-104 entries", status: VERIFIED}
+    status: VERIFIED
+
+  - id: "INV-DUECAN-EN"
+    rule: "On the M2, Can0/Can1 must ALWAYS be constructed or begun with the enable pin overridden to 255 (disabled). Can0.begin(baud, 255) / Can1.begin(baud, 255)."
+    test: "Static assert / code review gate — no call to Can0.begin/Can1.begin/enable()/disable() may use the library defaults 50/48."
+    evidence:
+      - {source: S-DUECAN, ref: "due_can.h (CAN0_EN 50, CAN1_EN 48); due_can.cpp init/enable/disable behavior", status: VERIFIED}
+      - {source: S-VARH, ref: "variant.h (PS_BUCK 48, J1850_PWM_VPW 50)", status: VERIFIED}
+      - {source: S-SCH-I, ref: "sheet P6: BUCK_nDIS -> TPS54328 EN", status: VERIFIED}
+    status: VERIFIED
+
+  - id: "INV-PWR49"
+    rule: "Pin 49 (PS_J1850_9141) may be driven HIGH only after pin 50 (mode select) is settled, and may be driven LOW only when BOTH J1850 and ISO9141/K-line are quiesced (no traffic in flight)."
+    test: "Power-down path asserts j1850_active == false && iso9141_active == false before clearing pin 49."
+    evidence:
+      - {source: S-DOCS, ref: "Macchina Docs J1850 section + pin table (PS_J1850_9141, bring LOW for LOW power)", status: VERIFIED}
+      - {source: S-SCH-I, ref: "sheet P16: net 'J1850 9141 ON' powers +12V_SW/+5V_SW", status: VERIFIED}
+    status: VERIFIED
+
+  - id: "INV-MODE50"
+    rule: "Pin 50 must not change while J1850 traffic is active, and must be set before pin 49 is driven HIGH."
+    test: "Any write to pin 50 asserts j1850_active == false."
+    evidence:
+      - {source: S-DOCS, ref: "Macchina Docs J1850 section (HIGH=PWM, LOW=VPW, physical pin 123 / PB8)", status: VERIFIED}
+    status: VERIFIED
+
+  - id: "INV-SILENT"
+    rule: "TJA1051 silent pins (pin 71 = HSC_S, pin 74 = MSC_S): HIGH = silent (transmitter disabled), LOW = normal. A mode entering listen-only must drive the relevant S pin HIGH on entry and restore its prior level on exit."
+    test: "After MITM/listen-only exit, S-pin levels match pre-entry snapshot."
+    evidence:
+      - {source: S-TJA1051, ref: "datasheet section 7.1.2: HIGH on pin S = Silent mode, transmitter disabled", status: VERIFIED}
+      - {source: S-SCH-P, ref: "sheet P10/P11: HSC_S -> PD3, MSC_S -> PD0", status: VERIFIED}
+    status: VERIFIED
+
+  - id: "INV-SWC-INT"
+    rule: "Pin 67 (PC16, SWC_INT) must be configured as INPUT with PIO interrupt (not the variant default OUTPUT) before the SWCAN driver enables MCP2515 interrupts."
+    test: "SWCAN init asserts PIOC->PIO_OSR bit 16 == 0 (input) and PIOC->PIO_IMR bit 16 == 1."
+    evidence:
+      - {source: S-VARCPP, ref: "variant.cpp:256 (PIO_OUTPUT_0 default)", status: VERIFIED}
+      - {source: S-SCH-I, ref: "sheet 16: U12 pin 13 INT -> net SWC nINT", status: VERIFIED}
+    status: VERIFIED
+
+  - id: "INV-QUIESCE-ORDER"
+    rule: "On any mode exit that owned bus hardware: (1) stop generating traffic; (2) place CAN controllers in silent state (S pins HIGH) and SWCAN MCP2515 in sleep; (3) release TC/PWM/SPI claims; (4) only then touch pin 49 power."
+    test: "Mode-exit routine is ordered and each step is idempotent."
+    evidence:
+      - {source: S-VARCPP, ref: "variant.cpp (TC/PWM/SPI0 pin claims C1,C2,C5,C9)", status: VERIFIED}
+      - {source: S-TJA1051, ref: "datasheet section 7.1.2 (silent mode)", status: VERIFIED}
+      - {source: S-TH8056, ref: "datasheet sleep mode", status: VERIFIED}
+      - {source: S-DOCS, ref: "Macchina Docs pin table (PS_J1850_9141 LOW = LOW power)", status: VERIFIED}
+    status: VERIFIED
+
+  - id: "INV-SWC-MODE"
+    rule: "The SWCAN TH8056 mode pair (SWC_M0/pin 64 -> MODE0, SWC_M1/pin 65 -> MODE1) must be driven explicitly on SWCAN mode entry and restored to sleep (00) on exit. Only legal combos: 00 sleep, 10 high-speed (<=100 kbit/s), 01 high-voltage wake-up, 11 normal (33.333 kbit/s). Undriven pins default to sleep via TH8056 weak pulldowns — never assume floating pins are in any active mode."
+    test: "SWCAN mode-entry routine sets pin 64/65 to the target combo before enabling the MCP2515; mode-exit returns both to LOW (sleep)."
+    evidence:
+      - {source: S-SCH-I, ref: "Single Wire CAN sheet (title block Sheet 16): pin 64 -> MODE0 (U11 pin 2), pin 65 -> MODE1 (U11 pin 3)", status: VERIFIED}
+      - {source: S-TH8056, ref: "§3.2 Figure 5 truth table (p.15): sleep 00 default via weak internal pull-downs", status: VERIFIED}
+    status: VERIFIED
+
+  - id: "INV-SWC-MODE-TIMING"
+    rule: "TH8056 mode transitions must respect datasheet settling times before traffic is assumed: Normal <-> High-speed/HVWU <= 30 ms; Normal -> Standby <= 500 us; Standby -> Sleep 100-500 ms; Sleep -> Normal <= 50 ms; wake-up filter tWUF 10-70 us; TxD dominant clamp 10-30 ms. SOF capture on SWC_SOF (pin 68) is only meaningful after the MCP2515 is configured with CANCTRL.CLKEN=1 and CNF3.SOF=1 (reset default is /8 clockout)."
+    test: "SWCAN driver inserts the datasheet delays after MODE changes and asserts the MCP2515 SOF configuration before reading pin 68."
+    evidence:
+      - {source: S-TH8056, ref: "§2.5 AC table: mode-transition timings, tWUF, TxD dominant clamp, Tx/Rx delays", status: VERIFIED}
+      - {source: S-MCP2515, ref: "MCP2515.PDF DS21801D: pin 3 CLKOUT/SOF; CNF3 bit 7 SOF with CANCTRL.CLKEN=1; CLKEN=0 -> Hi-Z; after reset CLKOUT active at /8 (2 MHz from 16 MHz crystal)", status: VERIFIED}
+    status: VERIFIED
+
+dropped_claims:
+  - id: "G-C-01"
+    title: "PIOC16 'single callback slot'"
+    assessment: "CONTRADICTED. WInterrupts.c declares one independent callback slot per PIOC pin (callbacksPioC[32]); no primary source supports a single-slot limitation and no second claimant for PIOC16 was found. The claim is dropped — it is NOT an open gap and will not re-enter gaps.yaml without new primary-source evidence."
+    evidence:
+      - {source: S-WINT, ref: "WInterrupts.c:25 'static interruptCB callbacksPioC[32];'", status: VERIFIED}
+      - {source: S-VARCPP, ref: "variant.cpp:256 (pin 67 = PC16, SWC_INT)", status: VERIFIED}
+    status: VERIFIED

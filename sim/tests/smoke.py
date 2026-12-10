@@ -113,7 +113,8 @@ def set_mode(idx):
 
 
 MODE_NAMES = {0: "m2ret", 1: "elm327", 2: "stn", 3: "uds",
-              4: "mitm", 5: "obd2", 6: "prog"}
+              4: "mitm", 5: "obd2", 6: "prog", 7: "gateway",
+              8: "slcan", 9: "harness"}
 
 
 @pytest.fixture(scope="module")
@@ -221,3 +222,50 @@ def test_e_bt_app_data_path(sims):
     finally:
         s.close()
         set_mode(0)  # leave the M2 where we found it
+
+
+def test_f_slcan_id_bounds(sims):
+    """SLCAN must reject IDs outside the selected standard/extended width."""
+    set_mode(8)
+    s = socket.create_connection(("127.0.0.1", 14023), timeout=10)
+    s.settimeout(5)
+
+    def reply(expected):
+        buf = b""
+        while not buf.endswith(b"\r"):
+            part = s.recv(1)
+            assert part, "SLCAN bridge closed before replying"
+            buf += part
+        assert buf == expected + b"\r", "expected %r, got %r" % (expected, buf)
+
+    try:
+        s.sendall(b"O\r")
+        reply(b"z")
+        # Invalid IDs must return BEL rather than reaching the CAN driver.
+        s.sendall(b"t8000\r")       # standard ID 0x800 > 0x7FF
+        reply(b"\x07")
+        s.sendall(b"T200000000\r")  # extended ID 0x20000000 > 0x1FFFFFFF
+        reply(b"\x07")
+        # The maximum legal identifiers remain accepted.
+        s.sendall(b"t7FF0\r")
+        reply(b"z")
+        s.sendall(b"T1FFFFFFF0\r")
+        reply(b"z")
+    finally:
+        try:
+            s.sendall(b"C\r")
+        except OSError:
+            pass
+        s.close()
+        set_mode(0)
+
+
+def test_g_txsched_rejects_out_of_range_can_id(sims):
+    """Periodic TX must reject an ID above the 29-bit CAN maximum."""
+    m2 = sims["m2"]
+    con = sims.get("m2con")
+    assert con is not None, "M2 console reader was not initialized"
+    m2.stdin.write(b"txsched add 0 20000000 1000\n")
+    m2.stdin.flush()
+    out = con.expect(b"Bad CAN ID (maximum 29-bit identifier).", timeout=5)
+    assert b"Bad CAN ID" in out

@@ -8,13 +8,13 @@ PlatformIO project, two envs (`m2`, `superb`); `pio run` builds both.
 
 ---
 
-## 1. The eight modes (M2)
+## 1. The ten modes (M2)
 
 | Mode | What it does | Protocols | Console |
 |------|--------------|-----------|---------|
 | **M2RET** (Phase 1) | GVRET passthrough for SavvyCAN (M2RET-compatible) | CAN0, CAN1, SWCAN | GVRET binary |
-| **ELM327** (Phase 2) | AT command set for Torque/FORScan-style apps | CAN 11/29-bit ISO-TP, J1850 PWM/VPW, K-line ISO 9141-2/KWP2000 (Phase 7) | AT commands |
-| **STN** (Phase 4) | ELM core + STN11xx command subset | Same as ELM | AT + `ST…` |
+| **ELM327** (Phase 2) | AT command set for Torque/FORScan-style apps | CAN 11/29-bit ISO-TP, J1850 PWM/VPW, K-line ISO 9141-2/KWP2000 (Phase 7), SWCAN protocol D (monitor-only, vA23.0 Stage 1) | AT commands |
+| **STN** (Phase 4) | ELM core + STN11xx command subset | Same as ELM, incl. SWCAN protocol D (monitor-only, vA23.0 Stage 1) | AT + `ST…` |
 | **UDS** (Phase 3) | Diagnostics: sessions, DIDs, DTCs, security stub | CAN 11-bit ISO-TP | `uds …` |
 | **MITM** (Phase 4) | Dual-CAN bridge with rule engine | CAN0↔CAN1 | `mitm …` |
 | **OBD2** (Phase 3) | Standalone PID poller, CSV stream | CAN 11-bit ISO-TP | `obd2 …` |
@@ -23,7 +23,7 @@ PlatformIO project, two envs (`m2`, `superb`); `pio run` builds both.
 | **SLCAN** (Phase 12) | Lawicel ASCII transport for CAN232-style apps | CAN0 | Lawicel `O/C/S/t/T/r/R/F/V/N/Z/M/m/P/A` on the Bee UART |
 | **HARNESS** (Phase 12) | Virtual ECU self-test on the CAN0↔CAN1 loopback pair (no vehicle) | CAN0, CAN1 (loopback) | `harness selfcheck | run [mask] | status` |
 
-Mode switching: Button1 (short = cycle, long = M2RET), SerialUSB console
+Mode switching: Button1 (short = cycle, long = ELM327, the default boot mode), SerialUSB console
 (`mode <name>`), or web GUI / SuperB. **Every switch runs
 `quiesceBuses()` first** — CAN controllers to init/off, SWCAN TH8056 to
 sleep, J1850 + K-line released (the shared pin-49 rail drops only when
@@ -33,8 +33,8 @@ mid-switch.
 backdoor.
 
 PROG is the dangerous one: **read `docs/SAFETY_REVIEW.md` before use.**
-Entry auto-suspends the MITM rule table (a bridge rewriting flash bytes is
-a brick vector); rules are never silently restored. Destructive steps need
+Entry auto-suspends the MITM rule table and the gateway mapping table (a bridge rewriting flash bytes is
+a brick vector); rules and mappings are never silently restored. Destructive steps need
 `prog arm` (console) or a per-step web checkbox; erase/download additionally
 need a stable-12V+ **attestation** (ATRV is uncalibrated and gates nothing).
 Seed/key is a stub — no algorithms, ever.
@@ -54,7 +54,7 @@ Pass 7 hardware audit). UART0/Bee is never released (immutable link).
 | UDS | ✓ lazy* | ✓ lazy* | — | — | — | ✓ | *the configured bus |
 | MITM | ✓ entry | ✓ entry | — | — | — | ✓ | Independent bauds |
 | OBD2 | ✓ lazy* | ✓ lazy* | — | — | — | ✓ | *the configured bus |
-| PROG | ✓ lazy* | ✓ lazy* | — | — | — | ✓ | *the configured bus; suspends MITM rules + gateway mappings |
+| PROG | ✓ lazy* | ✓ lazy* | — | — | — | ✓ | *the configured bus; suspends MITM rules + gateway mappings on arm |
 | GATEWAY | ✓ entry | — | ✓ entry | — | — | ✓ | CAN0 @ staged baud + SWCAN via swcan:: @ staged speed |
 | SLCAN | ✓ lazy* | — | — | — | — | ✓ | *only after `O` (open); `C`/exit closes |
 | HARNESS | ✓ entry | ✓ entry | — | — | — | ✓ | Loopback pair ONLY (wire CAN0H↔CAN1H, CAN0L↔CAN1L); refused without selfcheck |

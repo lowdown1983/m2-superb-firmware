@@ -3,9 +3,10 @@
 //
 // The M2 produces compact log records into a RAM ring (pre/post-trigger
 // buffering); the SuperB POLLS them over the Bee mm channel
-// (CMD_LOG_POLL, 2 records per 48-byte reply) and persists to SPIFFS
-// with rotation (see the Phase 11 notes — the M2 has no SD card, so the
-// M2->Bee->SuperB path is the sane one).
+// (CMD_LOG_POLL, 2 records per 48-byte reply). RETIRED 2026-10-15: the
+// SuperB SPIFFS log sink is gone (see docs/FLASH_WRITE_POLICY.md) —
+// logs go to SD only, never internal flash. The ring stays RAM-only
+// and is the natural feed for the future SD writer.
 //
 // Record (23 bytes, packed):
 //   [tsMs LE32][bus][dir][kind][ecuAddr][svc LE16][val LE32][rawLen][raw8]
@@ -14,7 +15,8 @@
 // val = decoded value as scaled int32 (0 when none); raw = raw bytes.
 //
 // Formats (native binary is stored; the rest are converted at download
-// on the SuperB /logs page):
+// on the SuperB /logs page — RETIRED 2026-10-15 with the SPIFFS sink;
+// the SD writer will own formats when it lands):
 //  - native binary: the 23-byte records, verbatim
 //  - GVRET: 0xF1 binary frames (M2RET emitFrame shape)
 //  - CRTD: "(ts) canN ID#data" text lines (SavvyCAN capture format)
@@ -24,7 +26,7 @@
 // recorded then auto-stop), or always-on. Overwrites count as losses.
 //
 // Privacy: records may contain VINs / vehicle data. Logs stay LOCAL
-// (SPIFFS + web download only); nothing is uploaded anywhere.
+// (SD card only, once the SD writer lands); nothing is uploaded anywhere.
 //
 // Evidence: VERIFIED = compiles. INFERRED = record/trigger behavior
 // untested against a vehicle.

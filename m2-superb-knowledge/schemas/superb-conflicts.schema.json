@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "source": {
+          "pattern": "^S-[A-Z0-9-]+$",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "VERIFIED",
+            "UNVERIFIED",
+            "INFERRED"
+          ]
+        }
+      },
+      "required": [
+        "source",
+        "ref",
+        "status"
+      ],
+      "type": "object"
+    },
+    "status": {
+      "enum": [
+        "VERIFIED",
+        "UNVERIFIED",
+        "INFERRED"
+      ]
+    }
+  },
+  "title": "superb-conflicts.yaml",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "conflicts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "claim_assessment": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "claimants": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/$defs/evidence"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^SC[0-9]+$",
+            "type": "string"
+          },
+          "nature": {
+            "type": "string"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resource": {
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "CRITICAL",
+              "HIGH",
+              "MEDIUM",
+              "LOW"
+            ]
+          },
+          "status": {
+            "$ref": "#/$defs/status"
+          },
+          "superb_gpios": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "resource",
+          "claimants",
+          "nature",
+          "severity",
+          "superb_gpios",
+          "evidence",
+          "status"
+        ],
+        "type": "object"
+      }
+    },
+    "invariants": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence": {
+            "items": {
+              "$ref": "#/$defs/evidence"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^INV-SB-[A-Z0-9-]+$",
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/$defs/status"
+          },
+          "test": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "rule",
+          "test",
+          "evidence",
+          "status"
+        ],
+        "type": "object"
+      }
+    },
+    "notes": {
+      "type": "string"
+    },
+    "boot_defaults": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "conflicts",
+    "invariants"
+  ]
+}

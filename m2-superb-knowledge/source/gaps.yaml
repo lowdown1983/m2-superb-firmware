@@ -1,0 +1,27 @@
+# Open gaps / unverified items — canonical
+# v1.2.0: 21 gaps resolved/closed by the local deep-dive + online research passes
+# (see source/_meta.yaml changelog v1.2.0 for per-gap evidence). The 1 below
+# remains open. Nothing was resolved silently; each entry carries its current
+# status and what would verify it. G-SB-08 (16 MB SuperB intent) was demoted
+# to a historical note in v1.5.27 — see the _meta changelog; it is not an
+# open gap, and the superb-pins note already records 16 MB as hypothetical.
+
+gaps:
+  # ---- kept from superb-pins-raw.md (originally 4; 1 remains open) ----
+  - id: "G-SB-06"
+    title: "SuperBx (WROOM-32U) board-level schematic"
+    detail: "Not in the source set — only the module datasheet covers the -32U. The SuperBx variant (U.FL connector for external antenna) is VERIFIED as a product option in the docs (S-WEB-01/S-WEB-02), but no board schematic exists. Searched 2026-10-05: macchina GitHub org repos (only A0 hardware surfaced), macchina.cc, general web for 'SuperBx schematic' / 'SCH-01012'. The only SCH-01012 hit is the R0 schematic PNG inside the macchina/docs git assets — image-only, not CAD, and not SuperBx-specific. OUT OF SCOPE for Marcus's hardware (retail M2 + WROOM-32D SuperB, confirmed 2026-10-05); retained for completeness."
+    status: UNVERIFIED
+    verification: "What would verify it: obtain a SuperBx board-level schematic from Macchina. The docs PNG (sch-01012_r0_schem_final-1.png) could serve as a visual cross-check, secondary to the v1.1.0 PNG-verified mapping."
+    source_file: "superb-pins-raw.md"
+
+  # ---- kept from conflicts-raw.md (1) ----
+  # (G-C-09 and G-C-12 resolved v1.3.1 — see changelog; no entries from
+  # that source remain open. Historical note: G-SB-08, the DOC-SB 'we may
+  # upgrade this to 16 MB' intent statement, was demoted in v1.5.27. It was
+  # a designer's future intent, not a shipped variant; no 16 MB SuperB
+  # product was ever found (searched 2026-10-05; one forum 16 MB log was
+  # corrected by Colin as a mis-detection artifact, S-WEB-13). Current
+  # hardware is filed as 4 MB per the WROOM datasheet and DOC-SB; a
+  # physical flash-ID read of Marcus's board (topology-audit F6) is still
+  # open separately and is NOT closed by this demotion.)

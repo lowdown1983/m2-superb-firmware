@@ -1,0 +1,4547 @@
+{
+  "m2": {
+    "0": {
+      "arduino_pin": 0,
+      "sam3x_port_pin": "PA8",
+      "name": "XBEE_RX",
+      "primary_function": "XBEE_RX / Serial RX (UART URXD, Periph A)",
+      "alternate_functions": [],
+      "board_net": "XB_UART RX",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "XBEE_RX 0",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:32-34; S2:169 (PA8A_URXD Periph A)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7XBEE (PA8, chip pin 27)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PNG-XBEE",
+          "ref": "photo label XB_UART RX (right column)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "XBee socket mechanical pinout UNVERIFIED (S3 has XBEE_PinNames.png but it was not inspected in this pass)."
+    },
+    "1": {
+      "arduino_pin": 1,
+      "sam3x_port_pin": "PA9",
+      "name": "XBEE_TX",
+      "primary_function": "XBEE_TX / Serial TX (UART UTXD, Periph A)",
+      "alternate_functions": [],
+      "board_net": "XB_UART TX",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "XBEE_TX 1",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:32-34",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7XBEE (PA9, chip pin 2)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PNG-XBEE",
+          "ref": "photo label XB_UART TX (right column)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "2": {
+      "arduino_pin": 2,
+      "sam3x_port_pin": "PB25",
+      "name": "XBEE_RTS",
+      "primary_function": "XBEE_RTS",
+      "alternate_functions": [
+        "TC0_CHA0 (TIOA0, Periph B, timer-capable)"
+      ],
+      "board_net": "XB_nRTS",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:32-34; S2:~172 (PB25B_TIOA0, PIN_ATTR_TIMER)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7XBEE (PB25, chip pin 144)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PNG-XBEE",
+          "ref": "photo label XB_nRTS (left column)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "3": {
+      "arduino_pin": 3,
+      "sam3x_port_pin": "PB26",
+      "name": "XBEE_CTS",
+      "primary_function": "XBEE_CTS (GPIO out, init LOW)",
+      "alternate_functions": [],
+      "board_net": "XB_nCTS",
+      "init_state": "GPIO out, init LOW",
+      "evidence": [
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:32-34",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7XBEE (PB26, chip pin 1)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PNG-XBEE",
+          "ref": "photo label XB_nCTS (left column)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "4": {
+      "arduino_pin": 4,
+      "sam3x_port_pin": "PC11",
+      "name": "XBEE_RST",
+      "primary_function": "XBEE_RST (GPIO out, init LOW)",
+      "alternate_functions": [],
+      "board_net": "XB_nRST",
+      "init_state": "GPIO out, init LOW",
+      "evidence": [
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:32-34",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7XBEE (PC11, chip pin 93)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PNG-XBEE",
+          "ref": "photo label XB_nRST (right column)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "5": {
+      "arduino_pin": 5,
+      "sam3x_port_pin": "PC13",
+      "name": "XBEE_STAT",
+      "primary_function": "XBEE_STAT (GPIO out, init LOW)",
+      "alternate_functions": [],
+      "board_net": "XB_STAT",
+      "init_state": "GPIO out, init LOW",
+      "evidence": [
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:32-34",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7XBEE (PC13, chip pin 95)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PNG-XBEE",
+          "ref": "photo label XB_STAT (left column)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "6": {
+      "arduino_pin": 6,
+      "sam3x_port_pin": "PC14",
+      "name": "XBEE_VREF",
+      "primary_function": "XBEE_VREF (GPIO out, init LOW)",
+      "alternate_functions": [],
+      "board_net": "XB_Vref",
+      "init_state": "GPIO out, init LOW",
+      "evidence": [
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:32-34",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7XBEE (PC14, chip pin 96)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PNG-XBEE",
+          "ref": "photo label XB_Vref (left column)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "7": {
+      "arduino_pin": 7,
+      "sam3x_port_pin": "PB3",
+      "name": "XBEE_PWM",
+      "primary_function": "XBEE_PWM (ETX1, Periph A)",
+      "alternate_functions": [],
+      "board_net": "XB_RSSI_PWM",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:32-34",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7XBEE (PB3, chip pin 118)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PNG-XBEE",
+          "ref": "photo label XB_RSSI_PWM (right column)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "8": {
+      "arduino_pin": 8,
+      "sam3x_port_pin": "PC12",
+      "name": "XBEE_MULT1",
+      "primary_function": "XBEE_MULT1 (GPIO out, init LOW)",
+      "alternate_functions": [],
+      "board_net": "XB_MULT1",
+      "init_state": "GPIO out, init LOW",
+      "evidence": [
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:32-34",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7XBEE (PC12, chip pin 94)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PNG-XBEE",
+          "ref": "photo label XB_MULT1 (right column)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "9": {
+      "arduino_pin": 9,
+      "sam3x_port_pin": "PC15",
+      "name": "XBEE_MULT2",
+      "primary_function": "XBEE_MULT2 (GPIO out, init LOW)",
+      "alternate_functions": [],
+      "board_net": "XB_MULT2",
+      "init_state": "GPIO out, init LOW",
+      "evidence": [
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:32-34",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7XBEE (PC15, chip pin 97)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PNG-XBEE",
+          "ref": "photo label XB_MULT2 (left column)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "10": {
+      "arduino_pin": 10,
+      "sam3x_port_pin": "PC17",
+      "name": "XBEE_MULT3",
+      "primary_function": "XBEE_MULT3 (GPIO out, init LOW)",
+      "alternate_functions": [],
+      "board_net": "XB_MULT3",
+      "init_state": "GPIO out, init LOW",
+      "evidence": [
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:32-34",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7XBEE (PC17, chip pin 99)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PNG-XBEE",
+          "ref": "photo label XB_MULT3 (left column)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "11": {
+      "arduino_pin": 11,
+      "sam3x_port_pin": "PD6",
+      "name": "XBEE_MULT4",
+      "primary_function": "XBEE_MULT4 (GPIO out, init LOW)",
+      "alternate_functions": [],
+      "board_net": "XB_MULT4",
+      "init_state": "GPIO out, init LOW",
+      "evidence": [
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:32-34",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7XBEE (PD6, chip pin 19)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PNG-XBEE",
+          "ref": "photo label XB_MULT4 (right column)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "12": {
+      "arduino_pin": 12,
+      "sam3x_port_pin": "PD9",
+      "name": "XBEE_MULT5",
+      "primary_function": "XBEE_MULT5 (GPIO out, init LOW)",
+      "alternate_functions": [],
+      "board_net": "XB_MULT5",
+      "init_state": "GPIO out, init LOW",
+      "evidence": [
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:32-34",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7XBEE (PD9, chip pin 22)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PNG-XBEE",
+          "ref": "photo label XB_MULT5 (right column)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "13": {
+      "arduino_pin": 13,
+      "sam3x_port_pin": "PA7",
+      "name": "XBEE_MULT6",
+      "primary_function": "XBEE_MULT6 (GPIO out, init LOW)",
+      "alternate_functions": [],
+      "board_net": "XB_MULT6",
+      "init_state": "GPIO out, init LOW",
+      "evidence": [
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:32-34",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7XBEE (PA7, chip pin 26)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PNG-XBEE",
+          "ref": "photo label XB_MULT6 (left column)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "14": {
+      "arduino_pin": 14,
+      "sam3x_port_pin": "PD10",
+      "name": "DS2",
+      "primary_function": "DS2 RED LED (GPIO out; LED ON = LOW)",
+      "alternate_functions": [],
+      "board_net": "DS2",
+      "init_state": "GPIO out (LED ON = LOW)",
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "DS2 14",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:44",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7LEDs (PD10, chip pin 32)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PNG-LED",
+          "ref": "LED schematic (resistor + topology)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "DS2 RED; R35 374R to +3.3V; active-LOW (S-PNG-LED)."
+    },
+    "15": {
+      "arduino_pin": 15,
+      "sam3x_port_pin": "PA5",
+      "name": "DS3",
+      "primary_function": "DS3 YELLOW LED (LED ON = LOW)",
+      "alternate_functions": [],
+      "board_net": "DS3",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "DS3 15",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:45",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7LEDs (PA5, chip pin 25)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PNG-LED",
+          "ref": "LED schematic (resistor + topology)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "DS3 YELLOW; R36 1.00K to +3.3V; active-LOW (S-PNG-LED)."
+    },
+    "16": {
+      "arduino_pin": 16,
+      "sam3x_port_pin": "PD2",
+      "name": "DS4",
+      "primary_function": "DS4 YELLOW LED (LED ON = LOW)",
+      "alternate_functions": [],
+      "board_net": "DS4",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "DS4 16",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:46",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7LEDs (PD2, chip pin 15)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PNG-LED",
+          "ref": "LED schematic (resistor + topology)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "DS4 YELLOW; R37 1.00K to +3.3V; active-LOW (S-PNG-LED)."
+    },
+    "17": {
+      "arduino_pin": 17,
+      "sam3x_port_pin": "PA15",
+      "name": "DS5",
+      "primary_function": "DS5 YELLOW LED (LED ON = LOW)",
+      "alternate_functions": [],
+      "board_net": "DS5",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "DS5 17",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:47",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7LEDs (PA15, chip pin 8)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PNG-LED",
+          "ref": "LED schematic (resistor + topology)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "DS5 YELLOW; R38 1.00K to +3.3V; active-LOW (S-PNG-LED)."
+    },
+    "18": {
+      "arduino_pin": 18,
+      "sam3x_port_pin": "PA14",
+      "name": "DS6",
+      "primary_function": "DS6 GREEN LED (LED ON = LOW)",
+      "alternate_functions": [],
+      "board_net": "DS6",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "DS6 18",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:48",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7LEDs (PA14, chip pin 7)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PNG-LED",
+          "ref": "LED schematic (resistor + topology)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "DS6 GREEN; R44 470R to +3.3V; active-LOW (S-PNG-LED)."
+    },
+    "19": {
+      "arduino_pin": 19,
+      "sam3x_port_pin": "PC25",
+      "name": "DS7_BLUE",
+      "primary_function": "DS7_BLUE / RGB_BLUE (TIOA6/TC2_CHA6, Periph B, timer-capable; LED ON = LOW)",
+      "alternate_functions": [
+        "LED_BUILTIN (alias)"
+      ],
+      "board_net": "RGB BLUE",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "DS7_BLUE 19, LED_BUILTIN=RGB_BLUE",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:50",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7LEDs (PC25, chip pin 136)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PNG-LED",
+          "ref": "LED schematic (resistor + topology)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "DS7 BLUE (RGB); R46 1.00K to common-anode +3.3V (DS7 pin 4); active-LOW (S-PNG-LED)."
+    },
+    "20": {
+      "arduino_pin": 20,
+      "sam3x_port_pin": "PD7",
+      "name": "DS7_RED",
+      "primary_function": "DS7_RED / RGB_RED (TIOA8/TC2_CHA8, Periph B, timer-capable; LED ON = LOW)",
+      "alternate_functions": [],
+      "board_net": "RGB RED",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "DS7_RED 20",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:51",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7LEDs (PD7, chip pin 20)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PNG-LED",
+          "ref": "LED schematic (resistor + topology)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "DS7 RED (RGB); R47 1.00K to common-anode +3.3V (DS7 pin 1); active-LOW (S-PNG-LED)."
+    },
+    "21": {
+      "arduino_pin": 21,
+      "sam3x_port_pin": "PD8",
+      "name": "DS7_GREEN",
+      "primary_function": "DS7_GREEN / RGB_GREEN (TIOB8/TC2_CHB8, Periph B, timer-capable; LED ON = LOW)",
+      "alternate_functions": [],
+      "board_net": "RGB GREEN",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "DS7_GREEN 21",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:52",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7LEDs (PD8, chip pin 21)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PNG-LED",
+          "ref": "LED schematic (resistor + topology)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "DS7 GREEN (RGB); R45 1.00K to common-anode +3.3V (DS7 pin 3); active-LOW (S-PNG-LED)."
+    },
+    "22": {
+      "arduino_pin": 22,
+      "sam3x_port_pin": "PC27",
+      "name": "Button1",
+      "primary_function": "Button1 (Periph A, debounce enabled)",
+      "alternate_functions": [],
+      "board_net": "TACT SW1 (pressed = LOW)",
+      "init_state": "input, debounce enabled",
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "Button1 22",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:53; S2:196 (PIO_DEBOUNCE)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7Buttons (PC27, chip pin 138)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "23": {
+      "arduino_pin": 23,
+      "sam3x_port_pin": "PB6",
+      "name": "Button2",
+      "primary_function": "Button2 (ERX1, Periph A, debounce enabled)",
+      "alternate_functions": [],
+      "board_net": "TACT SW2 (pressed = LOW)",
+      "init_state": "input, debounce enabled",
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "Button2 23",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:54",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7Buttons (PB6, chip pin 121)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "24": {
+      "arduino_pin": 24,
+      "sam3x_port_pin": "PC3",
+      "name": "GPIO1",
+      "primary_function": "GPIO1 \u2014 12V SOURCE driver (PWMH0/PWM_CH0, Periph B), ACTIVE-HIGH. GPIO HIGH = sourcing ON.",
+      "alternate_functions": [
+        "digital/PWM"
+      ],
+      "board_net": "GPIO1 A (J5) -> 12VIO ch1 HSD1 (high-side source)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "GPIO1 24",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:55",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a712-volt Outputs (PC3 PWMH0, chip pin 60, SOURCE)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "12V IO Channel 1 sheet (title block Sheet 6): +12Vio -> Q8 (IRLML5203 P-FET) -> F2 0.75A -> HSD1; gate R28 100K pullup to +12Vio (off default), Q9 (MMBT3904) pulls gate low when GPIO HIGH (R29 470, R30 1.00K, R31 10.0K pulldown); R34 100K output pulldown to DGND; no flyback diode",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-12VIO",
+          "ref": "M2_12VIO.cpp:836 'digitalWrite(..., HIGH); // Turn the OUTPUT Pin ON Output pins 1-3'",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "RESOLVED v1.2.0 (was G-M2-05): ch1-3 are HIGH-side SOURCE, active-HIGH (GPIO HIGH = ON). As-built fuse 0.75A (F2); S-DOCS claims '~1A' \u2014 treat 0.75A as the as-built value. No flyback diode. Output pulldown R34 100K to DGND."
+    },
+    "25": {
+      "arduino_pin": 25,
+      "sam3x_port_pin": "PC5",
+      "name": "GPIO2",
+      "primary_function": "GPIO2 \u2014 12V SOURCE driver (PWMH1/PWM_CH1, Periph B), ACTIVE-HIGH. GPIO HIGH = sourcing ON.",
+      "alternate_functions": [
+        "digital/PWM"
+      ],
+      "board_net": "GPIO2 A (J5) -> 12VIO ch2 HSD2 (high-side source)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "GPIO2 25",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:56",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a712-volt Outputs (PC5 PWMH1, chip pin 63, SOURCE)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "12V IO Channel 2 sheet: same topology as ch1 (Q12 IRLML5203, F3 0.75A, R28-pattern gate pullup; no flyback diode)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "Same active-HIGH source topology as GPIO1; F3 0.75A; no flyback diode. See pin 24."
+    },
+    "26": {
+      "arduino_pin": 26,
+      "sam3x_port_pin": "PC7",
+      "name": "GPIO3",
+      "primary_function": "GPIO3 \u2014 12V SOURCE driver (PWMH2/PWM_CH2, Periph B), ACTIVE-HIGH. GPIO HIGH = sourcing ON.",
+      "alternate_functions": [
+        "digital/PWM"
+      ],
+      "board_net": "GPIO3 A (J5) -> 12VIO ch3 HSD3 (high-side source)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "GPIO3 26",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:57",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a712-volt Outputs (PC7 PWMH2, chip pin 65, SOURCE)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "12V IO Channel 3 sheet: same topology as ch1 (Q16 IRLML5203, F4 0.75A; no flyback diode)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "Same active-HIGH source topology as GPIO1; F4 0.75A; no flyback diode. See pin 24."
+    },
+    "27": {
+      "arduino_pin": 27,
+      "sam3x_port_pin": "PC9",
+      "name": "GPIO4",
+      "primary_function": "GPIO4 \u2014 12V SINK driver (PWMH3/PWM_CH3, Periph B), ACTIVE-LOW. GPIO LOW = sinking ON; GPIO HIGH = OFF.",
+      "alternate_functions": [
+        "digital/PWM"
+      ],
+      "board_net": "GPIO4 A (J5) -> 12VIO ch4 LSD4 (low-side sink)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "GPIO4 27",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:58",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a712-volt Outputs (PC9 PWMH3, chip pin 67, SINK)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "12V IO Channel 4 sheet (title block Sheet 9): LSD4 -> F5 0.75A -> Q22 (IRLML0060 N-FET) drain, source -> DGND; gate R76 100K pulldown (off default); Q23 (MMBT3904) stage: GPIO HIGH -> Q23 ON -> gate LOW -> FET OFF; GPIO LOW -> Q23 OFF -> gate pulled to +12Vio via R74 10.0K -> FET ON; R73 100K base pullup; R67 100K weak pullup on output; no flyback diode",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-12VIO",
+          "ref": "M2_12VIO.cpp:838 'digitalWrite(..., LOW); // Turn the OUTPUT Pin ON Output pins 4-6'",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "CORRECTION v1.2.0: sink channels 4-6 are ACTIVE-LOW (GPIO LOW = sinking ON) \u2014 the pack previously recorded no polarity; firmware driving a sink channel HIGH turns it OFF. As-built fuse 0.75A (F5); no flyback diode."
+    },
+    "28": {
+      "arduino_pin": 28,
+      "sam3x_port_pin": "PC20",
+      "name": "GPIO5",
+      "primary_function": "GPIO5 \u2014 12V SINK driver (PWMH4/PWM_CH4, Periph B), ACTIVE-LOW. GPIO LOW = sinking ON; GPIO HIGH = OFF.",
+      "alternate_functions": [
+        "digital/PWM"
+      ],
+      "board_net": "GPIO5 A (J5) -> 12VIO ch5 LSD5 (low-side sink)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "GPIO5 28",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:59",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a712-volt Outputs (PC20 PWMH4, chip pin 131, SINK)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "12V IO Channel 5 sheet: same active-LOW sink topology as ch4 (Q26 IRLML0060, F6 0.75A; no flyback diode)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "Same active-LOW sink topology as GPIO4; F6 0.75A; no flyback diode. See pin 27."
+    },
+    "29": {
+      "arduino_pin": 29,
+      "sam3x_port_pin": "PC19",
+      "name": "GPIO6",
+      "primary_function": "GPIO6 \u2014 12V SINK driver (PWMH5/PWM_CH5, Periph B), ACTIVE-LOW. GPIO LOW = sinking ON; GPIO HIGH = OFF.",
+      "alternate_functions": [
+        "digital/PWM"
+      ],
+      "board_net": "GPIO6 A (J5) -> 12VIO ch6 LSD6 (low-side sink)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "GPIO6 29",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:60",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a712-volt Outputs (PC19 PWMH5, chip pin 101, SINK)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "12V IO Channel 6 sheet: same active-LOW sink topology as ch4 (Q30 IRLML0060, F7 0.75A; no flyback diode)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "Same active-LOW sink topology as GPIO4; F7 0.75A; no flyback diode. See pin 27."
+    },
+    "30": {
+      "arduino_pin": 30,
+      "sam3x_port_pin": "PC2",
+      "name": "GPIO1_B",
+      "primary_function": "GPIO1_B (PWML0/PWM_CH0, Periph B) \u2014 M2 BETA legacy only (MACCHINA_M2_BETA)",
+      "alternate_functions": [
+        "digital/PWM"
+      ],
+      "board_net": "GPIO1 B",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "GPIO1_B 30 (ifdef MACCHINA_M2_BETA)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:61-66",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a712-volt Outputs (PC2 PWML0, chip pin 59)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "31": {
+      "arduino_pin": 31,
+      "sam3x_port_pin": "PC4",
+      "name": "GPIO2_B",
+      "primary_function": "GPIO2_B (PWML1/PWM_CH1) \u2014 M2 BETA legacy only (MACCHINA_M2_BETA)",
+      "alternate_functions": [
+        "digital/PWM"
+      ],
+      "board_net": "GPIO2 B",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "GPIO2_B 31",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:61-66",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a712-volt Outputs (PC4 PWML1, chip pin 116)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "32": {
+      "arduino_pin": 32,
+      "sam3x_port_pin": "PC6",
+      "name": "GPIO3_B",
+      "primary_function": "GPIO3_B (PWML2/PWM_CH2) \u2014 M2 BETA legacy only (MACCHINA_M2_BETA)",
+      "alternate_functions": [
+        "digital/PWM"
+      ],
+      "board_net": "GPIO3 B",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "GPIO3_B 32",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:61-66",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a712-volt Outputs (PC6 PWML2, chip pin 64)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "33": {
+      "arduino_pin": 33,
+      "sam3x_port_pin": "PC8",
+      "name": "GPIO4_B",
+      "primary_function": "GPIO4_B (PWML3/PWM_CH3) \u2014 M2 BETA legacy only (MACCHINA_M2_BETA)",
+      "alternate_functions": [
+        "digital/PWM"
+      ],
+      "board_net": "GPIO4 B",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "GPIO4_B 33",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:61-66",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a712-volt Outputs (PC8 PWML3, chip pin 66)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "34": {
+      "arduino_pin": 34,
+      "sam3x_port_pin": "PC21",
+      "name": "GPIO5_B",
+      "primary_function": "GPIO5_B (PWML4/PWM_CH4) \u2014 M2 BETA legacy only (MACCHINA_M2_BETA)",
+      "alternate_functions": [
+        "digital/PWM"
+      ],
+      "board_net": "GPIO5 B",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "GPIO5_B 34",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:61-66",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a712-volt Outputs (PC21 PWML4, chip pin 132)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "35": {
+      "arduino_pin": 35,
+      "sam3x_port_pin": "PC22",
+      "name": "GPIO6_B",
+      "primary_function": "GPIO6_B (PWML5/PWM_CH5) \u2014 M2 BETA legacy only (MACCHINA_M2_BETA)",
+      "alternate_functions": [
+        "digital/PWM"
+      ],
+      "board_net": "GPIO6 B",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "GPIO6_B 35",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:61-66",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a712-volt Outputs (PC22 PWML5, chip pin 133)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "36": {
+      "arduino_pin": 36,
+      "sam3x_port_pin": "PC30",
+      "name": "SD_SW",
+      "primary_function": "SD_SW (GPIO out init LOW; card inserted = LOW)",
+      "alternate_functions": [],
+      "board_net": "SD_SW",
+      "init_state": "GPIO out, init LOW",
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "SD_SW 36",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:67",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7SD Card (PC30, chip pin 103)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "37": {
+      "arduino_pin": 37,
+      "sam3x_port_pin": "PA19",
+      "name": "MCCK",
+      "primary_function": "MCCK (HSMCI clock, Periph A)",
+      "alternate_functions": [],
+      "board_net": "MCCK",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "MCCK 37",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:68; S2:215 (PA19A_MCCK)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7SD Card (PA19, chip pin 71)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "38": {
+      "arduino_pin": 38,
+      "sam3x_port_pin": "PA20",
+      "name": "MCCDA",
+      "primary_function": "MCCDA (HSMCI cmd, Periph A)",
+      "alternate_functions": [],
+      "board_net": "MCCDA",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "MCCDA 38",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:69",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7SD Card (PA20, chip pin 72)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "39": {
+      "arduino_pin": 39,
+      "sam3x_port_pin": "PA21",
+      "name": "MCDA0",
+      "primary_function": "MCDA0 (HSMCI data0, Periph A)",
+      "alternate_functions": [],
+      "board_net": "MCDA0",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "MCDA0 39",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:70",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7SD Card (PA21, chip pin 107)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "40": {
+      "arduino_pin": 40,
+      "sam3x_port_pin": "PA22",
+      "name": "MCDA1",
+      "primary_function": "MCDA1 (HSMCI data1, Periph A)",
+      "alternate_functions": [],
+      "board_net": "MCDA1",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "MCDA1 40",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:71",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7SD Card (PA22, chip pin 81)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "41": {
+      "arduino_pin": 41,
+      "sam3x_port_pin": "PA23",
+      "name": "MCDA2",
+      "primary_function": "MCDA2 (HSMCI data2, Periph A)",
+      "alternate_functions": [],
+      "board_net": "MCDA2",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "MCDA2 41",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:72",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7SD Card (PA23, chip pin 80)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "42": {
+      "arduino_pin": 42,
+      "sam3x_port_pin": "PA24",
+      "name": "MCDA3",
+      "primary_function": "MCDA3 (HSMCI data3, Periph A)",
+      "alternate_functions": [],
+      "board_net": "MCDA3",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "MCDA3 42",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:73",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7SD Card (PA24, chip pin 79)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "43": {
+      "arduino_pin": 43,
+      "sam3x_port_pin": "PA25",
+      "name": "SPI0_MISO",
+      "primary_function": "SPI0_MISO (SPI0, Periph A)",
+      "alternate_functions": [],
+      "board_net": "SPI0 MISO (26-pin J5 pin 12; optionally/not connected to SD by default)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "SPI0_MISO 43",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:74",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7SPI0 (PA25, chip pin 108); \u00a7SD Card SPI (Not connected by default)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "GAP UNVERIFIED: the physical solder-jumper/strap implementation that optionally connects SPI0 to the SD card was not verified in the schematic text."
+    },
+    "44": {
+      "arduino_pin": 44,
+      "sam3x_port_pin": "PA26",
+      "name": "SPI0_MOSI",
+      "primary_function": "SPI0_MOSI (SPI0, Periph A)",
+      "alternate_functions": [],
+      "board_net": "SPI0 MOSI (J5 pin 16; SD optional)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "SPI0_MOSI 44",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:75",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7SPI0 (PA26, chip pin 109)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "45": {
+      "arduino_pin": 45,
+      "sam3x_port_pin": "PA27",
+      "name": "SPI0_CLK",
+      "primary_function": "SPI0_CLK (SPI0, Periph A)",
+      "alternate_functions": [],
+      "board_net": "SPI0 CLK (J5 pin 11; SD optional)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "SPI0_CLK 45",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:76",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7SPI0 (PA27, chip pin 110)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "46": {
+      "arduino_pin": 46,
+      "sam3x_port_pin": "PA29",
+      "name": "SPI0_CS1",
+      "primary_function": "SPI0_CS1 / NPCS1 (SPI0, Periph A)",
+      "alternate_functions": [],
+      "board_net": "SPI0_nCS1 (SD optional)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "SPI0_CS1 46, PIN_SPI_SS1",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:77",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7SPI0 (PA29, chip pin 112)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "47": {
+      "arduino_pin": 47,
+      "sam3x_port_pin": "PA28",
+      "name": "SPI0_CS0",
+      "primary_function": "SPI0_CS0 / NPCS0 (SPI0, Periph A)",
+      "alternate_functions": [],
+      "board_net": "SPI0_nCS0",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "SPI0_CS0 47, PIN_SPI_SS0",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:78",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7SPI0 (PA28, chip pin 111)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "48": {
+      "arduino_pin": 48,
+      "sam3x_port_pin": "PC10",
+      "name": "PS_BUCK",
+      "primary_function": "PS_BUCK / BUCK_DIS \u2014 buck-converter control net. Net-level: LOW = buck DISABLE (+5V OFF), HIGH/floating = buck ENABLE (+5V ON, via R6/R8 divider). Firmware-level: pin 48 has NO effect unless firmware explicitly calls pinMode(48, OUTPUT) \u2014 see init_state.",
+      "alternate_functions": [],
+      "board_net": "BUCK_nDIS -> R7 0R -> TPS54328 EN (pin 1, active-high)",
+      "init_state": "High-Z INPUT after init() (pull-up disabled) \u2014 NOT driven. init()'s digitalWrite(i, LOW) loop only disables pull-ups: ArduinoCore-sam digitalWrite() on a pin not already configured as an output calls PIO_PullUp, never PIO_SetOutput. PC10 is never pinMode'd or PIO_Configured in init(). The EN divider therefore holds the buck ON through every boot.",
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "PS_BUCK 48, BUCK_DIS alias",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:79; S2:231 (PIO_OUTPUT_0 entry); init(): 'Disable pull-up on every pin' digitalWrite(i, LOW) loop \u2014 no pinMode(48, OUTPUT), no PIO_Configure of PC10 anywhere in init()",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-WDIG",
+          "ref": "wiring_digital.c digitalWrite(): if PIO_GetOutputDataStatus()==0, calls PIO_PullUp(port, pin, ulVal) instead of PIO_SetOutput \u2014 a LOW write on an input pin only disables the pull-up",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7Power Supplies (PC10, chip pin 117)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "power-supply sheet (title block Sheet 3): BUCK_nDIS -> R7 0.0R -> U1 TPS54328 EN pin 1, no inverter",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PSU",
+          "ref": "tps54328.pdf p.4: EN pin 1 'Enable input control. Active high.'; p.7: VENH 1.6V min, VENL 0.45V max",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "RESOLVED v1.3.1 (was INFERRED gap G-C-09): the v1.2.0 premise 'init() drives pin 48 LOW' was WRONG \u2014 Arduino never configures PC10 as an output, so the buck-enable divider (R6/R8 -> ~2.97V) is never fought and the +5V rail stays up through every boot. This is why M2RET runs fine while never touching pin 48. PS_BUCK is a vestigial hook: it takes effect ONLY on explicit pinMode(48, OUTPUT) \u2014 driving it LOW then would collapse +5V (and the downstream 3.3V) on 12V-only power. No Macchina doc, forum thread, or firmware found that drives pin 48."
+    },
+    "49": {
+      "arduino_pin": 49,
+      "sam3x_port_pin": "PB5",
+      "name": "PS_J1850_9141",
+      "primary_function": "PS_J1850_9141 (ERX0, Periph A) \u2014 power switch for J1850/9141 +12V_SW/+5V_SW rails. HIGH = rails powered.",
+      "alternate_functions": [],
+      "board_net": "J1850 9141 ON (S5 net); \"J1850_9141_ON\"",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "PS_J1850_9141 49",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:80; S2:232 (PB5A_ERX0)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7Power Supplies (PB5, chip pin 120, Bring LOW for LOW power); \u00a7Low power options (HIGH = power at +12V_SW/+5V_SW)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "S5:26 (\"J1850 9141 ON\" net)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "50": {
+      "arduino_pin": 50,
+      "sam3x_port_pin": "PB8",
+      "name": "J1850_PWM_VPW",
+      "primary_function": "J1850_PWM_VPW (EMDC, Periph A) \u2014 J1850 mode select. HIGH = PWM (41.6 kb/s Ford), LOW = VPW (10.4 kb/s GM).",
+      "alternate_functions": [],
+      "board_net": "J1850_PWM_nVPW",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "J1850_PWM_VPW 50",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:81",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7J1850 (PB8, chip pin 123); \u00a7J1850 prose (HIGH=PWM, LOW=VPW)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "S5:35 (J1850_PWM_nVPW net)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "51": {
+      "arduino_pin": 51,
+      "sam3x_port_pin": "PC28",
+      "name": "J1850_PWM_RX",
+      "primary_function": "J1850_PWM_RX (TIOA7/TC2_CHA7, Periph B, timer-capable) \u2014 INPUT from vehicle",
+      "alternate_functions": [],
+      "board_net": "J1850_PWM_RX",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "J1850_PWM_RX 51",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:82 (PC28B_TIOA7, TC2_CHA7)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7J1850 (PC28, chip pin 139); prose (INPUT, TIOA7 on peripheral B)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "S5:36",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "52": {
+      "arduino_pin": 52,
+      "sam3x_port_pin": "PC26",
+      "name": "J1850_VPW_RX",
+      "primary_function": "J1850_VPW_RX (TIOB6/TC2_CHB6, Periph B, timer-capable) \u2014 INPUT from vehicle",
+      "alternate_functions": [],
+      "board_net": "J1850_VPW_RX",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "J1850_VPW_RX 52",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:83 (PC26B_TIOB6, TC2_CHB6)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7J1850 (PC26, chip pin 137)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "S5:37",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "CONFLICTS_NOTED #4: S1 defines BOARD_SPI_SS1 = 52, which looks like an Arduino Due leftover; S1 itself carries the TODO 'Check all SPI Board to Pin assignments may need to fix this'. Use PIN_SPI_SS1 (= 46); treat BOARD_SPI_SS1 as suspect."
+    },
+    "53": {
+      "arduino_pin": 53,
+      "sam3x_port_pin": "PC18",
+      "name": "J1850P_TX",
+      "primary_function": "J1850P_TX (GPIO out, init LOW) \u2014 OUTPUT to vehicle, used for BOTH PWM and VPW",
+      "alternate_functions": [
+        "PWMH6/PWM_CH6 (Periph B) \u2014 claimed by S3 \u00a7J1850 prose only, NOT by the Arduino variant config"
+      ],
+      "board_net": "J1850+_TX -> J1850+_BUS -> OBD-II pin 2",
+      "init_state": "GPIO out, init LOW",
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "J1850P_TX 53",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:84; S2:237 (PC18, PIO_OUTPUT_0, plain GPIO)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7J1850 (PC18, chip pin 100); prose (OUTPUT, OBD-II pin 2; claims PWMH6 on peripheral B)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "S5:38",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "CONFLICTS_NOTED #3: S3 \u00a7J1850 prose says J1850P_TX 'corresponds to the PWMH6 on peripheral B'; S2:237 configures PC18 as PIO_OUTPUT_0 (plain GPIO, no PWM). Firmware bit-bangs this pin; the PWMH6 claim describes a hardware capability, not the Arduino-variant configuration."
+    },
+    "54": {
+      "arduino_pin": 54,
+      "sam3x_port_pin": "PC23",
+      "name": "J1850N_TX",
+      "primary_function": "J1850N_TX (PWML6/PWM_CH6, Periph B) \u2014 OUTPUT, PWM mode only",
+      "alternate_functions": [
+        "PWM-capable"
+      ],
+      "board_net": "J1850-_TX -> J1850-_BUS -> OBD-II pin 10",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "J1850N_TX 54",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:85; S2:238 (PC23B_PWML6, PWM_CH6)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7J1850 (PC23, chip pin 134); prose (PWML6 peripheral B, OBD-II pin 10)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "S5:39",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "55": {
+      "arduino_pin": 55,
+      "sam3x_port_pin": "PA11",
+      "name": "LIN_KTX",
+      "primary_function": "LIN_KTX / 9141_KTX (TXD0/USART0, Periph A) \u2014 Serial1 TX",
+      "alternate_functions": [],
+      "board_net": "9141 K TX (TJA1027 ch1)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "LIN_KTX 55",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:86",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a79141/LIN (PA11, chip pin 4, Serial1); \u00a7LIN (2x TJA1027)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "S5:1062 (TJA1027)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "56": {
+      "arduino_pin": 56,
+      "sam3x_port_pin": "PA10",
+      "name": "LIN_KRX",
+      "primary_function": "LIN_KRX / 9141_KRX (RXD0/USART0, Periph A) \u2014 Serial1 RX",
+      "alternate_functions": [],
+      "board_net": "9141 K RX (TJA1027 ch1)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "LIN_KRX 56",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:87",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a79141/LIN (PA10, chip pin 3)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "57": {
+      "arduino_pin": 57,
+      "sam3x_port_pin": "PB4",
+      "name": "LIN_KSLP",
+      "primary_function": "LIN_KSLP / 9141_KSLP (ECRSDV, Periph A) \u2014 transceiver sleep control",
+      "alternate_functions": [],
+      "board_net": "9141 K SLP",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "LIN_KSLP 57",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:88",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a79141/LIN (PB4, chip pin 119)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "58": {
+      "arduino_pin": 58,
+      "sam3x_port_pin": "PA13",
+      "name": "LIN_LTX",
+      "primary_function": "LIN_LTX / 9141_LTX (TXD1/USART1, Periph A) \u2014 Serial2 TX",
+      "alternate_functions": [],
+      "board_net": "9141 L TX (TJA1027 ch2)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "LIN_LTX 58",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:89",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a79141/LIN (PA13, chip pin 6, Serial2)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "S5:1097 (TJA1027)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "59": {
+      "arduino_pin": 59,
+      "sam3x_port_pin": "PA12",
+      "name": "LIN_LRX",
+      "primary_function": "LIN_LRX / 9141_LRX (RXD1/USART1, Periph A) \u2014 Serial2 RX",
+      "alternate_functions": [],
+      "board_net": "9141 L RX (TJA1027 ch2)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "LIN_LRX 59",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:90",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a79141/LIN (PA12, chip pin 5)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "60": {
+      "arduino_pin": 60,
+      "sam3x_port_pin": "PB7",
+      "name": "LIN_LSLP",
+      "primary_function": "LIN_LSLP / 9141_LSLP (ERXER, Periph A) \u2014 transceiver sleep control",
+      "alternate_functions": [],
+      "board_net": "9141 L SLP",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "LIN_LSLP 60",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:91",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a79141/LIN (PB7, chip pin 122)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "61": {
+      "arduino_pin": 61,
+      "sam3x_port_pin": "PB1",
+      "name": "SWC_RX0",
+      "primary_function": "SWC_RX0 (ETXEN, Periph A) \u2014 MCP2515 RX0 buffer-full (active-low input)",
+      "alternate_functions": [],
+      "board_net": "SWC nRX0BF",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "SWC_RX0 61",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:92; S2:250 (PB1A_ETXEN)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7Single-wire CAN (PB1, chip pin 114); \u00a7M2 Code libraries (Single-Wire CAN via external MCP2515 over SPI)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "62": {
+      "arduino_pin": 62,
+      "sam3x_port_pin": "PB2",
+      "name": "SWC_RX1",
+      "primary_function": "SWC_RX1 (ETX0, Periph A) \u2014 MCP2515 RX1 buffer-full (active-low input)",
+      "alternate_functions": [],
+      "board_net": "SWC nRX1BF",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "SWC_RX1 62",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:93",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7Single-wire CAN (PB2, chip pin 115)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "63": {
+      "arduino_pin": 63,
+      "sam3x_port_pin": "PB23",
+      "name": "SPI0_CS3",
+      "primary_function": "SPI0_CS3 / NPCS3 (SPI0, Periph B) \u2014 MCP2515 chip select",
+      "alternate_functions": [],
+      "board_net": "SPI0_nCS3",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "SPI0_CS3 63, PIN_SPI_SS3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:94",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7Single-wire CAN (PB23, chip pin 142)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "S5:97,142 (SPI0_nCS3 net)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "64": {
+      "arduino_pin": 64,
+      "sam3x_port_pin": "PB27",
+      "name": "SWC_M0",
+      "primary_function": "SWC_M0 (TIOB0/TC0_CHB0, Periph B, timer-capable) \u2014 SWCAN mode pin -> TH8056 (U11) MODE0 (pin 2). HIGH = M0 high.",
+      "alternate_functions": [],
+      "board_net": "SWC M0 -> TH8056 MODE0",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "SWC_M0 64",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:95; S2:254 (PB27B_TIOB0, TC0_CHB0)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7Single-wire CAN (PB27, chip pin 68)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "Single Wire CAN Interface sheet (title block Sheet 16): pin 64 SWC_M0 -> TH8056 U11 MODE0 (pin 2)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-TH8056",
+          "ref": "\u00a73.2 Figure 5 truth table (p.15): M0=L,M1=L sleep; M0=H,M1=L high-speed; M0=L,M1=H HVWU; M0=H,M1=H normal",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "RESOLVED v1.2.0 (was G-M2-03): TH8056 mode table \u2014 M0=L/M1=L sleep (weak internal pulldowns: undriven = sleep), M0=H/M1=L high-speed (<=100 kbit/s), M0=L/M1=H high-voltage wake-up, M0=H/M1=H normal (33.333 kbit/s). Earlier draft had 64/65 swapped; 64=M0, 65=M1 is correct per variant.h:255-256."
+    },
+    "65": {
+      "arduino_pin": 65,
+      "sam3x_port_pin": "PB0",
+      "name": "SWC_M1",
+      "primary_function": "SWC_M1 (ETXCK, Periph A) \u2014 SWCAN mode pin -> TH8056 (U11) MODE1 (pin 3). HIGH = M1 high.",
+      "alternate_functions": [],
+      "board_net": "SWC M1 -> TH8056 MODE1",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "SWC_M1 65",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:96 (comment header misprints SCW_M1)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7Single-wire CAN (PB0, chip pin 113)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "Single Wire CAN Interface sheet (title block Sheet 16): pin 65 SWC_M1 -> TH8056 U11 MODE1 (pin 3)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-TH8056",
+          "ref": "\u00a73.2 Figure 5 truth table (p.15); \u00a72.5 AC table: mode-transition timings",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "CONFLICTS_NOTED #6: S2 comment header (S2:96) misprints this pin as \"SCW_M1\"; S1 and S3 agree the name is SWC_M1 \u2014 trust S1/S3. RESOLVED v1.2.0 (was G-M2-03/G-M2-12/G-C-02/G-C-07): full mode table and transition timings in constraints swcan-mode-table; MCP2515 16 MHz + CLKOUT/SOF in swcan-mcp2515."
+    },
+    "66": {
+      "arduino_pin": 66,
+      "sam3x_port_pin": "PB22",
+      "name": "SWC_CLK",
+      "primary_function": "SWC_CLK (GPIO out, init LOW)",
+      "alternate_functions": [],
+      "board_net": "SWC CLK",
+      "init_state": "GPIO out, init LOW",
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "SWC_CLK 66",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:97",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7Single-wire CAN (PB22, chip pin 141)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "S5:142 (SWC SOF/CLK area)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "67": {
+      "arduino_pin": 67,
+      "sam3x_port_pin": "PC16",
+      "name": "SWC_INT",
+      "primary_function": "SWC_INT (GPIO out, init LOW) \u2014 MCP2515 interrupt (active-low)",
+      "alternate_functions": [],
+      "board_net": "SWC nINT",
+      "init_state": "GPIO out, init LOW",
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "SWC_INT 67",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:98",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7Single-wire CAN (PC16, chip pin 98)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "68": {
+      "arduino_pin": 68,
+      "sam3x_port_pin": "PC29",
+      "name": "SWC_SOF",
+      "primary_function": "SWC_SOF (TIOB7/TC2_CHB7, Periph B, timer-capable) \u2014 start-of-frame capture",
+      "alternate_functions": [],
+      "board_net": "SWC SOF",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "SWC_SOF 68",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:102; S2:257 (PC29B_TIOB7, TC2_CHB7)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7Single-wire CAN (PC29, chip pin 102)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "S5:142 (SWC SOF net)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "CONFLICTS_NOTED #4: S1 defines BOARD_SPI_SS0 = 68, which looks like an Arduino Due leftover; S1 itself carries the TODO 'Check all SPI Board to Pin assignments may need to fix this'. Use PIN_SPI_SS0 (= 47); treat BOARD_SPI_SS0 as suspect."
+    },
+    "69": {
+      "arduino_pin": 69,
+      "sam3x_port_pin": "PA1",
+      "name": "CANRX0",
+      "primary_function": "CANRX0 (CANRX0, Periph A) \u2014 high-speed CAN0 RX",
+      "alternate_functions": [],
+      "board_net": "CANRX0 -> TJA1051 (HSC)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "CANRX0 69, CANRX alias",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:103; S2:259 (PA1A_CANRX0)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7CAN (PA1, chip pin 24)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "S5:1165 (TJA1051, HSC_S)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "70": {
+      "arduino_pin": 70,
+      "sam3x_port_pin": "PA0",
+      "name": "CANTX0",
+      "primary_function": "CANTX0 (CANTX0, Periph A) \u2014 high-speed CAN0 TX",
+      "alternate_functions": [],
+      "board_net": "CANTX0 -> TJA1051 (HSC)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "CANTX0 70, CANTX alias",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:104",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7CAN (PA0, chip pin 23)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "71": {
+      "arduino_pin": 71,
+      "sam3x_port_pin": "PD3",
+      "name": "CAN0_CS",
+      "primary_function": "CAN0_CS / HS_CS (GPIO out, init LOW) \u2014 CAN0 transceiver standby control",
+      "alternate_functions": [],
+      "board_net": "HSC_S",
+      "init_state": "GPIO out, init LOW",
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "CAN0_CS 71, HS_CS alias",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:105",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7CAN (PD3, chip pin 16)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "S5:1165 (HSC_S net at TJA1051)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "72": {
+      "arduino_pin": 72,
+      "sam3x_port_pin": "PB15",
+      "name": "CANRX1",
+      "primary_function": "CANRX1 (configured as ANALOG INPUT, ADC12/DA0!) \u2014 medium-speed CAN1 RX",
+      "alternate_functions": [
+        "DAC0 multiplexed on same physical pin (see notes)"
+      ],
+      "board_net": "CANRX1",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "CANRX1 72",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:106; S2:262 (PB15X1_DAC0, PIO_INPUT, PIN_ATTR_ANALOG, ADC12/DA0)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7CAN (PB15, chip pin 76)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "CONFLICTS_NOTED #5: PB15 is dual-mapped \u2014 pin 72 (CANRX1) is configured in the Arduino variant as an ANALOG INPUT (ADC12, DAC0 mux), while pseudo-pin 104 (CAN1RX) maps the same physical PB15 as CANRX1 Periph A. Same silicon pin, two Arduino numbers with different configured modes; firmware must pick one mode (the known DAC0/CAN1-RX mux)."
+    },
+    "73": {
+      "arduino_pin": 73,
+      "sam3x_port_pin": "PB14",
+      "name": "CANTX1",
+      "primary_function": "CANTX1 (GPIO out, init LOW) \u2014 medium-speed CAN1 TX",
+      "alternate_functions": [],
+      "board_net": "CANTX1",
+      "init_state": "GPIO out, init LOW",
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "CANTX1 73",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:107",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7CAN (PB14, chip pin 140)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "RESOLVED v1.2.0 (was G-M2-04): the CAN1 (MSC) transceiver is U10 = TJA1051 \u2014 the same part as CAN0's U9, with an identical application circuit (split termination 2x60.4R R132/R133 + 4.7nF C42, SP1002-02 ESD D12, CMC L3 DNI on the MSC side, SB jumpers J8/J9). SIL_H (S pin) = MSC_S."
+    },
+    "74": {
+      "arduino_pin": 74,
+      "sam3x_port_pin": "PD0",
+      "name": "CAN1_CS",
+      "primary_function": "CAN1_CS / MS_CS (GPIO out, init LOW) \u2014 CAN1 transceiver standby control",
+      "alternate_functions": [],
+      "board_net": "MSC_S",
+      "init_state": "GPIO out, init LOW",
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "CAN1_CS 74, MS_CS alias",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:108 (table order confirms pin 74 = PD0)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7CAN (PD0, chip pin 13; array no. misprinted, see notes)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "CONFLICTS_NOTED #1: S3 \u00a7CAN lists 'CAN1_CS or MS_CS | MSC_S | PD0 | chip 13 | array 25'; S1 defines CAN1_CS = 74 and S2's table order confirms Arduino pin 74 = PD0. Array number '25' in S3 is a documentation typo (25 = GPIO2). Trust S1/S2: CAN1_CS = 74."
+    },
+    "75": {
+      "arduino_pin": 75,
+      "sam3x_port_pin": "PC24",
+      "name": "I_SENSE_EN",
+      "primary_function": "I_SENSE_EN (PWML7 configured Periph B, digital attr) \u2014 +12Vio rail enable, ACTIVE-HIGH. HIGH = +12Vio energized, LOW = off.",
+      "alternate_functions": [],
+      "board_net": "12Vio_EN -> R23 1.00K -> Q7 (MMBT3904) -> Q6 (IRFTS9342 P-FET)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "I_SENSE_EN 75",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:109; S2:266 (PC24B_PWML7)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7GPIO Power Supply Current Sense (PC24, chip pin 135, GPIO Power Supply Enable)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "Low Power Control, Current Sense sheet (title block Sheet 4): 12Vio_EN -> R23 -> Q7 base (R24 10.0K pulldown); Q7 collector -> R21 -> Q6 gate; R19 100K gate pullup to VIN2, C21 0.1uF soft-start",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-12VIO",
+          "ref": "M2_12VIO.cpp:353 'digitalWrite(IO_Enable, HIGH); // Turn the 12Vio_EN pin ON (LOW = OFF HIGH = ON)'; :221 LOW=OFF; :377; M2_12VIO.h:211 IO_Enable = I_SENSE_EN (pin 75)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "RESOLVED v1.2.0 (was G-M2-02): active-HIGH confirmed by schematic + library. HIGH -> Q7 ON -> Q6 gate LOW -> Q6 ON -> VIN2 -> R18 (0.010R) -> +12Vio. LOW or reset default -> rail off."
+    },
+    "76": {
+      "arduino_pin": 76,
+      "sam3x_port_pin": "PD1",
+      "name": "I_SENSE_INT",
+      "primary_function": "I_SENSE_INT (GPIO out, init LOW per variant default) \u2014 over-current interrupt from PSU (LM393 open-collector -> PD1)",
+      "alternate_functions": [],
+      "board_net": "OVER_CURRENT -> J1 pin 17",
+      "init_state": "GPIO out, init LOW (variant default \u2014 firmware must reconfigure to input + internal pullup)",
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "I_SENSE_INT 76",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:110",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7Current Sense (PD1, chip pin 14, GPIO Power Supply Interrupt)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "Low Power Control, Current Sense sheet (title block Sheet 4): U3A LM393 pin 1 (open-collector) = OVER_CURRENT -> board J1 pin 17 -> PD1; NO hardware pullup on the line (verified on render and both schematic texts); U3B unused",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "NEW v1.2.0: OVER_CURRENT has NO hardware pullup \u2014 firmware MUST enable PD1's internal pullup or the interrupt line floats. Like pin 67, the variant default (output) is unsuitable; reconfigure as input + pullup."
+    },
+    "77": {
+      "arduino_pin": 77,
+      "sam3x_port_pin": "PD4",
+      "name": "TXD3",
+      "primary_function": "TXD3 / UART3 TX (TXD3/USART3, Periph B) \u2014 Serial3 TX, 26-pin J5 pin 7",
+      "alternate_functions": [],
+      "board_net": "UART3 TX (J5-7, 3.3V)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "TXD3 77",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:111",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a726-Pin GPIO Connector (PD4, chip pin 17, J5 pin 7)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "78": {
+      "arduino_pin": 78,
+      "sam3x_port_pin": "PD5",
+      "name": "RXD3",
+      "primary_function": "RXD3 / UART3 RX (RXD3/USART3, Periph B) \u2014 Serial3 RX, 26-pin J5 pin 8",
+      "alternate_functions": [
+        "SHARES physical PD5 with CPU_TEMP/94 (see notes)"
+      ],
+      "board_net": "UART3 RX (J5-8, 3.3V)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "RXD3 78",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:112 (PIO_PD5B_RXD3)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a726-Pin GPIO Connector (PD5, chip pin 18, J5 pin 8)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "CONFLICTS_NOTED #2: S2:112 maps pin 78 to PIO_PD5B_RXD3 while S2:128 maps pin 94 (CPU_TEMP) to PIO_PD5A_A15 \u2014 the same physical PD5. Using Serial3 RX and CPU_TEMP simultaneously is not possible without reconfiguration."
+    },
+    "79": {
+      "arduino_pin": 79,
+      "sam3x_port_pin": "PA17",
+      "name": "SDA0",
+      "primary_function": "SDA0 (TWD0/TWI0, Periph A) \u2014 Wire (TWI0), 26-pin J5 pin 4",
+      "alternate_functions": [],
+      "board_net": "SDA0 (J5-4)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "PIN_WIRE1_SDA 79, SDA0",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:113; S2:272 (PA17A_TWD0)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a726-Pin GPIO Connector (PA17, chip pin 9, J5 pin 4)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "80": {
+      "arduino_pin": 80,
+      "sam3x_port_pin": "PA18",
+      "name": "SCL0",
+      "primary_function": "SCL0 (TWCK0/TWI0, Periph A) \u2014 Wire (TWI0), 26-pin J5 pin 3",
+      "alternate_functions": [],
+      "board_net": "SCL0 (J5-3)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "PIN_WIRE1_SCL 80, SCL0",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:114",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a726-Pin GPIO Connector (PA18, chip pin 70, J5 pin 3)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "81": {
+      "arduino_pin": 81,
+      "sam3x_port_pin": "PB12",
+      "name": "SDA1",
+      "primary_function": "SDA1 (TWD1/TWI1, Periph A) \u2014 Wire1 (TWI1), EEPROM bus",
+      "alternate_functions": [],
+      "board_net": "SDA1 (EEPROM, I2C addr 0x50)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "PIN_WIRE_SDA 81, SDA1",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:115",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7EEPROM Memory (PB12, chip pin 86); \u00a7EEPROM (32Kbit, I2C 0x50)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PNG-EEPROM",
+          "ref": "U2 24LC32A; SDA pin 5 -> SDA1",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-M2RET",
+          "ref": "config.h:52 #define EEPROM_ADDR 0x50; used by Logger.cpp/M2RET.ino",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "24LC32A U2: A0/A1/A2 pulled to +3.3V via R13/R14/R15 10K, but R18/R19/R21 0R to DGND are as-built populated (0R wins) => address 0x50. Removing R18/R19/R21 would strap 0x57. WP->DGND via R27 10K (writes enabled). 0x50 CONFIRMED by working M2RET firmware; do not change to 0x57."
+    },
+    "82": {
+      "arduino_pin": 82,
+      "sam3x_port_pin": "PB13",
+      "name": "SCL1",
+      "primary_function": "SCL1 (TWCK1/TWI1, Periph A) \u2014 Wire1 (TWI1), EEPROM bus",
+      "alternate_functions": [],
+      "board_net": "SCL1 (EEPROM, I2C addr 0x50)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "PIN_WIRE_SCL 82, SCL1",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:116",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7EEPROM Memory (PB13, chip pin 87, Eeprom)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PNG-EEPROM",
+          "ref": "U2 24LC32A; SCL pin 6 -> SCL1; C22 0.1uF decoupling",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "See SDA1 (pin 81) for address-strapping verdict: 0x50 as-built."
+    },
+    "83": {
+      "arduino_pin": 83,
+      "sam3x_port_pin": "PB21",
+      "name": "SPI_CS2",
+      "primary_function": "SPI_CS2 (GPIO out, init LOW); also USART2RX (Periph B, see pseudo-pin 103)",
+      "alternate_functions": [
+        "dual-mapped (pseudo-pin 103 = same physical PB21 as USART2RX / SPI0_NPCS2 Periph B)"
+      ],
+      "board_net": "USART2RX / J5 pin 15",
+      "init_state": "GPIO out, init LOW",
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "SPI_CS2 83; PIN_SPI_SS2 = 103 (pseudo-pin)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:117 (PB21, SS2 // USART2RX)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a726-Pin GPIO Connector (PB21, chip pin 92, J5 pin 15, SPI_CS2 / USART2RX)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "12V IO Circuit Driver Overview sheet (title block Sheet 5): J5 HDR26 full table \u2014 1 GPIO1 ANA / 2 GP1; 3 SCL0 / 4 SDA0; 5 GPIO2 ANA / 6 GP2; 7 UART3 TX / 8 UART3 RX; 9 GPIO3 ANA / 10 GP3; 11 SPI0 CLK / 12 SPI0 MISO; 13 GPIO4 ANA / 14 GP4 (sink ch4); 15 USART2RX (PB21) / 16 SPI0 MOSI; 17 GPIO5 ANA / 18 GP5 (sink ch5); 19 +12Vio / 20 +5V; 21 GPIO6 ANA / 22 GP6 (sink ch6); 23 +3.3V / 24 +12V; 25 DGND / 26 DGND",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "S1 assigns PIN_SPI_SS2 = 103 (a pseudo-pin), while physical pin 83 is named SPI_CS2 in S1/S2 \u2014 do not confuse the two. CONFLICTS_NOTED #4: S1 defines BOARD_SPI_SS2 = 83, which looks like an Arduino Due leftover (S1 TODO: 'Check all SPI Board to Pin assignments may need to fix this'); use PIN_SPI_SS2 (= 103). RESOLVED v1.2.0 (was G-M2-08): J5 pins 15-26 full table above; cross-checked against variant.cpp (43=SPI0_MISO, 45=SPI0_CLK, 77=TXD3, 78=RXD3, 79=SDA0, 80=SCL0). GPn = fused 12V driver outputs; GPIO n ANA = 12V analog inputs."
+    },
+    "84": {
+      "arduino_pin": 84,
+      "sam3x_port_pin": "PB20",
+      "name": "USART2TX",
+      "primary_function": "USART2TX (analog INPUT attr, ADC11/ADC13) \u2014 test point",
+      "alternate_functions": [],
+      "board_net": "TP5 / U2TX",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:118 (PB20X1_AD13, PIO_INPUT)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7CPU Test Point (PB20, chip pin 91, TP5 U2TX)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "85": {
+      "arduino_pin": 85,
+      "sam3x_port_pin": "PC1",
+      "name": "unconnected",
+      "primary_function": "unconnected! (GPIO out, init LOW) \u2014 no PCB connection",
+      "alternate_functions": [],
+      "board_net": "not connected",
+      "init_state": "GPIO out, init LOW",
+      "evidence": [
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:119 (unconnected!)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7CPU Test Point (PC1, chip pin 55, not connected)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "86": {
+      "arduino_pin": 86,
+      "sam3x_port_pin": "PB19",
+      "name": "ANALOG_1",
+      "primary_function": "ANALOG_1 / A0 (analog in, ADC ch 12 / AD12) \u2014 0-12V analog input, 26-pin J5 pin 1",
+      "alternate_functions": [],
+      "board_net": "ANA 1 (J5-1)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "ANALOG_1 86, A0",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:120",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7Analog Inputs (PB19, chip pin 90, J5 pin 1)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "87": {
+      "arduino_pin": 87,
+      "sam3x_port_pin": "PB18",
+      "name": "ANALOG_2",
+      "primary_function": "ANALOG_2 / A1 (analog in, ADC ch 11 / AD11) \u2014 0-12V, J5 pin 5",
+      "alternate_functions": [],
+      "board_net": "ANA 2 (J5-5)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "ANALOG_2 87, A1",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:121",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7Analog Inputs (PB18, chip pin 89, J5 pin 5)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "88": {
+      "arduino_pin": 88,
+      "sam3x_port_pin": "PA2",
+      "name": "ANALOG_3",
+      "primary_function": "ANALOG_3 / A2 (analog in, ADC ch 0 / AD0) \u2014 0-12V, J5 pin 9",
+      "alternate_functions": [],
+      "board_net": "ANA 3 (J5-9)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "ANALOG_3 88, A2",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:122",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7Analog Inputs (PA2, chip pin 85, J5 pin 9)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "89": {
+      "arduino_pin": 89,
+      "sam3x_port_pin": "PA4",
+      "name": "ANALOG_4",
+      "primary_function": "ANALOG_4 / A3 (analog in, ADC ch 2 / AD2) \u2014 0-12V, J5 pin 13",
+      "alternate_functions": [],
+      "board_net": "ANA 4 (J5-13)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "ANALOG_4 89, A3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:123",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7Analog Inputs (PA4, chip pin 83, J5 pin 13)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "90": {
+      "arduino_pin": 90,
+      "sam3x_port_pin": "PA3",
+      "name": "ANALOG_5",
+      "primary_function": "ANALOG_5 / A4 (analog in, ADC ch 1 / AD1) \u2014 0-12V, J5 pin 17",
+      "alternate_functions": [],
+      "board_net": "ANA 5 (J5-17)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "ANALOG_5 90, A4",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:124",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7Analog Inputs (PA3, chip pin 84, J5 pin 17)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "91": {
+      "arduino_pin": 91,
+      "sam3x_port_pin": "PA16",
+      "name": "ANALOG_6",
+      "primary_function": "ANALOG_6 / A5 (analog in, ADC ch 7 / AD7) \u2014 0-12V, J5 pin 21",
+      "alternate_functions": [],
+      "board_net": "ANA 6 (J5-21)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "ANALOG_6 91, A5",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:125",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7Analog Inputs (PA16, chip pin 78, J5 pin 21)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "92": {
+      "arduino_pin": 92,
+      "sam3x_port_pin": "PA6",
+      "name": "V_SENSE",
+      "primary_function": "V_SENSE / A6 (analog in, ADC ch 3 / AD3) \u2014 vehicle voltage sense",
+      "alternate_functions": [],
+      "board_net": "VIN -> R34 10.0K -> R48 2.20K -> DGND; tap -> PA6 (AD3). C47 0.1uF + D2 3.3V zener protection.",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "V_SENSE 92, A6",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:126; S2:496 (adc_enable_channel ADC_CHANNEL_3 // V_SENSE)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7Misc (PA6, chip pin 82, Analogue input Vehicle Volts)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-P",
+          "ref": "SCH-01005 'Processor Board - Processor' sheet (title block Sheet 3), 'Power Source V Monitor' circuit: VIN -> R34 10.0K -> R48 2.20K -> DGND; tap to PA6; C47 0.1uF to DGND; D2 3.3V zener to DGND",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-12VIO",
+          "ref": "M2_12VIO.h:217 '#define Voltage_Sense V_SENSE // Analogue Input pin(92) ADC3 PA6X1_AD3 ... across voltage divider resistor network R34/R48'; :204 '#define Max_Vehicle_Volts 16.63' for vehicle voltage 18.3V (18.3 x 0.18033 = 3.30V \u2014 exact match)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "RESOLVED v1.2.0 (was G-M2-06/G-C-05): divider ratio 2.20/(10.0+2.20) = 0.18033 (x5.5455); VIN = Vadc x 5.5455. 12.0V -> 2.164V; 14.4V -> 2.597V; 3.3V full-scale <=> 18.3V input. Pin-number check: Arduino pin 92 was already correct (PA6 = SAM3X physical chip pin 82; '82' is the chip-pin domain, not the Arduino number)."
+    },
+    "93": {
+      "arduino_pin": 93,
+      "sam3x_port_pin": "PB17",
+      "name": "I_SENSE",
+      "primary_function": "I_SENSE / A7 (analog in, ADC ch 10 / AD10) \u2014 12VIO current sense",
+      "alternate_functions": [],
+      "board_net": "I SENSE 12V",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "I_SENSE 93, A7",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:127; S2:502 (ADC_CHANNEL_10 // I_SENSE)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7Current Sense (PB17, chip pin 88, GPIO Power Supply Analog Current Sense)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "94": {
+      "arduino_pin": 94,
+      "sam3x_port_pin": "PD5",
+      "name": "CPU_TEMP",
+      "primary_function": "CPU_TEMP / A8 (analog in, ADC ch 15 / AD15) \u2014 on-chip temperature",
+      "alternate_functions": [
+        "SHARES physical PD5 with RXD3/78 (see notes)"
+      ],
+      "board_net": "Internal",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "CPU_TEMP 94",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:128 (PD5A_A15); S2:505-507 (adc_enable_ts commented out, conflicts with SWCAN mode pin)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7Misc (CPU_TEMP or A15, Internal, PD5)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "CONFLICTS_NOTED #2: S2:112 maps pin 78 (RXD3) to PIO_PD5B_RXD3 while S2:128 maps pin 94 (CPU_TEMP) to PIO_PD5A_A15 \u2014 the same physical PD5. The temperature ADC is disabled by default in init() (S2:505-507, commented out with note 'conflicts with SWCAN mode pin'). Using Serial3 RX and CPU_TEMP simultaneously is not possible without reconfiguration."
+    },
+    "95": {
+      "arduino_pin": 95,
+      "sam3x_port_pin": "PB16",
+      "name": "I_SENSE_DAC",
+      "primary_function": "I_SENSE_DAC / DAC1 / A9 (analog, DA1) \u2014 DAC output to over-current comparator",
+      "alternate_functions": [],
+      "board_net": "DAC1 (comparator threshold)",
+      "init_state": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "I_SENSE_DAC 95, DAC1 95, A9 95",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:129 (PB16X1_DAC1, DA1)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7Current Sense (PB16, chip pin 77, GPIO Power Supply Analog Output to Comparator)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    }
+  },
+  "m2_pseudo": {
+    "96": {
+      "arduino_pin": 96,
+      "meaning": "TWI0 all-pins mask (PA17+PA18)",
+      "maps_to_physical": null,
+      "evidence": [
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:371-372",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "warning": "NOT a physical pin. Peripheral-mask combo for PIO_Configure(). Never emit as a pin number in generated code."
+    },
+    "97": {
+      "arduino_pin": 97,
+      "meaning": "TWI1 all-pins mask (PB12+PB13)",
+      "maps_to_physical": null,
+      "evidence": [
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:373-374",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "warning": "NOT a physical pin. Peripheral-mask combo for PIO_Configure(). Never emit as a pin number in generated code."
+    },
+    "98": {
+      "arduino_pin": 98,
+      "meaning": "UART all-pins mask (PA8+PA9) = Serial (XBee)",
+      "maps_to_physical": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "PINS_UART 98",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:375-376",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "warning": "NOT a physical pin. Peripheral-mask combo for PIO_Configure(). Never emit as a pin number in generated code."
+    },
+    "99": {
+      "arduino_pin": 99,
+      "meaning": "USART0 all-pins mask (PA10+PA11) = Serial1 (LIN_K)",
+      "maps_to_physical": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "PINS_USART0 99",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:377-378",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "warning": "NOT a physical pin. Peripheral-mask combo for PIO_Configure(). Never emit as a pin number in generated code."
+    },
+    "100": {
+      "arduino_pin": 100,
+      "meaning": "USART1 all-pins mask (PA12+PA13) = Serial2 (LIN_L)",
+      "maps_to_physical": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "PINS_USART1 100",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:379-380",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "warning": "NOT a physical pin. Peripheral-mask combo for PIO_Configure(). Never emit as a pin number in generated code."
+    },
+    "101": {
+      "arduino_pin": 101,
+      "meaning": "USART3 all-pins mask (PD4+PD5) = Serial3 (26-pin J5)",
+      "maps_to_physical": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "PINS_USART3 101",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:381-382",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "warning": "NOT a physical pin. Peripheral-mask combo for PIO_Configure(). Never emit as a pin number in generated code."
+    },
+    "102": {
+      "arduino_pin": 102,
+      "meaning": "USB mask (PB11 UOTGID + PB10 UOTGVBOF)",
+      "maps_to_physical": null,
+      "evidence": [
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:384",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a7CPU Test Point (PB11 chip pin 129 UOTGID; PB10 chip pin 128 UOTGVBOF)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "warning": "NOT a physical pin. Peripheral-mask combo for PIO_Configure(). Never emit as a pin number in generated code."
+    },
+    "103": {
+      "arduino_pin": 103,
+      "meaning": "USART2RX (PB21, SPI0_NPCS2 Periph B) \u2014 same physical pin as 83",
+      "maps_to_physical": [
+        83
+      ],
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "PIN_SPI_SS2 103",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:386",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "warning": "NOT a physical pin. Peripheral-mask combo for PIO_Configure(). Never emit as a pin number in generated code."
+    },
+    "104": {
+      "arduino_pin": 104,
+      "meaning": "CAN1RX (PB15, CANRX1 Periph A) \u2014 same physical pin as 72",
+      "maps_to_physical": [
+        72
+      ],
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "CAN1RX 104",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:388",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "warning": "NOT a physical pin. Peripheral-mask combo for PIO_Configure(). Never emit as a pin number in generated code."
+    },
+    "105": {
+      "arduino_pin": 105,
+      "meaning": "CAN1TX (PB14, CANTX1 Periph A) \u2014 same physical pin as 73",
+      "maps_to_physical": [
+        73
+      ],
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "CAN1TX 105",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:389",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "warning": "NOT a physical pin. Peripheral-mask combo for PIO_Configure(). Never emit as a pin number in generated code."
+    },
+    "106": {
+      "arduino_pin": 106,
+      "meaning": "CAN0 all-pins mask (PA1+PA0)",
+      "maps_to_physical": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "PINS_CAN0 106",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:392",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "warning": "NOT a physical pin. Peripheral-mask combo for PIO_Configure(). Never emit as a pin number in generated code."
+    },
+    "107": {
+      "arduino_pin": 107,
+      "meaning": "CAN1 all-pins mask (PB15+PB14)",
+      "maps_to_physical": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "PINS_CAN1 107",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "S2:394",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "warning": "NOT a physical pin. Peripheral-mask combo for PIO_Configure(). Never emit as a pin number in generated code."
+    }
+  },
+  "superb_gpio": {
+    "36": {
+      "wroom32d_pin": 4,
+      "esp32_gpio": 36,
+      "board_net": "SENSOR_VP (SVP)",
+      "function": "ADC1_CH0, RTC_GPIO0. Test point T1",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "T1",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "39": {
+      "wroom32d_pin": 5,
+      "esp32_gpio": 39,
+      "board_net": "SENSOR_VN (SVN)",
+      "function": "ADC1_CH3, RTC_GPIO3. Test point T2",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "T2",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "34": {
+      "wroom32d_pin": 6,
+      "esp32_gpio": 34,
+      "board_net": "IO34 (I34)",
+      "function": "Input-only. ADC1_CH6. Test point T3",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "T3",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "35": {
+      "wroom32d_pin": 7,
+      "esp32_gpio": 35,
+      "board_net": "IO35 (I35)",
+      "function": "Input-only. ADC1_CH7. Test point T4",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "T4",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "32": {
+      "wroom32d_pin": 8,
+      "esp32_gpio": 32,
+      "board_net": "IO32",
+      "function": "-> XBee pin 20",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 20",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "33": {
+      "wroom32d_pin": 9,
+      "esp32_gpio": 33,
+      "board_net": "IO33",
+      "function": "-> XBee pin 19",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 19",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "25": {
+      "wroom32d_pin": 10,
+      "esp32_gpio": 25,
+      "board_net": "IO25",
+      "function": "DAC_1. -> XBee pin 16",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 16",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "26": {
+      "wroom32d_pin": 11,
+      "esp32_gpio": 26,
+      "board_net": "IO26",
+      "function": "DAC_2. -> XBee pin 15. ALSO drives D1 LED via R1 68ohm to GND (active-high)",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 15; R1/D1 LED branch",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-DOC",
+          "ref": "blink example uses pin 26",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "27": {
+      "wroom32d_pin": 12,
+      "esp32_gpio": 27,
+      "board_net": "IO27",
+      "function": "-> XBee pin 14",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 14",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "14": {
+      "wroom32d_pin": 13,
+      "esp32_gpio": 14,
+      "board_net": "IO14 / MTMS",
+      "function": "JTAG MTMS. -> XBee pin 13",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 13",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "12": {
+      "wroom32d_pin": 14,
+      "esp32_gpio": 12,
+      "board_net": "IO12 / MTDI",
+      "function": "JTAG MTDI. Strapping (VDD_SDIO select). Test point T5 ONLY \u2014 not on XBee socket",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3 + 3.2",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "T5 only",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "13": {
+      "wroom32d_pin": 16,
+      "esp32_gpio": 13,
+      "board_net": "IO13 / MTCK",
+      "function": "JTAG MTCK. -> XBee pin 8",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 8",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "9": {
+      "wroom32d_pin": 17,
+      "esp32_gpio": 9,
+      "board_net": "SHD/SD2",
+      "function": "SPI flash HOLD \u2014 internal to module, NOT for other uses",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3 note 2",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "internal to module, NOT for other uses"
+    },
+    "10": {
+      "wroom32d_pin": 18,
+      "esp32_gpio": 10,
+      "board_net": "SWP/SD3",
+      "function": "SPI flash WP \u2014 internal to module, NOT for other uses",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3 note 2",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "internal to module, NOT for other uses"
+    },
+    "11": {
+      "wroom32d_pin": 19,
+      "esp32_gpio": 11,
+      "board_net": "SCS/CMD",
+      "function": "SPI flash CS \u2014 internal to module, NOT for other uses",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3 note 2",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "internal to module, NOT for other uses"
+    },
+    "6": {
+      "wroom32d_pin": 20,
+      "esp32_gpio": 6,
+      "board_net": "SCK/CLK",
+      "function": "SPI flash CLK \u2014 internal to module, NOT for other uses",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3 note 2",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "internal to module, NOT for other uses"
+    },
+    "7": {
+      "wroom32d_pin": 21,
+      "esp32_gpio": 7,
+      "board_net": "SDO/SD0",
+      "function": "SPI flash data \u2014 internal to module, NOT for other uses",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3 note 2",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "internal to module, NOT for other uses"
+    },
+    "8": {
+      "wroom32d_pin": 22,
+      "esp32_gpio": 8,
+      "board_net": "SDI/SD1",
+      "function": "SPI flash data \u2014 internal to module, NOT for other uses",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3 note 2",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "internal to module, NOT for other uses"
+    },
+    "15": {
+      "wroom32d_pin": 23,
+      "esp32_gpio": 15,
+      "board_net": "IO15 / MTDO",
+      "function": "JTAG MTDO. Strapping (U0TXD printing). -> XBee pin 9",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3 + Table 4",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 9",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "2": {
+      "wroom32d_pin": 24,
+      "esp32_gpio": 2,
+      "board_net": "IO2",
+      "function": "Strapping (boot mode). -> XBee pin 17",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3 + Table 4",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 17",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "0": {
+      "wroom32d_pin": 25,
+      "esp32_gpio": 0,
+      "board_net": "IO0",
+      "function": "Boot-mode strapping. R3 10K pullup to 3.3V on SuperB. -> XBee pin 7",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3 + Table 4",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 7; R3 pullup",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "4": {
+      "wroom32d_pin": 26,
+      "esp32_gpio": 4,
+      "board_net": "IO4",
+      "function": "Test point T6",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "T6",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "16": {
+      "wroom32d_pin": 27,
+      "esp32_gpio": 16,
+      "board_net": "IO16",
+      "function": "U2RXD. Test point T7",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "T7",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "17": {
+      "wroom32d_pin": 28,
+      "esp32_gpio": 17,
+      "board_net": "IO17",
+      "function": "U2TXD. Test point T8",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "T8",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "5": {
+      "wroom32d_pin": 29,
+      "esp32_gpio": 5,
+      "board_net": "IO5",
+      "function": "Strapping (SDIO timing). Test point T9",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3 + Table 4",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "T9",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "18": {
+      "wroom32d_pin": 30,
+      "esp32_gpio": 18,
+      "board_net": "IO18",
+      "function": "-> XBee pin 18",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 18",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "19": {
+      "wroom32d_pin": 31,
+      "esp32_gpio": 19,
+      "board_net": "IO19",
+      "function": "U0CTS. -> XBee pin 4",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 4",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "21": {
+      "wroom32d_pin": 33,
+      "esp32_gpio": 21,
+      "board_net": "IO21",
+      "function": "-> XBee pin 6",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 6",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "3": {
+      "wroom32d_pin": 34,
+      "esp32_gpio": 3,
+      "board_net": "RXD0",
+      "function": "UART0 RX. -> XBee pin 3 (net RXD)",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 3",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "1": {
+      "wroom32d_pin": 35,
+      "esp32_gpio": 1,
+      "board_net": "TXD0",
+      "function": "UART0 TX. -> XBee pin 2 (net TXD)",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 2",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "22": {
+      "wroom32d_pin": 36,
+      "esp32_gpio": 22,
+      "board_net": "IO22",
+      "function": "U0RTS. -> XBee pin 12",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 12",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "23": {
+      "wroom32d_pin": 37,
+      "esp32_gpio": 23,
+      "board_net": "IO23",
+      "function": "-> XBee pin 11",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 11",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    }
+  },
+  "superb_module_pin": {
+    "1": {
+      "wroom32d_pin": 1,
+      "esp32_gpio": null,
+      "board_net": "GND",
+      "function": "Ground (GND1)",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "M1-1 -> GND",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "2": {
+      "wroom32d_pin": 2,
+      "esp32_gpio": null,
+      "board_net": "3V3",
+      "function": "Power in, via FB1 (50R ferrite) + C2 10uF / C3 0.1uF from XBee pin 1",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "FB1/C2/C3 from XBee pin 1",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "3": {
+      "wroom32d_pin": 3,
+      "esp32_gpio": null,
+      "board_net": "EN",
+      "function": "Module enable, active high; R2 10K pullup to 3.3V, C1/C4 0.1uF on SuperB; -> XBee pin 5",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "EN net, R2 pullup, XBee pin 5",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "4": {
+      "wroom32d_pin": 4,
+      "esp32_gpio": 36,
+      "board_net": "SENSOR_VP (SVP)",
+      "function": "ADC1_CH0, RTC_GPIO0. Test point T1",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "T1",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "5": {
+      "wroom32d_pin": 5,
+      "esp32_gpio": 39,
+      "board_net": "SENSOR_VN (SVN)",
+      "function": "ADC1_CH3, RTC_GPIO3. Test point T2",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "T2",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "6": {
+      "wroom32d_pin": 6,
+      "esp32_gpio": 34,
+      "board_net": "IO34 (I34)",
+      "function": "Input-only. ADC1_CH6. Test point T3",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "T3",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "7": {
+      "wroom32d_pin": 7,
+      "esp32_gpio": 35,
+      "board_net": "IO35 (I35)",
+      "function": "Input-only. ADC1_CH7. Test point T4",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "T4",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "8": {
+      "wroom32d_pin": 8,
+      "esp32_gpio": 32,
+      "board_net": "IO32",
+      "function": "-> XBee pin 20",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 20",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "9": {
+      "wroom32d_pin": 9,
+      "esp32_gpio": 33,
+      "board_net": "IO33",
+      "function": "-> XBee pin 19",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 19",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "10": {
+      "wroom32d_pin": 10,
+      "esp32_gpio": 25,
+      "board_net": "IO25",
+      "function": "DAC_1. -> XBee pin 16",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 16",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "11": {
+      "wroom32d_pin": 11,
+      "esp32_gpio": 26,
+      "board_net": "IO26",
+      "function": "DAC_2. -> XBee pin 15. ALSO drives D1 LED via R1 68ohm to GND (active-high)",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 15; R1/D1 LED branch",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-DOC",
+          "ref": "blink example uses pin 26",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "12": {
+      "wroom32d_pin": 12,
+      "esp32_gpio": 27,
+      "board_net": "IO27",
+      "function": "-> XBee pin 14",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 14",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "13": {
+      "wroom32d_pin": 13,
+      "esp32_gpio": 14,
+      "board_net": "IO14 / MTMS",
+      "function": "JTAG MTMS. -> XBee pin 13",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 13",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "14": {
+      "wroom32d_pin": 14,
+      "esp32_gpio": 12,
+      "board_net": "IO12 / MTDI",
+      "function": "JTAG MTDI. Strapping (VDD_SDIO select). Test point T5 ONLY \u2014 not on XBee socket",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3 + 3.2",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "T5 only",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "15": {
+      "wroom32d_pin": 15,
+      "esp32_gpio": null,
+      "board_net": "GND",
+      "function": "Ground (GND2)",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "M1-15 -> GND",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "16": {
+      "wroom32d_pin": 16,
+      "esp32_gpio": 13,
+      "board_net": "IO13 / MTCK",
+      "function": "JTAG MTCK. -> XBee pin 8",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 8",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "17": {
+      "wroom32d_pin": 17,
+      "esp32_gpio": 9,
+      "board_net": "SHD/SD2",
+      "function": "SPI flash HOLD \u2014 internal to module, NOT for other uses",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3 note 2",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "internal to module, NOT for other uses"
+    },
+    "18": {
+      "wroom32d_pin": 18,
+      "esp32_gpio": 10,
+      "board_net": "SWP/SD3",
+      "function": "SPI flash WP \u2014 internal to module, NOT for other uses",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3 note 2",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "internal to module, NOT for other uses"
+    },
+    "19": {
+      "wroom32d_pin": 19,
+      "esp32_gpio": 11,
+      "board_net": "SCS/CMD",
+      "function": "SPI flash CS \u2014 internal to module, NOT for other uses",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3 note 2",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "internal to module, NOT for other uses"
+    },
+    "20": {
+      "wroom32d_pin": 20,
+      "esp32_gpio": 6,
+      "board_net": "SCK/CLK",
+      "function": "SPI flash CLK \u2014 internal to module, NOT for other uses",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3 note 2",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "internal to module, NOT for other uses"
+    },
+    "21": {
+      "wroom32d_pin": 21,
+      "esp32_gpio": 7,
+      "board_net": "SDO/SD0",
+      "function": "SPI flash data \u2014 internal to module, NOT for other uses",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3 note 2",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "internal to module, NOT for other uses"
+    },
+    "22": {
+      "wroom32d_pin": 22,
+      "esp32_gpio": 8,
+      "board_net": "SDI/SD1",
+      "function": "SPI flash data \u2014 internal to module, NOT for other uses",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3 note 2",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "internal to module, NOT for other uses"
+    },
+    "23": {
+      "wroom32d_pin": 23,
+      "esp32_gpio": 15,
+      "board_net": "IO15 / MTDO",
+      "function": "JTAG MTDO. Strapping (U0TXD printing). -> XBee pin 9",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3 + Table 4",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 9",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "24": {
+      "wroom32d_pin": 24,
+      "esp32_gpio": 2,
+      "board_net": "IO2",
+      "function": "Strapping (boot mode). -> XBee pin 17",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3 + Table 4",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 17",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "25": {
+      "wroom32d_pin": 25,
+      "esp32_gpio": 0,
+      "board_net": "IO0",
+      "function": "Boot-mode strapping. R3 10K pullup to 3.3V on SuperB. -> XBee pin 7",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3 + Table 4",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 7; R3 pullup",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "26": {
+      "wroom32d_pin": 26,
+      "esp32_gpio": 4,
+      "board_net": "IO4",
+      "function": "Test point T6",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "T6",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "27": {
+      "wroom32d_pin": 27,
+      "esp32_gpio": 16,
+      "board_net": "IO16",
+      "function": "U2RXD. Test point T7",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "T7",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "28": {
+      "wroom32d_pin": 28,
+      "esp32_gpio": 17,
+      "board_net": "IO17",
+      "function": "U2TXD. Test point T8",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "T8",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "29": {
+      "wroom32d_pin": 29,
+      "esp32_gpio": 5,
+      "board_net": "IO5",
+      "function": "Strapping (SDIO timing). Test point T9",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3 + Table 4",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "T9",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "30": {
+      "wroom32d_pin": 30,
+      "esp32_gpio": 18,
+      "board_net": "IO18",
+      "function": "-> XBee pin 18",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 18",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "31": {
+      "wroom32d_pin": 31,
+      "esp32_gpio": 19,
+      "board_net": "IO19",
+      "function": "U0CTS. -> XBee pin 4",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 4",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "32": {
+      "wroom32d_pin": 32,
+      "esp32_gpio": null,
+      "board_net": "NC",
+      "function": "No connect",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "33": {
+      "wroom32d_pin": 33,
+      "esp32_gpio": 21,
+      "board_net": "IO21",
+      "function": "-> XBee pin 6",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 6",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "34": {
+      "wroom32d_pin": 34,
+      "esp32_gpio": 3,
+      "board_net": "RXD0",
+      "function": "UART0 RX. -> XBee pin 3 (net RXD)",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 3",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "35": {
+      "wroom32d_pin": 35,
+      "esp32_gpio": 1,
+      "board_net": "TXD0",
+      "function": "UART0 TX. -> XBee pin 2 (net TXD)",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 2",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "36": {
+      "wroom32d_pin": 36,
+      "esp32_gpio": 22,
+      "board_net": "IO22",
+      "function": "U0RTS. -> XBee pin 12",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 12",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "37": {
+      "wroom32d_pin": 37,
+      "esp32_gpio": 23,
+      "board_net": "IO23",
+      "function": "-> XBee pin 11",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "XBee pin 11",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "38": {
+      "wroom32d_pin": 38,
+      "esp32_gpio": null,
+      "board_net": "GND",
+      "function": "Ground (GND3)",
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "Table 3",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SB-SCH",
+          "ref": "M1-38 -> GND",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    "39": {
+      "wroom32d_pin": 39,
+      "esp32_gpio": null,
+      "board_net": "P_GND",
+      "function": "Ground pad on SCH-SB module symbol \u2014 NOT in DS-WROOM Table 3 (38-pin module)",
+      "evidence": [
+        {
+          "source": "S-SB-SCH",
+          "ref": "module symbol pin 39",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "Present on schematic symbol only; physical meaning (thermal pad?) UNVERIFIED \u2014 DS-WROOM Table 3 defines only 38 pins."
+    }
+  }
+}

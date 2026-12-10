@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "date": {
+      "type": "string"
+    },
+    "evidence_labels": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "required": [
+        "VERIFIED",
+        "UNVERIFIED",
+        "INFERRED"
+      ],
+      "type": "object"
+    },
+    "method": {
+      "type": "string"
+    },
+    "pack": {
+      "type": "string"
+    },
+    "pack_version": {
+      "type": "string"
+    },
+    "sources": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^S-[A-Z0-9-]+$",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "path"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "changelog": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "added": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "corrected": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "resolved_gaps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "date",
+          "summary"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "pack",
+    "pack_version",
+    "date",
+    "method",
+    "evidence_labels",
+    "sources"
+  ],
+  "title": "_meta.yaml",
+  "type": "object"
+}

@@ -62,14 +62,20 @@ defaults match ELM327 (echo on, spaces on, headers/linefeeds off, ST=32).
 
 **Notes/honest deviations:**
 - `AT@1` returns `M2-SuperB` (not a clone of someone's ID string).
-- `ATRV` returns `12.4V` — INFERRED placeholder; no calibrated ADC scaling
-  exists yet (audit open item: current-sense constants).
-- `ATRD` returns `?` — not verified against the ELM327 datasheet and unused
-  by Torque/FORScan.
-- `ATDPN` with auto returns the set value (`0`) or the resolved protocol —
-  INFERRED.
-- `ATMR`/`ATMT hh` filter by CAN ID (11/29-bit) or J1850 first header byte —
-  INFERRED simplification of the genuine header-byte semantics.
+- `ATRV` returns the measured V_SENSE voltage (previously an INFERRED
+  `12.4V` placeholder, before the ADC scaling landed).
+- `ATRD` runs a bounded 1-frame / 2 s monitor (previously answered `?`).
+- `ATDPN` with auto and nothing connected returns `A0` (previously the
+  set value `0`); with a resolved protocol it returns that protocol.
+- `ATMR`/`ATMT hh` filter by CAN ID (11/29-bit), J1850 first header byte,
+  or K-line source byte — INFERRED simplification of the genuine
+  header-byte semantics. (K-line filtering added vA28.0, M08; previously
+  J1850/K-line node sessions printed the whole bus.)
+- `ATCAF` is stored only, never read — it changes no CAN formatting
+  (previously undocumented). `ATBI` answers `OK` but init still runs on
+  the next OBD command — there is no real init bypass (previously
+  undocumented; a genuine bypass flag is a deferred decision, not
+  part of this note).
 - `ATSPB` = CAN 11/125k, `ATSPC` = CAN 11/100k (documented assignment; on
   genuine chips B/C are user-defined).
 
@@ -128,6 +134,21 @@ consecutive-frame TX; single/multi-frame RX with FC-CTS after FF; reassembly
 keyed by sender CAN ID (functional addressing interleaves ECUs); SN
 validation; N_Bs/N_Cr = 1000 ms (standard defaults, INFERRED tuning).
 Phase 3 (UDS) reuses this unchanged.
+
+**vA17.0 addition — RX-ID gate in `waitFrame()`:** promiscuous endpoints
+(`rxAnyId == 0`) accept only diagnostic-response IDs into the transport:
+11-bit `0x7E8..0x7EF`, 29-bit `0x18DAxxF1` / `0x18DAF1xx` (`isResponseId()`).
+Vehicle broadcasts are dropped (and counted via `busstat::noteDropped`)
+before they can churn the 4 reassembly slots or trigger an OVFLW Flow
+Control — the field symptom was `[busstat] RX overflow` at ~9–22/s from
+broadcast misparse, with Torque otherwise working. An ATCRA/ATCF/ATCM
+filter set by the app replaces the standard set (genuine ELM327
+semantics; `Endpoint.rxFilter*`). Exact-match endpoints are never gated,
+and two promiscuous paths opt out (`Endpoint.rxGateOff`): discovery's
+functional endpoint (non-standard responders must stay discoverable)
+and STPX transmit (user-addressed, physical-style; STCFCPA pairs govern
+its FC IDs — review F1). Raw paths (monitor, STPX RX, SD CAN tap below
+the funnel) still see the whole bus.
 
 ## 5. SuperB web GUI (`src/superb/main.cpp`)
 

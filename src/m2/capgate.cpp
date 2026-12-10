@@ -96,7 +96,18 @@ bool require(Grant need, const char* what)
 
 Grant escalate(Grant g)
 {
-    if (curMode >= 8) return cur;
+    // vA35.0 (vA27 Tier A N39 port, warning only — semantics
+    // unchanged): in SLCAN/HARNESS modes escalation silently
+    // returned the unchanged grant, so a caller that did not
+    // check the return could assume it succeeded. Warn loudly;
+    // still fail-closed (no grant), and require() still enforces
+    // the ceiling. Same-mode grant-reset semantics stay the M24
+    // decision, not changed here.
+    if (curMode >= 8) {
+        SerialUSB.println(F("WARNING: capability escalation is not available in this mode (grant unchanged)."));
+        dbg::println(F("[cap] escalate refused: SLCAN/HARNESS mode (grant unchanged)"));
+        return cur;
+    }
     Grant ceiling = CEILINGS[curMode];
     if ((uint8_t)g > (uint8_t)ceiling) g = ceiling;  // never above ceiling
     if ((uint8_t)g <= (uint8_t)cur) return cur;      // upward only

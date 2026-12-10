@@ -33,15 +33,28 @@ inline bool& heldFlag(uint8_t which)
 //        if (weRaised) silentpins::enter(0); ... if (weRaised) silentpins::exit(0);
 inline bool held(uint8_t which) { return heldFlag(which); }
 
-// Drives the S pin for `which` (0 = CAN0, 1 = CAN1) HIGH = silent.
-// Lazily configures the pin as OUTPUT; the only level ever driven before
-// entry is LOW (normal), so restore is deterministic.
-inline void enter(uint8_t which)
+// Lazily configures the S pin as OUTPUT (driven LOW = normal).
+// Shared by enter() and exit(): exit() must be deterministic even for
+// a pin that was never entered — previously it drove LOW without
+// pinMode, which on an INPUT pin only moves the pull-up latch and
+// leaves the transceiver state to the board's external wiring.
+// Tier B (B4): quiesceBuses() now calls exit() for both pins on every
+// mode switch, including pins no owner ever entered, so exit() must
+// configure the pin itself. LOW is the normal-operation level either
+// way, so configuring + driving LOW can never silence a bus.
+inline void ensureOutput(uint8_t which)
 {
     uint8_t pin = (which == 0) ? HSC_S_PIN : MSC_S_PIN;
     static bool init0 = false, init1 = false;
     bool& init = (which == 0) ? init0 : init1;
     if (!init) { pinMode(pin, OUTPUT); digitalWrite(pin, LOW); init = true; }
+}
+
+// Drives the S pin for `which` (0 = CAN0, 1 = CAN1) HIGH = silent.
+inline void enter(uint8_t which)
+{
+    uint8_t pin = (which == 0) ? HSC_S_PIN : MSC_S_PIN;
+    ensureOutput(which);
     digitalWrite(pin, HIGH);
     heldFlag(which) = true;
 }
@@ -50,6 +63,7 @@ inline void enter(uint8_t which)
 inline void exit(uint8_t which)
 {
     uint8_t pin = (which == 0) ? HSC_S_PIN : MSC_S_PIN;
+    ensureOutput(which);
     digitalWrite(pin, LOW);
     heldFlag(which) = false;
 }

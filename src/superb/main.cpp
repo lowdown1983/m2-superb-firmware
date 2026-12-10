@@ -1,5 +1,16 @@
 // SuperB (ESP32-WROOM-32D) firmware — Phase 2: wireless bridge + web GUI.
 //
+// Build identity stamp (2026-10-13): FW_GIT_SHA is injected at build time
+// by scripts/git_sha.py (-D FW_GIT_SHA="<short-sha>", "unknown" fallback).
+// FW_VERSION (2026-10-14): human version label from the VERSION file.
+// The #ifndefs keep non-PlatformIO builds compiling.
+#ifndef FW_GIT_SHA
+#define FW_GIT_SHA "unknown"
+#endif
+#ifndef FW_VERSION
+#define FW_VERSION "unknown"
+#endif
+//
 // Bridge (Phase 1, kept):
 //   - Bluetooth Classic SPP ("M2-SuperB"): raw byte pipe to the Bee UART.
 //   - WiFi AP+STA. Phase 2: AP is WPA2 (password in NVS, changeable via the
@@ -52,13 +63,15 @@
 #include <esp_system.h>         // esp_random()
 #include <esp_sleep.h>          // light sleep / wake sources
 #endif
-#include <SPIFFS.h>             // Phase 12: log sink (sim: host-backed shim)
 
 namespace {
 
 // ---- identity / network config
 const char* BT_DEVICE_NAME = "M2-SuperB";
 const char* AP_SSID = "M2-SuperB";
+// NVS namespace "m2sb": settings ONLY (WiFi creds, AP password, auth
+// salt/hash, OTA version/result, power thresholds). Never logs — see
+// docs/FLASH_WRITE_POLICY.md (no continuous writes to internal flash).
 const char* NVS_NS = "m2sb";
 const uint16_t TCP_PORT = 23;   // SavvyCAN GVRET-TCP default (PHASE1_NOTES.md)
 const uint16_t WEB_PORT = 80;
@@ -130,8 +143,35 @@ enum : uint8_t {
     CMD_HARNESS_STATUS = 0x37,
     CMD_DBC_INFO = 0x38,
     CMD_DBC_DECODE = 0x39,
+    // B2: capability grant (see src/m2/mm_channel.h). WRITE req:
+    // [level 0..4] -> [status, grant]; READ req: [0xFF] ->
+    // [status, grant]. Upward-only, mode-ceilinged, resets on every
+    // mode switch — the UI must display the RETURNED grant.
+    CMD_CAP_GRANT = 0x28,
+    // ELM settings supervision (web GUI /elm page; see src/m2/mm_channel.h).
+    CMD_ELM_CFG = 0x3A,
+    // SD logging supervision (web GUI /log page; vA6.0).
+    // READ req: [] -> [status, ignoreCd, cardPresent, mounted,
+    // capturing, linkLevel] (D9: reply grew 6 -> 7 bytes; a 6-byte
+    // reply means an old M2 that does not report a level).
+    // WRITE req: [ignoreCd 0/1] or [ignoreCd, linkLevel 1..3] -> [status].
+    CMD_SDLOG_CFG = 0x3B,
+    // Persist the ignore-CD bit (read-modify-write of the stored
+    // profile's reserved bit 0; never captures live settings) and, when
+    // the level byte is present, the link-log level (bits 1-2).
+    // req: [ignoreCd 0/1] or [ignoreCd, linkLevel 1..3] -> [status].
+    CMD_SDLOG_PERSIST = 0x3C,
+    // D9: link-state report (this watcher -> M2 SD log).
+    // req: [kind 1=BT 2=TCP] [state 0/1] -> [status].
+    CMD_LINK_EVENT = 0x3D,
 };
-enum : uint8_t { ST_OK = 0 };
+enum : uint8_t {
+    ST_OK = 0,
+    // B3 shared contract: the M2 returns ST_STAGED (no bus TX) when a
+    // destructive UDS service is staged awaiting an identical repeat;
+    // the repeat within 10 s executes and returns ST_OK + response.
+    ST_STAGED = 4,
+};
 constexpr uint8_t MAXP = 48;
 
 struct Pending {
@@ -184,7 +224,13 @@ void rxByte(uint8_t c, uint8_t* outBuf, size_t& outN, size_t outCap)
             break;
         case DState::LEN:
             dLen = c; dPos = 0; dXor = 0;
-            ds = (dLen == 0 || dLen > sizeof(dBuf)) ? DState::IDLE : DState::PAYLOAD;
+            // vA33.0 (vA27 Tier A N41 port, clamp only): reject
+            // LEN over MAXP (48) — the M2 can never emit a reply
+            // over 48, and the old sizeof(dBuf) (64) bound accepted
+            // oversize lengths. A frame timeout for a stalled
+            // partial control frame (which holds the diverter in
+            // PAYLOAD and swallows subsequent app bytes) is Tier B.
+            ds = (dLen == 0 || dLen > MAXP) ? DState::IDLE : DState::PAYLOAD;
             break;
         case DState::PAYLOAD:
             dBuf[dPos++] = c; dXor ^= c;
@@ -199,36 +245,66 @@ void rxByte(uint8_t c, uint8_t* outBuf, size_t& outN, size_t outCap)
 
 // TX filter state (apps -> M2): 1-byte hold-back so an F1 7E pair can be
 // dropped before it hits the wire.
-bool txHoldF1 = false;
-uint32_t txHoldSince = 0;
+// Stray-F1 rule, vA27.0 (C02) — DROP, not flush. This reverses audit
+// N10's FLUSH choice (2026-10-30): a held F1 is dropped, never emitted,
+// on idle, on disconnect, on owner change, and before any mm control
+// frame (see mmcTransact). A lone 0xF1 and an attack 0xF1 are the same
+// byte, so preserving one preserves the other's window: the old flush
+// let [F1], >50 ms quiet, [7E + mm frame] reach the M2 as a genuine mm
+// frame past the web ADMIN gates, because the M2's sawF1 never expired.
+// Dropping costs exactly one documented behaviour: a trailing lone 0xF1
+// after >50 ms quiet is lost (pinned by sim test T6); mid-frame 0xF1
+// bytes are unaffected — the next byte arrives in the same chunk and
+// the held byte is emitted immediately. The M2 side also expires sawF1
+// after 10 ms (mm_channel.h), so the two halves back each other.
+// State is per transmitting source (S5): a held F1 from one source can
+// never pair with another source's bytes, even if some disconnect path
+// ever misses a reset. Source indices: 0 = BT, 1..MAX_TCP_CLIENTS =
+// TCP slots, then the WS slots (ws::MAXW = 4, defined later in this
+// file — the count below must stay in sync with it; a static_assert
+// beside MAXW enforces that, and uartWriteFiltered drops any
+// out-of-range source instead of indexing out of bounds).
+constexpr uint8_t kTxSrcCount = 1 + MAX_TCP_CLIENTS + 4;
+struct TxFilterState { bool hold = false; uint32_t since = 0; };
+TxFilterState txFilter[kTxSrcCount];
 
-void uartWriteFiltered(const uint8_t* data, size_t len)
+inline uint8_t txSrcBt() { return 0; }
+inline uint8_t txSrcTcp(uint8_t idx) { return (uint8_t)(1 + idx); }
+inline uint8_t txSrcWs(uint8_t slot) { return (uint8_t)(1 + MAX_TCP_CLIENTS + slot); }
+
+void uartWriteFiltered(const uint8_t* data, size_t len, uint8_t src)
 {
+    if (src >= kTxSrcCount) return;  // vA27.0 (C02, review F4): fail safe, never index out of bounds
+    TxFilterState& f = txFilter[src];
     for (size_t i = 0; i < len; i++) {
         uint8_t c = data[i];
-        if (txHoldF1) {
-            txHoldF1 = false;
+        if (f.hold) {
+            f.hold = false;
             if (c == CH) continue;  // drop the pair: injection attempt
             Serial.write(SYNC);     // lone F1: emit it now
         }
-        if (c == SYNC) { txHoldF1 = true; txHoldSince = millis(); continue; }
+        if (c == SYNC) { f.hold = true; f.since = millis(); continue; }
         Serial.write(c);
     }
 }
 
 void txFilterIdle()
 {
-    // Flush a held F1 after 50 ms of client quiet (INFERRED; closes the
-    // split-packet race without delaying normal traffic).
-    if (txHoldF1 && (uint32_t)(millis() - txHoldSince) > 50) {
-        txHoldF1 = false;
-        Serial.write(SYNC);
+    // Drop (vA27.0, C02) a held F1 after 50 ms of that source's quiet.
+    // The 50 ms threshold is unchanged (INFERRED): it lets a split
+    // F1/7E pair across BT/TCP chunks still be recognised and dropped
+    // as a pair when the gap is under 50 ms.
+    for (uint8_t i = 0; i < kTxSrcCount; i++) {
+        if (txFilter[i].hold &&
+            (uint32_t)(millis() - txFilter[i].since) > 50) {
+            txFilter[i].hold = false;
+        }
     }
 }
 
-void txFilterReset()  // client disconnect: don't hold a byte forever
+void txFilterReset()  // disconnect / owner change: drop every held F1
 {
-    if (txHoldF1) { txHoldF1 = false; Serial.write(SYNC); }
+    for (uint8_t i = 0; i < kTxSrcCount; i++) txFilter[i].hold = false;
 }
 } // namespace mmc
 
@@ -332,6 +408,8 @@ bool txAllowed(T t, uint8_t idx)
 {
     uint32_t now = millis();
     if (owner.t == T::NONE) {
+        // vA27.0 (C02): a new tenure never inherits a held F1.
+        mmc::txFilterReset();
         owner.t = t;
         owner.idx = idx;
         owner.lastTx = now;
@@ -356,6 +434,7 @@ void poll()
     if (owner.t != T::NONE &&
         (uint32_t)(millis() - owner.lastTx) > timeoutMs) {
         owner.t = T::NONE;  // idle timeout: no silent preemption, just release
+        mmc::txFilterReset();  // vA27.0 (C02): no held F1 survives the tenure
     }
 }
 
@@ -564,25 +643,44 @@ bool open() { return window; }
 
 }  // namespace pair_
 
-// ---- signed OTA firmware updates with anti-rollback (Phase 11.4)
+// ---- signed OTA firmware updates with anti-rollback (Phase 11.4,
+// ---- B1 DER format + confirm-on-boot version accounting)
 //
-// Package format (uploaded to /ota_upload):
-//   header (16B): magic "M2SBOTA1" | version u32 LE | image_len u32 LE
-//   sig    (64B): ECDSA P-256 raw r||s over SHA256(header || image)
+// Package format v2 (uploaded to /ota_upload; built by
+// scripts/sign_ota.py, keypair by scripts/ota_keygen.py):
+//   header_fixed (19B): magic "M2SBOTA1" | version u32 LE |
+//                       image_len u32 LE | sig_len u16 LE | id_len u8
+//   build_id (id_len bytes): ASCII "FW_VERSION-FW_GIT_SHA" of the image
+//   sig (sig_len bytes): DER-encoded ECDSA P-256 signature over
+//                        SHA256(header_fixed || build_id || image)
 //   image (image_len bytes): raw app .bin
-// Built by scripts/sign_ota.py; keypair by scripts/ota_keygen.py.
+// The old v1 format (16B header + 64B raw r||s) is REJECTED — re-sign
+// old packages with the current sign_ota.py. Signer and device must
+// never be built from different format assumptions.
 //
 // Verify-then-commit: the upload streams into a running SHA-256 while
 // Update.write() stages bytes into the inactive OTA slot; the ECDSA
 // signature is checked BEFORE Update.end() — a bad signature calls
-// Update.abort() and the image never becomes bootable. Anti-rollback:
-// version must exceed the NVS-stored "ota_ver" (fresh NVS = 0).
+// Update.abort() and the image never becomes bootable.
+// Version accounting is confirm-on-boot: "ota_ver" is the CONFIRMED
+// installed version; a successful Update.end() records the new
+// version only in "ota_pend", and setup() copies it to "ota_ver" on
+// the first boot of the new image. A failed attempt (bad signature,
+// failed end(), power loss before end()) leaves "ota_ver" untouched,
+// so a same-version retry succeeds. Anti-rollback: version must
+// exceed the NVS-stored "ota_ver" (fresh NVS = 0) — and it holds ONLY
+// while NVS survives: a USB reflash that wipes NVS resets it. This
+// is NOT secure-boot/eFuse rollback resistance.
 // Recovery: USB reflash with esptool.py (documented on the /ota page).
-// The PRIVATE key never lives in this tree (~/workspace/.ota-keys/).
+// The PRIVATE key never lives in this tree (~/.ota-keys/).
 namespace ota {
 
-constexpr size_t HDR_LEN = 16;
-constexpr size_t SIG_LEN = 64;
+constexpr size_t HDR_LEN = 19;  // fixed header (magic+ver+len+sigLen+idLen)
+constexpr size_t SIG_MIN = 64;  // DER P-256 sigs are 70..72 in practice;
+constexpr size_t SIG_MAX = 80;  // the range is lenient on purpose —
+                                // mbedTLS verification, not the length
+                                // check, decides validity.
+constexpr size_t ID_MAX = 64;
 constexpr uint32_t MAX_IMG = 0x1E0000;  // app slot (partitions/superb_ota_4m.csv)
 constexpr uint32_t MIN_IMG = 65536;
 
@@ -590,8 +688,13 @@ struct Up {
     bool active = false;
     bool error = false;
     String msg;
-    uint8_t head[HDR_LEN + SIG_LEN];
+    // head holds header_fixed + build_id + sig (variable total, capped).
+    uint8_t head[HDR_LEN + ID_MAX + SIG_MAX];
     uint8_t headN = 0;
+    uint16_t headTotal = 0;  // 0 = fixed header not yet complete
+    uint16_t sigLen = 0;
+    uint8_t idLen = 0;
+    char buildId[ID_MAX + 1] = {0};
     bool begun = false;
     uint32_t version = 0;
     uint32_t imgLen = 0;
@@ -601,8 +704,56 @@ struct Up {
 Up up;
 
 uint32_t storedVer() { return prefs.getUInt("ota_ver", 0); }
+uint32_t pendingVer() { return prefs.getUInt("ota_pend", 0); }
+// vA33.0 (vA27 Tier A M3 port, interim): set by setup() from the
+// runtime flash-chip size; OTA staging refuses while false.
+bool flashSizeOk = true;
 
-bool verifySig(const uint8_t* hash32, const uint8_t* sig64)
+// Confirm-on-boot (B1): called from setup() after prefs.begin().
+// ota_pend (+ ota_pend_id) is set only after a successful
+// Update.end(), and the next boot necessarily runs the newly staged
+// image — so a nonzero pending value normally means "this boot IS
+// the new image": confirm it, then clear. (If end() failed, ota_pend
+// was never set and ota_ver is untouched.)
+// Review (N4) identity check: ota_pend alone is a version number,
+// so a USB recovery that flashes an older image with NVS intact
+// would mis-confirm the newer pending version into ota_ver. The
+// pending build_id is therefore stored alongside and compared to
+// this boot's own stamp: on mismatch the pend is discarded (stale —
+// the staged image never booted) and ota_ver is left untouched, so
+// a same-version re-OTA still passes anti-rollback. Legacy pends
+// with no stored id, and builds whose own stamp contains
+// "unknown", fall back to the version-only confirm (the hole
+// remains for those builds only, and is documented here).
+void confirmBoot()
+{
+    uint32_t pend = pendingVer();
+    if (pend != 0) {
+        String pendId = prefs.getString("ota_pend_id", "");
+        String own = String(FW_VERSION) + "-" + String(FW_GIT_SHA);
+        bool unknownBuild = (own.indexOf("unknown") >= 0);
+        if (pendId.length() == 0 || unknownBuild || pendId == own) {
+            prefs.putUInt("ota_ver", pend);
+            prefs.putBool("ota_confirm_fail", false);
+        } else {
+            // vA33.0 (vA27 Tier A M1 port, interim): a confirm
+            // mismatch used to silently discard the pending version
+            // while ota_ver stayed old, so the next OTA check could
+            // accept a rollback below the running version with no
+            // failure shown. Record the failure BEFORE clearing the
+            // pending keys, and surface it on /ota + /api/status.
+            // Anti-rollback semantics unchanged: never confirm on
+            // mismatch. Tier B still owed: validate build_id
+            // against the image's embedded stamp before Update.end().
+            prefs.putUInt("ota_last", 2);  // 2 = failed
+            prefs.putBool("ota_confirm_fail", true);
+        }
+        prefs.putUInt("ota_pend", 0);
+        prefs.remove("ota_pend_id");
+    }
+}
+
+bool verifySig(const uint8_t* hash32, const uint8_t* sig, size_t sigLen)
 {
     mbedtls_ecdsa_context ctx;
     mbedtls_ecdsa_init(&ctx);
@@ -613,7 +764,7 @@ bool verifySig(const uint8_t* hash32, const uint8_t* sig64)
     if (rc == 0)
         rc = mbedtls_ecp_point_read_binary(&ctx.grp, &ctx.Q, pub, sizeof(pub));
     if (rc == 0)
-        rc = mbedtls_ecdsa_read_signature(&ctx, hash32, 32, sig64, 64);
+        rc = mbedtls_ecdsa_read_signature(&ctx, hash32, 32, sig, sigLen);
     mbedtls_ecdsa_free(&ctx);
     return rc == 0;
 }
@@ -626,6 +777,11 @@ void fail(const char* m)
     up.begun = false;
     up.active = false;
     prefs.putUInt("ota_last", 2);  // 2 = failed
+    // Deliberately does NOT touch ota_ver or ota_pend: ota_ver is only
+    // ever written by confirmBoot(), and ota_pend only after a
+    // successful Update.end() — so a failed attempt can never poison
+    // version accounting, and a same-version retry still passes the
+    // anti-rollback check.
 }
 
 }  // namespace ota
@@ -655,6 +811,27 @@ uint32_t lastPollMs = 0;
 uint32_t lowSinceMs = 0;
 uint32_t lastActMs = 0;
 uint32_t wakeCause = 0;  // esp_sleep_wakeup_cause_t, for /power
+
+// vA30.0 SuperB-side M2-unresponsive note (reviewer fix F10):
+// the SuperB stays alive when the M2 main loop dies, and it has no
+// console of its own (Serial is the Bee link, so nothing may be
+// printed to it). This state is therefore surfaced on /power and
+// /api/status only, and it never changes sleep or voltage logic:
+// voltOk / lastMV keep their existing meaning.
+// HONEST LABEL: this is an "M2 stopped answering" count, NOT freeze
+// proof. A loose Bee socket or a SuperB TX failure fails fetchVolt()
+// exactly the same way, a normal M2 reflash/power cycle with >60-90 s
+// of silence counts as an episode, and an M2 rebooting every ~16 s
+// (watchdog loop) answers between resets, so it stays invisible.
+// poll() returns early when sleep is disabled, so with sleep_en off
+// there is no note at all; during light sleep (60 s cycles) flagging
+// is delayed beyond the "~90 s" figure, which is best-case only
+// (at least ~60-90 s after death, depending on poll phase, plus
+// sleep cycles).
+bool m2Unresponsive = false;
+uint8_t voltFailStreak = 0;
+uint32_t unrespEpisodes = 0;
+uint32_t lastUnrespMs = 0;
 
 uint16_t vOff() { return prefs.getUShort("v_off", 12900); }
 uint16_t vOn() { return prefs.getUShort("v_on", 13200); }
@@ -688,6 +865,7 @@ void netDown()
             own::onDisconnect(own::T::TCP, (uint8_t)i);
         }
     }
+    mmc::txFilterReset();  // vA27.0 (C02): no held F1 survives net-down
     webSocket.disconnect();  // fires WStype_DISCONNECTED per client
     SerialBT.end();
     WiFi.disconnect(true);
@@ -728,7 +906,22 @@ void poll()
     static uint8_t div = 0;
     if (++div >= 6) {
         div = 0;
-        fetchVolt();
+        // vA30.0: 3 consecutive failed polls (at least ~60-90 s of
+        // M2 silence, longer if the SuperB light-sleeps) flags the
+        // M2 unresponsive. The threshold clears every legitimate
+        // block (autodet ~4 s, HARNESS ~12.5 s, SD mount ~15.2 s)
+        // and every normal M2 reboot, which answers again well
+        // before 3 polls; a single failed poll is not flagged.
+        // The streak stops at 3 while already flagged (no uint8
+        // wrap, no recount): episodes are sticky until reboot.
+        if (fetchVolt()) {
+            voltFailStreak = 0;
+            m2Unresponsive = false;
+        } else if (!m2Unresponsive && ++voltFailStreak >= 3) {
+            m2Unresponsive = true;
+            unrespEpisodes++;
+            lastUnrespMs = now;
+        }
     }
     // Modem doze on idleness alone (engine may still be on).
     bool idle =
@@ -755,6 +948,64 @@ void poll()
 
 }  // namespace pwr
 
+// ---- D9: SuperB -> M2 link-state reporter ----
+//
+// The M2's SD flight recorder cannot see the SuperB's client links
+// (Bluetooth / TCP:23) — they terminate here. This watcher forwards
+// transitions over the mm channel (CMD_LINK_EVENT) so they land in the
+// M2 log (counted at every level, printed at L3). Polled on a 5 s gate
+// next to pwr::poll(); the boot state is reported as a baseline —
+// retried on each tick until the M2 acks it (ST_OK), because the
+// SuperB normally boots before the M2 is ready to listen and a single
+// fire-and-forget attempt would silently lose the baseline. Retries
+// give up after ~2 min, which bounds the extra traffic when the M2 is
+// absent or too old to know CMD_LINK_EVENT. Bounded, not free: a dead
+// M2 costs up to one mmcTransact timeout (~800 ms) per send.
+namespace linkrep {
+
+bool baseBt = false;   // boot baseline for this kind acked by the M2
+bool baseTcp = false;
+bool prevBt = false;
+bool prevTcp = false;
+uint8_t baseTries = 0;
+uint32_t lastTickMs = 0;
+
+bool send(uint8_t kind, bool on)
+{
+    uint8_t payload[2] = { kind, (uint8_t)(on ? 1 : 0) };
+    uint8_t resp[8];
+    uint8_t rlen = 0;
+    return mmcTransact(mmc::CMD_LINK_EVENT, payload, 2, resp,
+                       sizeof(resp), rlen) &&
+           rlen >= 2 && resp[1] == mmc::ST_OK;
+}
+
+void poll()
+{
+    uint32_t now = millis();
+    if ((uint32_t)(now - lastTickMs) < 5000) return;
+    lastTickMs = now;
+    bool bt = SerialBT.hasClient();
+    bool tcp = false;
+    for (int i = 0; i < MAX_TCP_CLIENTS; i++) {
+        if (tcpClients[i] && tcpClients[i].connected()) { tcp = true; break; }
+    }
+    // Until a kind's baseline is acked, (re)send the CURRENT state as
+    // the baseline — a change while unacked folds into the baseline
+    // instead of being reported as a transition.
+    if (!baseBt) { if (send(1, bt)) baseBt = true; prevBt = bt; }
+    else if (bt != prevBt) { prevBt = bt; send(1, bt); }
+    if (!baseTcp) { if (send(2, tcp)) baseTcp = true; prevTcp = tcp; }
+    else if (tcp != prevTcp) { prevTcp = tcp; send(2, tcp); }
+    if ((!baseBt || !baseTcp) && ++baseTries >= 24) {
+        // ~2 min of retries: stop pestering a dead/old M2. Transitions
+        // from the current state are still reported from here on.
+        baseBt = baseTcp = true;
+    }
+}
+
+}  // namespace linkrep
+
 // ---- WebSocket transport (Phase 11.1)
 //
 // WebSocketsServer on port 81 (port 80 is the web GUI). Binary frames are
@@ -767,6 +1018,9 @@ void poll()
 namespace ws {
 
 constexpr uint8_t MAXW = 4;
+// vA27.0 (C02, review F4): the mmc TX-filter source count must track MAXW.
+static_assert(mmc::kTxSrcCount == 1 + MAX_TCP_CLIENTS + MAXW,
+              "mmc kTxSrcCount out of sync with ws::MAXW");
 struct Slot {
     bool used = false;
     uint8_t num = 0;
@@ -851,6 +1105,7 @@ void onEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t len)
             if (s >= 0) {
                 slots[s].used = false;
                 own::onDisconnect(own::T::WS, (uint8_t)s);
+                mmc::txFilterReset();  // vA27.0 (C02): no held F1 survives
             }
             break;
         }
@@ -861,7 +1116,7 @@ void onEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t len)
                           slots[s].role >= auth::Role::OPERATOR;
             if (roleOk && own::txAllowed(own::T::WS, (uint8_t)s)) {
                 pwr::markActivity();
-                mmc::uartWriteFiltered(payload, len);
+                mmc::uartWriteFiltered(payload, len, mmc::txSrcWs((uint8_t)s));
             } else {
                 own::dropped((uint32_t)len);
             }
@@ -892,8 +1147,10 @@ void onEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t len)
                                : "{\"t\":\"denied\",\"why\":\"owned\"}");
             } else if (t == "release") {
                 if (own::owner.t == own::T::WS &&
-                    own::owner.idx == (uint8_t)s)
+                    own::owner.idx == (uint8_t)s) {
                     own::release();
+                    mmc::txFilterReset();  // vA27.0 (C02)
+                }
                 sendText(s, "{\"t\":\"released\"}");
             } else if (t == "auth") {
                 String pw = jfield(payload, len, "pw");
@@ -937,6 +1194,12 @@ bool mmcTransact(uint8_t cmd, const uint8_t* payload, uint8_t plen,
     f[4 + plen] = x;
     pending.active = true; pending.cmd = cmd; pending.got = false;
     pending.respLen = 0;
+    // vA27.0 (C02) stray-F1 drop: drop any held app F1 BEFORE the control
+    // frame, so it cannot be emitted later mid-stream and be misparsed
+    // by M2RET as a GVRET command byte, and cannot pair with this
+    // frame's own F1 7E prefix. Dropping (not emitting) matches
+    // txFilterIdle/Reset; the web frame itself is unchanged.
+    txFilterReset();
     Serial.write(f, (size_t)(5 + plen));  // direct: bypasses TX filter
     uint32_t deadline = millis() + timeoutMs;
     while (!pending.got && (int32_t)(millis() - deadline) < 0) {
@@ -954,13 +1217,47 @@ bool mmcTransact(uint8_t cmd, const uint8_t* payload, uint8_t plen,
 }
 
 // M2 status snapshot for the web GUI.
+// B2 version pairing (shared contract): a new M2 appends byte 16 =
+// verLen (1..30, M2 clamps to the 48-byte frame cap), bytes
+// 17..16+N = ASCII "FW_VERSION-FW_GIT_SHA",
+// then one pending byte (0xFF = no switch pending, else the requested
+// Mode value). An old 16-byte reply means version unknown and pending
+// unknown — never an error. Mismatch is WARN ONLY, never blocks saves.
 struct M2Status {
     bool ok = false;
     uint8_t mode = 0;
     uint32_t can0 = 0, can1 = 0, swcan = 0;
     uint8_t features = 0;
+    String m2ver;       // "" when unknown
+    bool m2verKnown = false;
+    int m2pending = -1;  // -1 unknown (old reply), 0xFF none, else Mode
 };
 M2Status m2status;
+
+// True when the M2's reported build stamp equals this SuperB's own.
+// vA33.0 (vA27 Tier A M2 port, interim display-only): false if
+// either stamp contains "unknown" — the old plain equality
+// reported a false "matched" when both boards carried "unknown"
+// stamps. Tier B still owed: decide whether a mismatch should
+// block saves (with override), and add a SuperB->M2 version field
+// to the mm protocol (old 16-byte replies stay tolerated).
+bool m2VersionMatched()
+{
+    if (!m2status.m2verKnown) return false;
+    String own = String(FW_VERSION) + "-" + String(FW_GIT_SHA);
+    if (own.indexOf("unknown") >= 0 || m2status.m2ver.indexOf("unknown") >= 0)
+        return false;
+    return m2status.m2ver == own;
+}
+
+// True when pairing cannot be verified because a build stamp is
+// unknown (distinct from a known mismatch).
+bool m2VersionUnverified()
+{
+    if (!m2status.m2verKnown) return false;
+    String own = String(FW_VERSION) + "-" + String(FW_GIT_SHA);
+    return own.indexOf("unknown") >= 0 || m2status.m2ver.indexOf("unknown") >= 0;
+}
 
 bool fetchM2Status()
 {
@@ -982,6 +1279,38 @@ bool fetchM2Status()
     m2status.swcan = (uint32_t)resp[11] | ((uint32_t)resp[12] << 8) |
                      ((uint32_t)resp[13] << 16) | ((uint32_t)resp[14] << 24);
     m2status.features = resp[15];
+    m2status.m2ver = "";
+    m2status.m2verKnown = false;
+    m2status.m2pending = -1;
+    if (rlen >= 17) {
+        uint8_t n = resp[16];
+        // verLen must leave room for the trailing pending byte inside
+        // this reply; anything else is treated as an old/unknown reply
+        // (tolerant parse — a malformed blob never fails the status).
+        if (n >= 1 && n <= 32 && rlen >= (uint8_t)(17 + n + 1)) {
+            char buf[33];
+            memcpy(buf, resp + 17, n);
+            buf[n] = '\0';
+            // Review (N7): the stamp goes unescaped into footer HTML
+            // and /api/status JSON, so accept only stamp characters
+            // (alnum, '.', '-', '_'). A corrupt blob byte degrades
+            // to unknown instead of breaking the JSON.
+            bool clean = true;
+            for (uint8_t i = 0; i < n; i++) {
+                char ch = buf[i];
+                bool okCh = (ch >= 'A' && ch <= 'Z') ||
+                            (ch >= 'a' && ch <= 'z') ||
+                            (ch >= '0' && ch <= '9') ||
+                            ch == '.' || ch == '-' || ch == '_';
+                if (!okCh) { clean = false; break; }
+            }
+            if (clean) {
+                m2status.m2ver = String(buf);
+                m2status.m2verKnown = true;
+                m2status.m2pending = resp[17 + n];
+            }
+        }
+    }
     return true;
 }
 
@@ -1014,13 +1343,14 @@ const char HTML_HEAD[] =
     ".warn{color:#a00;font-weight:bold}</style></head><body>";
 const char HTML_NAV[] =
     "<p><a href='/'>Status</a> | <a href='/mode'>Mode</a> | "
-    "<a href='/settings'>Settings</a> | <a href='/uds'>UDS</a> | "
+    "<a href='/settings'>Settings</a> | <a href='/elm'>ELM</a> | <a href='/uds'>UDS</a> | "
     "<a href='/obd2'>OBD2</a> | <a href='/mitm'>MITM</a> | "
     "<a href='/gateway'>Gateway</a> | "
-    "<a href='/prog'>PROG</a> | <a href='/clients'>Clients</a> | "
+    "<a href='/prog'>PROG</a> | <a href='/cap'>Cap</a> | <a href='/clients'>Clients</a> | "
     "<a href='/ota'>OTA</a> | <a href='/power'>Power</a> | "
     "<a href='/auth'>Auth</a> | <a href='/wifi'>WiFi</a> | "
-    "<a href='/phase12'>P12</a> | <a href='/logs'>Logs</a></p>";
+    "<a href='/log'>Log</a> | "
+    "<a href='/phase12'>P12</a></p>";
 
 void pageHead(const char* title)
 {
@@ -1050,7 +1380,37 @@ void pageHead(const char* title)
     h += "</p>";
     webServer.sendContent(h);
 }
-void pageFoot() { webServer.sendContent("</body></html>"); }
+void pageFoot() {
+    // Build stamp (2026-10-13): short git SHA in the footer of every GUI
+    // page (compile-time literal — a few bytes of flash).
+    String f = "<p><small>build " FW_VERSION " (" FW_GIT_SHA ")</small>";
+    // B2 version pairing on every page foot (from the last fetched M2
+    // status snapshot; pages that never fetched show nothing here).
+    // WARN ONLY: a mismatch never blocks settings/profile saves.
+    if (m2status.ok) {
+        f += "<br><small>M2 ";
+        if (m2status.m2verKnown) {
+            f += m2status.m2ver;
+            if (m2VersionUnverified())
+                f += " — pairing unverified (unknown build stamp)";
+            else if (m2VersionMatched())
+                f += " — matched";
+            else
+                f += " — <span class='warn'>mismatched (mixed pair unsupported; "
+                     "settings saves may fail silently)</span>";
+        } else {
+            f += "version unknown (old M2 reply)";
+        }
+        if (m2status.m2pending >= 0 && m2status.m2pending != 0xFF) {
+            f += " · switch to ";
+            f += modeName((uint8_t)m2status.m2pending);
+            f += " pending";
+        }
+        f += "</small>";
+    }
+    f += "</p></body></html>";
+    webServer.sendContent(f);
+}
 
 // ---- Phase 11: web role gating helpers ----
 //
@@ -1225,9 +1585,9 @@ void handleSettings()
     b += "<label><input type='checkbox' name='j1850' value='1'" +
          String((m2status.features & 0x01) ? " checked" : "") + "> J1850 rail/protocols</label><br>";
     b += "<label><input type='checkbox' name='swcanen' value='1'" +
-         String((m2status.features & 0x02) ? " checked" : "") + "> SWCAN bus</label><br>";
-    b += "<p>Baud/speed changes apply live in M2RET mode; in ELM mode they "
-         "are staged for the next protocol activation.</p>";
+         String((m2status.features & 0x02) ? " checked" : "") + "> SWCAN bus (informational only — does not enable/disable SWCAN on the M2)</label><br>";
+    b += "<p>Baud/speed changes apply live in M2RET mode; in other modes they "
+         "are staged — applies on next M2RET entry only.</p>";
     b += "<button>Apply</button></form>";
     webServer.sendContent(b);
     pageFoot();
@@ -1245,7 +1605,14 @@ bool setCanBaudWeb(uint8_t bus, const String& v, String& log)
     bool applied = ok && rlen >= 3 && resp[1] == mmc::ST_OK && resp[2];
     log += "CAN" + String(bus) + " -> " + v +
            (ok && rlen >= 2 && resp[1] == mmc::ST_OK
-                ? (applied ? " (live)<br>" : " (staged)<br>")
+                // vA35.0 (vA27 Tier A N43 port, label only): "(staged)"
+                // implied eventual application, but a web baud change
+                // made in MITM/Gateway/SLCAN/ELM is stored, never
+                // consumed on those modes' entry — it only becomes
+                // real on a later M2RET entry. Unifying the
+                // whitelists and per-mode staged consumption stay
+                // Tier B; do not reroute without a per-mode review.
+                ? (applied ? " (live)<br>" : " (staged — applies on next M2RET entry only)<br>")
                 : " <span class='warn'>failed</span><br>");
     return ok;
 }
@@ -1280,6 +1647,157 @@ void handleSettingsSet()
     };
     feat(0x01, "j1850", "J1850");
     feat(0x02, "swcanen", "SWCAN");
+    webServer.sendContent(b);
+    pageFoot();
+    webServer.sendContent("");
+}
+
+// ---- SD logging page (/log; vA6.0) ----
+// Shows M2 SD status (via CMD_SDLOG_CFG read) + the "ignore CD"
+// toggle + the D9 link-log level selector + Start/Stop logging. View
+// is open to any web role; the toggle and Start/Stop require OPERATOR
+// (same gate as /settings_set). The settings persist immediately:
+// after the CMD_SDLOG_CFG write, the page sends CMD_SDLOG_PERSIST,
+// which read-modify-writes ONLY the stored profile's reserved bits
+// (bit 0 = ignore CD, bits 1-2 = link level; never captures live
+// settings, so it cannot clobber a stored vehicle profile with
+// post-reboot defaults). The settings then survive a reboot for car
+// use with no web GUI.
+void handleLog()
+{
+    uint8_t resp[64]; uint8_t rlen = 0;
+    bool ok = mmcTransact(mmc::CMD_SDLOG_CFG, nullptr, 0, resp, sizeof(resp), rlen);
+    webServer.setContentLength(CONTENT_LENGTH_UNKNOWN);
+    webServer.send(200, "text/html", "");
+    pageHead("SD Log");
+    String b;
+    if (!ok || rlen < 6 || resp[1] != mmc::ST_OK) {
+        b += "<p class='warn'>M2 SD status unavailable.</p>";
+    } else {
+        bool ignoreCd = resp[2] != 0;
+        // D9: link-log level is resp[6] when the M2 reports one
+        // (rlen >= 7). A 6-byte reply is an old M2: assume the
+        // shipping default (2) and say so on the page.
+        int linkLevel = 2;
+        bool levelKnown = (rlen >= 7);
+        if (levelKnown) {
+            linkLevel = resp[6];
+            if (linkLevel < 1 || linkLevel > 3) {
+                linkLevel = 2;
+                levelKnown = false;
+            }
+        }
+        b += "<p>SD card: <b>";
+        b += resp[3] ? "present" : "absent";
+        b += "</b> · mounted: <b>";
+        b += resp[4] ? "yes" : "no";
+        b += "</b> · logging: <b>";
+        b += resp[5] ? "on" : "off";
+        b += "</b></p>";
+        b += "<form method='POST' action='/log_set'>"
+             "<label><input type='checkbox' name='ignorecd' value='1'";
+        b += ignoreCd ? " checked" : "";
+        b += "> Ignore SD card-detect (broken switch — assume a card is "
+             "present)</label><br>";
+        b += "SuperB link logging: <select name='linklevel'>";
+        for (int lv = 1; lv <= 3; lv++) {
+            b += "<option value='" + String(lv) + "'";
+            if (lv == linkLevel) b += " selected";
+            b += ">" + String(lv) +
+                 (lv == 1 ? " — Health only"
+                          : lv == 2 ? " — Events + health"
+                                    : " — Full trace") +
+                 "</option>";
+        }
+        b += "</select><br>";
+        if (!levelKnown)
+            b += "(M2 did not report a level — assumed 2)<br>";
+        b += "<p>With ignore on, card removal is not detected: swap cards "
+             "only idle / powered off. Retrieval is still pull-the-card; "
+             "logs are LOGnnnnn.LOG on the card.</p>"
+             "<button name='save' value='1'>Save setting</button></form>";
+        b += "<form method='POST' action='/log_set'>"
+             "<button name='start' value='1'>Start logging</button> "
+             "<button name='stop' value='1'>Stop logging</button></form>";
+    }
+    webServer.sendContent(b);
+    pageFoot();
+    webServer.sendContent("");
+}
+
+void handleLogSet()
+{
+    if (!requireRole(auth::Role::OPERATOR)) {
+        denyPage(auth::Role::OPERATOR);
+        return;
+    }
+    webServer.setContentLength(CONTENT_LENGTH_UNKNOWN);
+    webServer.send(200, "text/html", "");
+    pageHead("SD Log");
+    String b;
+    uint8_t resp[64]; uint8_t rlen = 0;
+    if (webServer.hasArg("save")) {
+        uint8_t v = webServer.hasArg("ignorecd") ? 1 : 0;
+        // D9: optional link-log level. Present AND in 1..3 -> the CFG /
+        // PERSIST payloads grow the level byte; anything else keeps
+        // today's 1-byte payloads exactly (an old M2 never sees a byte
+        // it would reject, and an out-of-range value changes nothing).
+        bool hasLvl = false;
+        bool lvlBad = false;
+        uint8_t lvl = 0;
+        if (webServer.hasArg("linklevel")) {
+            int lv = webServer.arg("linklevel").toInt();
+            if (lv >= 1 && lv <= 3) { hasLvl = true; lvl = (uint8_t)lv; }
+            else lvlBad = true;
+        }
+        uint8_t req[2] = { v, lvl };
+        uint8_t plen = hasLvl ? 2 : 1;
+        bool ok = mmcTransact(mmc::CMD_SDLOG_CFG, req, plen, resp, sizeof(resp), rlen);
+        b += String("Ignore card-detect ") + (v ? "on" : "off") +
+             (ok && rlen >= 2 && resp[1] == mmc::ST_OK ? " ok<br>"
+              : " <span class='warn'>failed</span><br>");
+        if (hasLvl) {
+            b += String("Link log level ") + String(lvl) +
+                 (ok && rlen >= 2 && resp[1] == mmc::ST_OK ? " ok<br>"
+                  : " <span class='warn'>failed</span><br>");
+        } else if (lvlBad) {
+            b += "<span class='warn'>Link log level ignored "
+                 "(out of range 1..3)</span><br>";
+        }
+        if (ok && rlen >= 2 && resp[1] == mmc::ST_OK) {
+            // Persist: CMD_SDLOG_PERSIST updates ONLY reserved bit 0
+            // (and bits 1-2 when the level byte rides along) of the
+            // stored profile. It never captures live settings, so
+            // toggling here cannot clobber a stored vehicle profile.
+            bool saved = mmcTransact(mmc::CMD_SDLOG_PERSIST, req, plen,
+                                     resp, sizeof(resp), rlen) &&
+                         rlen >= 2 && resp[1] == mmc::ST_OK;
+            b += saved ? "Setting persisted in profile.<br>"
+                       : " <span class='warn'>persist FAILED — setting holds "
+                         "until reboot only</span><br>";
+        }
+    } else if (webServer.hasArg("start") || webServer.hasArg("stop")) {
+        uint8_t op = webServer.hasArg("start") ? 0 : 1;
+        bool ok = mmcTransact(mmc::CMD_LOG_CTL, &op, 1, resp, sizeof(resp), rlen);
+        b += (op == 0 ? String("Start logging") : String("Stop logging")) +
+             (ok && rlen >= 2 && resp[1] == mmc::ST_OK ? " ok<br>"
+              : " <span class='warn'>failed</span><br>");
+        // S3: CMD_LOG_CTL only reports the command was accepted — an
+        // SD open can still fail (no card / mount fail). Re-read the
+        // true SD state and show it, instead of implying success.
+        uint8_t st[64]; uint8_t slen = 0;
+        if (mmcTransact(mmc::CMD_SDLOG_CFG, nullptr, 0, st, sizeof(st), slen) &&
+            slen >= 6 && st[1] == mmc::ST_OK) {
+            b += String("SD now: card <b>") + (st[3] ? "present" : "absent") +
+                 "</b> · mounted <b>" + (st[4] ? "yes" : "no") +
+                 "</b> · logging <b>" + (st[5] ? "on" : "off") + "</b><br>";
+        } else {
+            b += "<span class='warn'>SD status re-read failed.</span><br>";
+        }
+    } else {
+        b += "<span class='warn'>No action given.</span><br>";
+    }
+    b += "<p><a href='/log'>Back</a></p>";
     webServer.sendContent(b);
     pageFoot();
     webServer.sendContent("");
@@ -1348,8 +1866,36 @@ void handleApiStatus()
     j += ",\"ws_clients\":" + String(ws::nClients());
     j += ",\"volt_mv\":" + String(pwr::lastMV);
     j += ",\"volt_ok\":" + String(pwr::voltOk ? "true" : "false");
+    // vA30.0 additive keys; existing keys unchanged.
+    j += ",\"m2_unresponsive\":" + String(pwr::m2Unresponsive ? "true" : "false");
+    j += ",\"m2_unresp_episodes\":" + String(pwr::unrespEpisodes);
     j += ",\"ota_ver\":" + String(ota::storedVer());
+    j += ",\"ota_pend\":" + String(ota::pendingVer());
+    j += ",\"ota_pend_id\":\"" + prefs.getString("ota_pend_id", "") + "\"";
+    // vA33.0 (M1): true after a confirm mismatch, until the next
+    // successful confirm clears it.
+    j += ",\"ota_confirm_fail\":" + String(prefs.getBool("ota_confirm_fail", false) ? "true" : "false");
+    // B2: M2 version pairing (warn-only). m2_pending: -1 unknown (old
+    // reply), 255 none, else the requested Mode value.
+    j += ",\"m2_ver\":\"" + (m2status.m2verKnown ? m2status.m2ver : String("unknown")) + "\"";
+    j += ",\"m2_ver_known\":" + String(m2status.m2verKnown ? "true" : "false");
+    j += ",\"m2_matched\":" + String(m2VersionMatched() ? "true" : "false");
+    // vA33.0 (M2): "unverified" when a stamp is unknown, so API
+    // consumers can tell it apart from a known mismatch. An old
+    // 16-byte reply carries no stamp at all — that is "unknown",
+    // not "mismatched": m2VersionUnverified() is false there by
+    // design (no stamp != an "unknown" stamp), so it needs its
+    // own branch first, matching the footer's m2verKnown check.
+    j += ",\"m2_pairing\":\"" + String(!m2status.m2verKnown ? "unknown"
+        : m2VersionUnverified() ? "pairing unverified (unknown build stamp)"
+        : m2VersionMatched() ? "matched" : "mismatched") + "\"";
+    j += ",\"m2_pending\":" + String(m2status.m2pending);
     j += ",\"auth\":" + String(auth::configured() ? "true" : "false");
+    // Build stamp (2026-10-13): short git SHA as a compile-time literal
+    // (string-literal concatenation — no runtime cost, a few bytes flash).
+    // FW_VERSION (2026-10-14): human label alongside the exact SHA.
+    j += ",\"version\":\"" FW_VERSION "\"";
+    j += ",\"git_sha\":\"" FW_GIT_SHA "\"";
     j += "}";
     webServer.send(200, "application/json", j);
 }
@@ -1465,8 +2011,15 @@ bool fetchObd2Status()
 
 // Send one raw UDS service; returns true and fills out with a human-
 // readable result. needsConfirm: caller already checked the web checkbox.
-bool udsSendRaw(uint8_t svc, const uint8_t* params, uint8_t nParams, String& out)
+// B3: when the M2 stages a destructive service (ST_STAGED), *staged
+// is set true and out carries the staged notice — no bus TX happened.
+// The caller renders a confirm form that re-posts the identical
+// service + params within 10 s. Staged state is per-service and does
+// NOT survive a mode switch (enforced M2-side).
+bool udsSendRaw(uint8_t svc, const uint8_t* params, uint8_t nParams, String& out,
+                bool* staged = nullptr)
 {
+    if (staged) *staged = false;
     uint8_t req[1 + 1 + 32];
     req[0] = (uint8_t)(1 + nParams);
     req[1] = svc;
@@ -1475,8 +2028,23 @@ bool udsSendRaw(uint8_t svc, const uint8_t* params, uint8_t nParams, String& out
     // F-03-02: the frame is [svcLen][svc][params...] = 2 + nParams bytes.
     // The old (1 + nParams) omitted the svcLen byte itself, so the M2
     // rejected every request (rxLen < 3, or svcLen > rxLen - 2).
-    bool ok = mmcTransact(mmc::CMD_UDS_TX, req, (uint8_t)(2 + nParams), resp, sizeof(resp), rlen);
+    // vA33.0 (vA27 Tier A M23 port, timeout mitigation only): the
+    // 800 ms mmcTransact default is shorter than the M2's legitimate
+    // ISO-TP wait (up to ~5.5 s), so pass 8000 ms explicitly. The
+    // web server is single-threaded and pumpBeeRx runs during the
+    // wait, so broadcast continues. Replies are still matched by
+    // opcode only — a transaction sequence byte, or quarantining
+    // the next same-opcode frame after a timeout, is Tier B.
+    bool ok = mmcTransact(mmc::CMD_UDS_TX, req, (uint8_t)(2 + nParams), resp, sizeof(resp), rlen, 8000);
     if (!ok) { out = "<span class='warn'>M2 did not answer.</span>"; return false; }
+    if (rlen >= 2 && resp[1] == mmc::ST_STAGED) {
+        if (staged) *staged = true;
+        out = "<span class='warn'>STAGED — nothing was sent yet. Re-post "
+              "the identical service + params within 10 s to execute "
+              "(staged state is per-service and does not survive a mode "
+              "switch).</span>";
+        return true;
+    }
     if (rlen < 2 || resp[1] != mmc::ST_OK) {
         out = "<span class='warn'>Rejected: switch the M2 to UDS mode first.</span>";
         return false;
@@ -1546,7 +2114,7 @@ void handleUds()
              "<option value='85'>85 control DTC setting</option>"
              "</select><br>"
              "Params (hex bytes, e.g. subfunction + DID): <input name='params' size='24' placeholder='03 or F190'><br>"
-             "<label><input type='checkbox' name='confirm' value='1'> I confirm (required for 0x11 / 0x2E)</label><br>"
+             "<label><input type='checkbox' name='confirm' value='1'> I confirm (required for 0x11 / 0x14 / 0x2E)</label><br>"
              "<button>Send</button></form>"
              "<p>0x27 is a stub: the seed is shown but no key algorithm exists "
              "(OEM algorithms are proprietary and are never invented here).</p>";
@@ -1592,8 +2160,8 @@ void handleUdsSend()
         b = "<p class='warn'>Bad service.</p>";
     } else if (nParams < 0) {
         b = "<p class='warn'>Bad params hex.</p>";
-    } else if ((svc == 0x11 || svc == 0x2E) && !confirmed) {
-        b = "<p class='warn'>0x11 / 0x2E need the confirm checkbox — they can "
+    } else if ((svc == 0x11 || svc == 0x14 || svc == 0x2E) && !confirmed) {
+        b = "<p class='warn'>0x11 / 0x14 / 0x2E need the confirm checkbox — they can "
             "change vehicle behavior.</p>";
     } else if (svc == 0x34 || svc == 0x36 || svc == 0x37) {
         b = "<p class='warn'>0x34 / 0x36 / 0x37 are refused here — flashing "
@@ -1601,10 +2169,119 @@ void handleUdsSend()
             "('uds dl' / 'uds ul' / 'uds xferdone').</p>";
     } else {
         String out;
-        udsSendRaw(svc, params, (uint8_t)nParams, out);
+        bool staged = false;
+        udsSendRaw(svc, params, (uint8_t)nParams, out, &staged);
         b = "<p>" + out + "</p>";
+        if (staged) {
+            // B3 staged rendering, mirroring the gateway arm-confirm
+            // page pattern: a confirm form that re-posts the IDENTICAL
+            // service + params (+ the confirm checkbox) within 10 s.
+            // Any difference re-stages instead of executing.
+            b += "<p>Press Confirm within 10 s to execute it.</p>"
+                 "<form method='POST' action='/uds_send'>"
+                 "<input type='hidden' name='svc' value='" +
+                 String(svc, HEX) + "'>"
+                 "<input type='hidden' name='params' value='" +
+                 (nParams > 0 ? hexStr(params, (uint8_t)nParams) : String("")) +
+                 "'>"
+                 "<input type='hidden' name='confirm' value='1'>"
+                 "<button>Confirm</button></form>";
+        }
     }
     b += "<p><a href='/uds'>Back</a></p>";
+    webServer.sendContent(b);
+    pageFoot();
+    webServer.sendContent("");
+}
+
+// B2 capability-grant UI (ADMIN only). The M2 grant is upward-only,
+// ceilinged per mode, and resets on EVERY mode switch — so this page
+// always displays the RETURNED grant from the M2, never the requested
+// one. READ req [0xFF] -> [status, grant]; WRITE req [level 0..4] ->
+// [status, grant] (see src/m2/mm_channel.h).
+const char* grantName(uint8_t g)
+{
+    switch (g) {
+        case 0: return "READ_ONLY";
+        case 1: return "ALLOW_TRANSMIT";
+        case 2: return "ALLOW_DIAGNOSTIC_WRITE";
+        case 3: return "ALLOW_ACTUATOR_CONTROL";
+        case 4: return "ALLOW_FLASH_PROGRAMMING";
+        default: return "?";
+    }
+}
+
+void handleCapGrant()
+{
+    if (!requireRole(auth::Role::ADMIN)) { denyPage(auth::Role::ADMIN); return; }
+    webServer.setContentLength(CONTENT_LENGTH_UNKNOWN);
+    webServer.send(200, "text/html", "");
+    pageHead("Capability grant");
+    String b;
+    uint8_t req[1] = { 0xFF };
+    uint8_t resp[64]; uint8_t rlen = 0;
+    bool ok = mmcTransact(mmc::CMD_CAP_GRANT, req, 1, resp, sizeof(resp), rlen);
+    if (ok && rlen >= 3 && resp[1] == mmc::ST_OK) {
+        b += "<p>Current M2 grant (returned by the M2): <b>";
+        b += grantName(resp[2]);
+        b += "</b></p>";
+    } else {
+        b += "<p class='warn'>M2 did not answer (old M2 without "
+             "CMD_CAP_GRANT, or not connected).</p>";
+    }
+    b += "<form method='POST' action='/cap_set'>"
+         "Escalate to: <select name='level'>"
+         "<option value='1'>1 ALLOW_TRANSMIT</option>"
+         "<option value='2'>2 ALLOW_DIAGNOSTIC_WRITE</option>"
+         "<option value='3'>3 ALLOW_ACTUATOR_CONTROL</option>"
+         "<option value='4'>4 ALLOW_FLASH_PROGRAMMING</option>"
+         "</select><button>Escalate</button></form>"
+         "<p>Upward-only: a request at or below the current grant is "
+         "silently ignored. A mode's ceiling caps escalation (requests "
+         "above the ceiling, and any escalation in modes 8+, silently "
+         "no-op — the page shows the returned grant so you can see "
+         "that). The grant RESETS on every mode switch; re-escalate "
+         "after switching modes. UDS writes, gateway MODIFY maps, and "
+         "MITM MODIFY rules refuse without the grant they need.</p>";
+    webServer.sendContent(b);
+    pageFoot();
+    webServer.sendContent("");
+}
+
+// Forward declaration: parseDecArg is defined later in this file (with
+// the MITM handlers); handleCapSet uses it before that definition.
+static bool parseDecArg(const char* name, long lo, long hi, long& out);
+
+void handleCapSet()
+{
+    if (!requireRole(auth::Role::ADMIN)) { denyPage(auth::Role::ADMIN); return; }
+    long level = -1;
+    if (!parseDecArg("level", 0, 4, level)) level = -1;
+    webServer.setContentLength(CONTENT_LENGTH_UNKNOWN);
+    webServer.send(200, "text/html", "");
+    pageHead("Capability grant");
+    String b;
+    if (level < 0) {
+        b = "<p class='warn'>Bad level (0..4).</p>";
+    } else {
+        uint8_t req[1] = { (uint8_t)level };
+        uint8_t resp[64]; uint8_t rlen = 0;
+        bool ok = mmcTransact(mmc::CMD_CAP_GRANT, req, 1, resp, sizeof(resp), rlen);
+        if (ok && rlen >= 3 && resp[1] == mmc::ST_OK) {
+            b = "<p>Returned grant (what the M2 actually holds now): <b>";
+            b += grantName(resp[2]);
+            b += "</b> (requested: ";
+            b += grantName((uint8_t)level);
+            b += ").</p>";
+            if (resp[2] < (uint8_t)level)
+                b += "<p class='warn'>Returned grant is below the request: "
+                     "the mode ceiling capped it, or the mode does not "
+                     "escalate (modes 8+).</p>";
+        } else {
+            b = "<p class='warn'>M2 did not answer.</p>";
+        }
+    }
+    b += "<p><a href='/cap'>Back</a></p>";
     webServer.sendContent(b);
     pageFoot();
     webServer.sendContent("");
@@ -1731,6 +2408,351 @@ void csvFeed(const uint8_t* data, size_t n)
             csvAcc[csvAccN++] = c;
         }
     }
+}
+
+// ---- ELM settings page (/elm). Mirrors the AT-command state in
+// ---- src/m2/mode_elm.cpp via mm CMD_ELM_CFG. Non-destructive: no arm.
+struct ElmCfg {
+    bool ok = false;
+    uint8_t proto = 0;      // 0=auto
+    uint8_t flags = 0;      // bit0 echo bit1 lf bit2 hdr bit3 spc
+                            // bit4 long bit5 caf bit6 cfc bit7 kw
+    uint8_t st = 32;        // ATST, 4ms units
+    uint8_t adapt = 1;      // ATAT
+    uint32_t txId = 0; bool txSet = false;   // ATSH (CAN)
+    uint32_t rxFilt = 0, rxMask = 0; bool rxSet = false;  // ATCRA/CF/CM
+    uint8_t isoAddr = 0x33;                 // ATIIA
+    uint32_t isoBaud = 10400;               // ATIB
+    uint8_t active = 0;                     // resolved protocol (read-only)
+    uint8_t hdr1850[3] = {0x68, 0x6A, 0xF1};  // ATSH for J1850 (vA7.0)
+    uint8_t hdrKline[3] = {0x68, 0x6A, 0xF1}; // ATSH for K-line (vA7.0)
+};
+ElmCfg elmCfg;
+
+const char* elmProtoName(uint8_t p)
+{
+    switch (p) {
+        case 0: return "Auto";
+        case 1: return "SAE J1850 PWM";
+        case 2: return "SAE J1850 VPW";
+        case 3: return "ISO 9141-2";
+        case 4: return "ISO 14230-4 KWP (5-baud init)";
+        case 5: return "ISO 14230-4 KWP (fast init)";
+        case 6: return "ISO 15765-4 CAN 11/500";
+        case 7: return "ISO 15765-4 CAN 29/500";
+        case 8: return "ISO 15765-4 CAN 11/250";
+        case 9: return "ISO 15765-4 CAN 29/250";
+        case 0x0B: return "USER1 CAN 11/125";
+        case 0x0C: return "USER2 CAN 11/100";
+        case 0x0D: return "GMLAN SWCAN 11/33.33k (monitor-only)";
+        default: return "?";
+    }
+}
+
+bool fetchElmCfg()
+{
+    uint8_t resp[64]; uint8_t rlen = 0;
+    elmCfg.ok = false;
+    if (!mmcTransact(mmc::CMD_ELM_CFG, nullptr, 0, resp, sizeof(resp), rlen))
+        return false;
+    if (rlen < 32 || resp[0] != (mmc::CMD_ELM_CFG | 0x80) ||
+        resp[1] != mmc::ST_OK)
+        return false;
+    elmCfg.proto = resp[2];
+    elmCfg.flags = resp[3];
+    elmCfg.st = resp[4];
+    elmCfg.adapt = resp[5];
+    elmCfg.txId = (uint32_t)resp[6] | ((uint32_t)resp[7] << 8) |
+                  ((uint32_t)resp[8] << 16) | ((uint32_t)resp[9] << 24);
+    elmCfg.txSet = resp[10] != 0;
+    elmCfg.rxFilt = (uint32_t)resp[11] | ((uint32_t)resp[12] << 8) |
+                    ((uint32_t)resp[13] << 16) | ((uint32_t)resp[14] << 24);
+    elmCfg.rxMask = (uint32_t)resp[15] | ((uint32_t)resp[16] << 8) |
+                    ((uint32_t)resp[17] << 16) | ((uint32_t)resp[18] << 24);
+    elmCfg.rxSet = resp[19] != 0;
+    elmCfg.isoAddr = resp[20];
+    elmCfg.isoBaud = (uint32_t)resp[21] | ((uint32_t)resp[22] << 8) |
+                     ((uint32_t)resp[23] << 16) | ((uint32_t)resp[24] << 24);
+    elmCfg.active = resp[25];
+    elmCfg.hdr1850[0] = resp[26]; elmCfg.hdr1850[1] = resp[27];
+    elmCfg.hdr1850[2] = resp[28];
+    elmCfg.hdrKline[0] = resp[29]; elmCfg.hdrKline[1] = resp[30];
+    elmCfg.hdrKline[2] = resp[31];
+    elmCfg.ok = true;
+    return true;
+}
+
+static String elmProtoOptions(uint8_t sel)
+{
+    const uint8_t ids[] = {0,1,2,3,4,5,6,7,8,9,0x0B,0x0C,0x0D};
+    String s;
+    for (uint8_t i = 0; i < sizeof(ids); i++) {
+        s += "<option value='";
+        s += String(ids[i]);
+        s += "'";
+        if (ids[i] == sel) s += " selected";
+        s += ">";
+        s += elmProtoName(ids[i]);
+        s += "</option>";
+    }
+    return s;
+}
+
+static String elmFlagBox(const char* name, const char* label, bool checked)
+{
+    String s = "<label><input type='checkbox' name='";
+    s += name;
+    s += "' value='1'";
+    if (checked) s += " checked";
+    s += "> ";
+    s += label;
+    s += "</label><br>";
+    return s;
+}
+
+static String hex8(uint32_t v)
+{
+    char b[9];
+    snprintf(b, sizeof(b), "%08lX", (unsigned long)v);
+    return String(b);
+}
+
+// vA7.0: 3 header bytes as 6 uppercase hex digits (ATSH form fields).
+static String hex6(const uint8_t h[3])
+{
+    char b[7];
+    snprintf(b, sizeof(b), "%02X%02X%02X", h[0], h[1], h[2]);
+    return String(b);
+}
+
+// Parse exactly 6 hex digits into 3 bytes. Strict: no 0x prefix, no
+// embedded spaces, no short forms — anything else is malformed (bad
+// input, nothing changed). Surrounding whitespace is trimmed by the
+// caller before this runs (same as the other hex fields), so it is
+// accepted. Returns false on any malformed input.
+static bool parseHdr6(const String& s, uint8_t out[3])
+{
+    if (s.length() != 6) return false;
+    auto hexVal = [](char c) -> int {
+        if (c >= '0' && c <= '9') return c - '0';
+        if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+        if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+        return -1;
+    };
+    // NOTE: operator[] not charAt() — the sim String shim has no charAt.
+    for (uint8_t i = 0; i < 3; i++) {
+        int hi = hexVal(s[2 * i]);
+        int lo = hexVal(s[2 * i + 1]);
+        if (hi < 0 || lo < 0) return false;
+        out[i] = (uint8_t)((hi << 4) | lo);
+    }
+    return true;
+}
+
+void handleElm()
+{
+    fetchElmCfg();
+    webServer.setContentLength(CONTENT_LENGTH_UNKNOWN);
+    webServer.send(200, "text/html", "");
+    pageHead("ELM327 settings");
+    String b;
+    if (!elmCfg.ok) {
+        b = "<p class='warn'>M2 unreachable.</p>";
+    } else {
+        b += "<p>Resolved protocol: <b>";
+        b += elmProtoName(elmCfg.active);
+        b += "</b>";
+        if (elmCfg.active == 0) b += " (none yet — auto-detect runs on the next OBD command)";
+        b += ".</p>";
+        b += "<form method='POST' action='/elm_set'>";
+        b += "Protocol (ATSP): <select name='proto'>" +
+             elmProtoOptions(elmCfg.proto) + "</select><br>";
+        b += "<h2>Response formatting</h2>";
+        b += elmFlagBox("echo", "Echo (ATE)", elmCfg.flags & 0x01);
+        b += elmFlagBox("lf", "Linefeeds (ATL)", elmCfg.flags & 0x02);
+        b += elmFlagBox("hdr", "Headers (ATH)", elmCfg.flags & 0x04);
+        b += elmFlagBox("spc", "Spaces (ATS)", elmCfg.flags & 0x08);
+        b += "<h2>Timing</h2>";
+        b += "Timeout (ATST, 4&nbsp;ms units, 0..255): <input name='st' size='5' value='" +
+             String(elmCfg.st) + "'><br>";
+        b += "Adaptive timing (ATAT): <select name='adapt'>";
+        for (uint8_t i = 0; i <= 2; i++) {
+            b += "<option value='" + String(i) + "'";
+            if (i == elmCfg.adapt) b += " selected";
+            b += ">" + String(i) + "</option>";
+        }
+        b += "</select><br>";
+        b += "<h2>CAN framing</h2>";
+        b += elmFlagBox("along", "Allow long (&gt;7 byte) messages (ATAL)", elmCfg.flags & 0x10);
+        b += elmFlagBox("caf", "CAN auto-formatting (ATCAF)", elmCfg.flags & 0x20);
+        b += elmFlagBox("cfc", "CAN flow control (ATCFC)", elmCfg.flags & 0x40);
+        b += elmFlagBox("txset", "TX header override active (ATSH)", elmCfg.txSet);
+        b += "TX header (hex): <input name='txid' size='10' value='" + hex8(elmCfg.txId) + "'><br>";
+        b += elmFlagBox("rxset", "RX filter active (ATCRA/ATCF)", elmCfg.rxSet);
+        b += "RX filter (hex): <input name='rxfilt' size='10' value='" + hex8(elmCfg.rxFilt) + "'><br>";
+        b += "RX mask (hex): <input name='rxmask' size='10' value='" + hex8(elmCfg.rxMask) + "'><br>";
+        b += "<h2>J1850 / K-line headers (ATSH)</h2>";
+        b += "J1850 header (ATSH, 6 hex digits): <input name='hdr1850' size='8' value='" + hex6(elmCfg.hdr1850) + "'><br>";
+        b += "K-line header (ATSH, 6 hex digits): <input name='hdrkline' size='8' value='" + hex6(elmCfg.hdrKline) + "'><br>";
+        b += "<p>The J1850 header persists across activations. The K-line header "
+             "resets to the per-protocol default on the next successful K-line "
+             "bus activation (9141 &rarr; 686AF1, KWP &rarr; C133F1). ATZ resets "
+             "both to 686AF1. So: set the K-line header only while the K-line "
+             "bus is already active (after an OBD command on it) — and do not "
+             "set protocol + K-line header in the same submit, or the next "
+             "successful K-line activation wipes the header you just set.</p>";
+        b += "<h2>K-line</h2>";
+        b += elmFlagBox("kw", "Keyword checking (ATKW)", elmCfg.flags & 0x80);
+        char ab[3];
+        snprintf(ab, sizeof(ab), "%02X", elmCfg.isoAddr);
+        b += "Init address (ATIIA, hex): <input name='isoaddr' size='4' value='" + String(ab) + "'><br>";
+        b += "ISO baud (ATIB): <select name='isobaud'>";
+        const uint32_t bauds[] = {10400, 4800, 9600};
+        for (uint8_t i = 0; i < 3; i++) {
+            b += "<option value='" + String(bauds[i]) + "'";
+            if (bauds[i] == elmCfg.isoBaud) b += " selected";
+            b += ">" + String(bauds[i]) + "</option>";
+        }
+        b += "</select><br>";
+        b += "<p>A connected app (Torque, etc.) sends its own AT init on every "
+             "connect and overrides these. This page sets the live values for "
+             "manual use; ATZ still resets to power-on defaults. STN mode "
+             "shares the ELM core, so changes apply there too.</p>";
+        b += "<button>Apply</button></form>";
+    }
+    webServer.sendContent(b);
+    pageFoot();
+    webServer.sendContent("");
+}
+
+void handleElmSet()
+{
+    if (!requireRole(auth::Role::OPERATOR)) {
+        denyPage(auth::Role::OPERATOR);
+        return;
+    }
+    uint8_t req[29];
+    bool bad = false;
+    long pv = webServer.hasArg("proto") ? webServer.arg("proto").toInt() : 0;
+    // Valid ATSP values: 0=auto, 1-9, 0xB, 0xC, 0xD SWCAN (vA23.0
+    // Stage 1; no 0xA; the M2 re-validates). Without 13 here the GUI
+    // would reject D — and a form submit after ATSP D would silently
+    // revert the protocol, since no dropdown option would be selected.
+    bool pvOk = (pv == 0) || (pv >= 1 && pv <= 9) || pv == 11 || pv == 12 || pv == 13;
+    if (!pvOk) bad = true;
+    req[0] = (uint8_t)pv;
+    uint8_t fl = 0;
+    if (webServer.hasArg("echo")) fl |= 0x01;
+    if (webServer.hasArg("lf")) fl |= 0x02;
+    if (webServer.hasArg("hdr")) fl |= 0x04;
+    if (webServer.hasArg("spc")) fl |= 0x08;
+    if (webServer.hasArg("along")) fl |= 0x10;
+    if (webServer.hasArg("caf")) fl |= 0x20;
+    if (webServer.hasArg("cfc")) fl |= 0x40;
+    if (webServer.hasArg("kw")) fl |= 0x80;
+    req[1] = fl;
+    long stv = webServer.hasArg("st") ? webServer.arg("st").toInt() : 32;
+    if (stv < 0 || stv > 255) bad = true;
+    req[2] = (uint8_t)stv;
+    long adv = webServer.hasArg("adapt") ? webServer.arg("adapt").toInt() : 1;
+    if (adv < 0 || adv > 2) bad = true;
+    req[3] = (uint8_t)adv;
+    char* e;
+    uint32_t txId = 0, rxFilt = 0, rxMask = 0;
+    // Empty hex fields are rejected, mirroring ATSH/ATIIA ('?').
+    if (webServer.hasArg("txid")) {
+        String s = webServer.arg("txid");
+        s.trim();
+        if (s.length() == 0) bad = true;
+        else {
+            txId = (uint32_t)strtoul(s.c_str(), &e, 16);
+            if (*e != '\0' || txId > 0x1FFFFFFFUL) bad = true;
+        }
+    }
+    req[4] = (uint8_t)(txId & 0xFF); req[5] = (uint8_t)((txId >> 8) & 0xFF);
+    req[6] = (uint8_t)((txId >> 16) & 0xFF); req[7] = (uint8_t)((txId >> 24) & 0xFF);
+    req[8] = webServer.hasArg("txset") ? 1 : 0;
+    if (webServer.hasArg("rxfilt")) {
+        String s = webServer.arg("rxfilt");
+        s.trim();
+        if (s.length() == 0) bad = true;
+        else {
+            rxFilt = (uint32_t)strtoul(s.c_str(), &e, 16);
+            if (*e != '\0' || rxFilt > 0x1FFFFFFFUL) bad = true;
+        }
+    }
+    req[9] = (uint8_t)(rxFilt & 0xFF); req[10] = (uint8_t)((rxFilt >> 8) & 0xFF);
+    req[11] = (uint8_t)((rxFilt >> 16) & 0xFF); req[12] = (uint8_t)((rxFilt >> 24) & 0xFF);
+    if (webServer.hasArg("rxmask")) {
+        String s = webServer.arg("rxmask");
+        s.trim();
+        if (s.length() == 0) bad = true;
+        else {
+            rxMask = (uint32_t)strtoul(s.c_str(), &e, 16);
+            if (*e != '\0' || rxMask > 0x1FFFFFFFUL) bad = true;
+        }
+    }
+    req[13] = (uint8_t)(rxMask & 0xFF); req[14] = (uint8_t)((rxMask >> 8) & 0xFF);
+    req[15] = (uint8_t)((rxMask >> 16) & 0xFF); req[16] = (uint8_t)((rxMask >> 24) & 0xFF);
+    req[17] = webServer.hasArg("rxset") ? 1 : 0;
+    uint8_t isoAddr = 0x33;
+    if (webServer.hasArg("isoaddr")) {
+        String s = webServer.arg("isoaddr");
+        s.trim();
+        if (s.length() == 0) bad = true;
+        else {
+            long v = strtol(s.c_str(), &e, 16);
+            if (*e != '\0' || v < 0 || v > 0xFF) bad = true;
+            else isoAddr = (uint8_t)v;
+        }
+    }
+    req[18] = isoAddr;
+    long ibv = webServer.hasArg("isobaud") ? webServer.arg("isobaud").toInt() : 10400;
+    if (ibv != 10400 && ibv != 4800 && ibv != 9600) bad = true;
+    uint32_t ib = (uint32_t)ibv;
+    req[19] = (uint8_t)(ib & 0xFF); req[20] = (uint8_t)((ib >> 8) & 0xFF);
+    req[21] = (uint8_t)((ib >> 16) & 0xFF); req[22] = (uint8_t)((ib >> 24) & 0xFF);
+    // vA7.0 ATSH headers: exactly 6 hex digits each. Empty, missing,
+    // or malformed -> bad input, nothing changed (same rule as the
+    // other hex fields above).
+    uint8_t h1850[3] = {0x68, 0x6A, 0xF1}, hKline[3] = {0x68, 0x6A, 0xF1};
+    if (webServer.hasArg("hdr1850")) {
+        String s = webServer.arg("hdr1850");
+        s.trim();
+        if (!parseHdr6(s, h1850)) bad = true;
+    } else {
+        bad = true;
+    }
+    if (webServer.hasArg("hdrkline")) {
+        String s = webServer.arg("hdrkline");
+        s.trim();
+        if (!parseHdr6(s, hKline)) bad = true;
+    } else {
+        bad = true;
+    }
+    // Set indices are one lower than get indices (no activeProto on
+    // set): hdr1850 at [23..25], hdrKline at [26..28].
+    req[23] = h1850[0]; req[24] = h1850[1]; req[25] = h1850[2];
+    req[26] = hKline[0]; req[27] = hKline[1]; req[28] = hKline[2];
+    webServer.setContentLength(CONTENT_LENGTH_UNKNOWN);
+    webServer.send(200, "text/html", "");
+    pageHead("ELM327 settings");
+    String b;
+    if (bad) {
+        b = "<p class='warn'>Bad value in the form; nothing was changed.</p>";
+    } else {
+        uint8_t resp[64]; uint8_t rlen = 0;
+        bool ok = mmcTransact(mmc::CMD_ELM_CFG, req, sizeof(req), resp,
+                              sizeof(resp), rlen);
+        if (ok && rlen >= 2 && resp[1] == mmc::ST_OK)
+            b = "<p>ELM settings applied.</p>";
+        else
+            b = "<p class='warn'>Failed: M2 unreachable or rejected a value.</p>";
+    }
+    b += "<p><a href='/elm'>Back</a></p>";
+    webServer.sendContent(b);
+    pageFoot();
+    webServer.sendContent("");
 }
 
 void handleObd2()
@@ -2852,11 +3874,28 @@ bool progSendRaw(uint8_t svc, const uint8_t* params, uint8_t nParams,
     req[1] = svc;
     for (uint8_t i = 0; i < nParams; i++) req[2 + i] = params[i];
     uint8_t resp[64]; uint8_t rlen = 0;
-    bool ok = mmcTransact(mmc::CMD_PROG_TX, req, (uint8_t)(1 + nParams),
+    // vA33.0 (vA27 Tier A M22 port): the frame is
+    // [svcLen][svc][params...] = 2 + nParams bytes. The old
+    // (1 + nParams) omitted the svcLen byte itself, so the M2
+    // rejected every web PROG raw step with ST_BAD_ARG and the
+    // last parameter byte was never transmitted. Buffer stays
+    // safe: req[34], max plen 2+32 = 34.
+    bool ok = mmcTransact(mmc::CMD_PROG_TX, req, (uint8_t)(2 + nParams),
                           resp, sizeof(resp), rlen, timeoutMs);
     if (!ok) { out = "<span class='warn'>M2 did not answer.</span>"; return false; }
     if (rlen < 2 || resp[1] != mmc::ST_OK) {
-        out = "<span class='warn'>Rejected: switch the M2 to PROG mode first.</span>";
+        // Surface the M2's actual status byte instead of asserting
+        // a mode error for every rejection — a ST_BAD_ARG while
+        // already in PROG mode must not tell the user to switch
+        // to PROG mode first. And never print a status byte that
+        // never arrived (rlen < 2).
+        if (rlen >= 2) {
+            out = "<span class='warn'>Rejected (M2 status 0x";
+            out += String(resp[1], HEX);
+            out += "): check the service/params (and that the M2 is in PROG mode).</span>";
+        } else {
+            out = "<span class='warn'>Rejected: no status byte from the M2; check PROG mode.</span>";
+        }
         return false;
     }
     uint8_t nResp = (rlen > 2) ? resp[2] : 0;
@@ -2903,7 +3942,7 @@ void handleProg()
          "<b>READ BEFORE FLASHING</b> (full case: docs/SAFETY_REVIEW.md)<br>"
          "&bull; A wrong image, wrong address, power loss, or bus disruption can "
          "<b>brick the ECU</b>. First flash against a spare/bench ECU.<br>"
-         "&bull; Entering PROG auto-suspends the MITM rule table (a bridge that "
+         "&bull; Arming PROG auto-suspends the MITM rule table (a bridge that "
          "rewrites flash bytes is a brick vector). Rules are <b>not</b> restored "
          "on exit — re-add them deliberately.<br>"
          "&bull; Every destructive step needs its confirm checkbox. Erase/download "
@@ -2940,7 +3979,7 @@ void handleProg()
         b += "<tr><td>Bytes / chunks sent</td><td>" + String(progSt.bytesRx) +
              " / " + String(progSt.chunksRx) + "</td></tr>";
         b += "<tr><td>TX CRC32</td><td>0x" + String(ch) + "</td></tr>";
-        b += "<tr><td>MITM rules suspended on entry</td><td>" +
+        b += "<tr><td>MITM rules suspended on arm</td><td>" +
              String(progSt.mitmSuspended) + "</td></tr></table>";
 
         b += "<h2>1. Addressing / bus</h2>"
@@ -3413,7 +4452,7 @@ void handleAuthLogin()
     } else {
         String tok = auth::newSession(r);
         webServer.sendHeader("Set-Cookie",
-                             "M2SB_SESS=" + tok + "; Path=/; HttpOnly");
+                             "M2SB_SESS=" + tok + "; Path=/; HttpOnly; SameSite=Lax");
         webServer.send(200, "text/html", "");
         pageHead("Authentication");
         webServer.sendContent("<p>Logged in as <b>" + String(auth::roleName(r)) +
@@ -3426,7 +4465,7 @@ void handleAuthLogin()
 void handleAuthLogout()
 {
     auth::logoutWeb();
-    webServer.sendHeader("Set-Cookie", "M2SB_SESS=; Path=/; Max-Age=0");
+    webServer.sendHeader("Set-Cookie", "M2SB_SESS=; Path=/; Max-Age=0; SameSite=Lax");
     webServer.setContentLength(CONTENT_LENGTH_UNKNOWN);
     webServer.send(200, "text/html", "");
     pageHead("Authentication");
@@ -3446,14 +4485,26 @@ void handlePair()
          String(auth::configured() ? "set" : "NOT SET") + "</b><br>";
     b += "Pairing window: <b>" + String(pair_::open() ? "OPEN" : "closed") +
          "</b></p>";
+    // B7: devices whose admin was set before this change and that never
+    // changed the AP password still run the factory default — banner
+    // it until /wifi changes it.
+    if (auth::configured() && prefs.getString("ap_pass", "").length() == 0)
+        b += "<p class='warn'>AP password is still the factory default — "
+             "change it on <a href='/wifi'>WiFi</a>.</p>";
     if (canSet) {
         b += "<form method='POST' action='/pair_set'>"
              "New admin password (8+ chars): "
              "<input name='pw1' type='password' size='24'><br>"
              "Repeat: <input name='pw2' type='password' size='24'><br>"
              "Operator password (optional, empty = unchanged): "
-             "<input name='opr' type='password' size='24'><br>"
-             "<button>Set passwords</button></form>";
+             "<input name='opr' type='password' size='24'><br>";
+        // B7: first admin setup MUST also set a new AP password — the
+        // factory default must not survive admin setup.
+        if (!auth::configured())
+            b += "New AP password (WPA2, 8+ chars, required on first "
+                 "admin setup): "
+                 "<input name='ap_pass' type='password' size='24'><br>";
+        b += "<button>Set passwords</button></form>";
     } else {
         b += "<p class='warn'>Hold the M2's Button2 for 3 s to open the "
              "pairing window, then reload this page.</p>";
@@ -3474,6 +4525,8 @@ void handlePairSet()
     String pw1 = webServer.hasArg("pw1") ? webServer.arg("pw1") : "";
     String pw2 = webServer.hasArg("pw2") ? webServer.arg("pw2") : "";
     String opr = webServer.hasArg("opr") ? webServer.arg("opr") : "";
+    String apPass = webServer.hasArg("ap_pass") ? webServer.arg("ap_pass") : "";
+    bool firstAdmin = !auth::configured();
     webServer.setContentLength(CONTENT_LENGTH_UNKNOWN);
     webServer.send(200, "text/html", "");
     pageHead("Pairing");
@@ -3482,7 +4535,15 @@ void handlePairSet()
         b = "<p class='warn'>Refused: pairing window is not open.</p>";
     } else if (pw1.length() < 8 || pw1 != pw2) {
         b = "<p class='warn'>Refused: passwords must match and be 8+ chars.</p>";
+    } else if (firstAdmin && apPass.length() < 8) {
+        // B7: force an AP-password change on first admin setup. The
+        // factory default ("M2SuperB!") must not remain once an admin
+        // exists; later resets leave ap_pass unchanged unless given.
+        b = "<p class='warn'>Refused: first admin setup must also set a "
+            "new AP password (8+ chars) — the factory default must not "
+            "remain.</p>";
     } else {
+        if (apPass.length() >= 8) prefs.putString("ap_pass", apPass);
         auth::setPw("adm", pw1);
         if (opr.length() > 0) {
             if (opr.length() < 8)
@@ -3548,6 +4609,7 @@ void handleClientsRelease()
         return;
     }
     own::release();
+    mmc::txFilterReset();  // vA27.0 (C02): no held F1 survives the release
     webServer.setContentLength(CONTENT_LENGTH_UNKNOWN);
     webServer.send(200, "text/html", "");
     pageHead("Clients");
@@ -3558,21 +4620,46 @@ void handleClientsRelease()
 
 void handleOta()
 {
+    // B7: the OTA page no longer renders unauthenticated. NOTE: a
+    // requireRole(VIEWER) gate would be a no-op here — unauthenticated
+    // requests already ARE the VIEWER role — so the gate is OPERATOR,
+    // the lowest logged-in role. The upload POST gate (ADMIN, at
+    // UPLOAD_FILE_START) is untouched and remains the real control.
+    if (!requireRole(auth::Role::OPERATOR)) { denyPage(auth::Role::OPERATOR); return; }
     webServer.setContentLength(CONTENT_LENGTH_UNKNOWN);
     webServer.send(200, "text/html", "");
     pageHead("OTA firmware update");
     String b;
     b += "<table><tr><th>Item</th><th>Value</th></tr>";
     b += "<tr><td>Device</td><td>" + appl::devIdStr + "</td></tr>";
-    b += "<tr><td>Installed OTA version</td><td><b>" +
+    b += "<tr><td>Installed OTA version (confirmed)</td><td><b>" +
          String(ota::storedVer()) + "</b></td></tr>";
+    if (ota::pendingVer() != 0)
+        b += "<tr><td>Staged version (pending first boot)</td><td><b>" +
+             String(ota::pendingVer()) +
+             "</b> — confirms into the installed version on the first "
+             "boot of the new image.</td></tr>";
     b += "<tr><td>Signing key fingerprint</td><td><code>" +
          String(OTA_KEY_FP) + "</code></td></tr>";
+    b += "<tr><td>Last uploaded image build</td><td><code>" +
+         prefs.getString("ota_last_id", "(none)") +
+         "</code> (device build: <code>" FW_VERSION " " FW_GIT_SHA
+         "</code> — logged, not enforced)</td></tr>";
     b += "<tr><td>Last OTA result</td><td>";
     uint32_t last = prefs.getUInt("ota_last", 0);
     b += (last == 1 ? "ok" : last == 2 ? "<span class='warn'>failed</span>"
                                        : "none yet");
-    b += "</td></tr></table>";
+    b += "</td></tr>";
+    // vA33.0 (M1): a confirm mismatch leaves this set until the
+    // next successful confirm, so a silently discarded pending
+    // version can no longer hide behind a stale "ok".
+    if (prefs.getBool("ota_confirm_fail", false))
+        b += "<tr><td>Boot confirm</td><td><span class='warn'>FAILED: "
+             "staged image did not match its pending build_id; "
+             "pending version discarded, installed version unchanged. "
+             "The next OTA check must not accept a rollback below "
+             "the running version.</span></td></tr>";
+    b += "</table>";
     b += "<h2>Install signed image</h2>"
          "<form method='POST' action='/ota_upload' enctype='multipart/form-data'>"
          "<input type='file' name='ota' accept='.ota'> "
@@ -3580,11 +4667,23 @@ void handleOta()
          "<p>Build the package on your machine:<br><code>python3 "
          "scripts/sign_ota.py --bin .pio/build/superb/firmware.bin "
          "--version N --key ~/.ota-keys/superb_ota_priv.pem "
-         "--out superb-ota-vN.ota</code></p>"
-         "<p>The image is signature-checked (ECDSA P-256) and "
-         "version-checked (must exceed the installed version — "
-         "anti-rollback) <b>before</b> it can become bootable. A failed "
-         "check aborts the update; the running firmware is untouched.</p>";
+         "--out superb-ota-vN.ota</code><br>"
+         "(build stamp defaults from VERSION + git; the signer also "
+         "checks its key against the baked public key before signing)</p>"
+         "<p>Package format v2: <code>M2SBOTA1 | version u32 LE | "
+         "image_len u32 LE | sig_len u16 LE | id_len u8 | build_id | "
+         "DER ECDSA P-256 signature | image</code>. The image is "
+         "signature-checked (DER ECDSA P-256) and version-checked "
+         "(must exceed the installed version — anti-rollback) "
+         "<b>before</b> it can become bootable. A failed check aborts "
+         "the update; the running firmware is untouched, and the "
+         "installed version is unchanged, so a same-version retry "
+         "succeeds.</p>"
+         "<p class='warn'>Anti-rollback holds ONLY while NVS survives: "
+         "a USB reflash that wipes/recreates NVS resets the stored "
+         "version to 0, after which any previously signed package is "
+         "acceptable again. This is not secure-boot/eFuse rollback "
+         "resistance.</p>";
     b += "<h2>Reboot</h2><form method='POST' action='/ota_reboot'>"
          "<button>Reboot SuperB</button></form>";
     b += "<h2>Recovery</h2><p>If an update ever leaves the SuperB unbootable, "
@@ -3616,6 +4715,10 @@ void handleOtaUploadData()
         ota::up.error = false;
         ota::up.msg = "";
         ota::up.headN = 0;
+        ota::up.headTotal = 0;
+        ota::up.sigLen = 0;
+        ota::up.idLen = 0;
+        ota::up.buildId[0] = '\0';
         ota::up.begun = false;
         ota::up.version = 0;
         ota::up.imgLen = 0;
@@ -3625,16 +4728,76 @@ void handleOtaUploadData()
         pwr::markActivity();  // Phase 11: an in-progress upload is activity
         const uint8_t* d = up.buf;
         size_t n = up.currentSize;
-        while (n > 0 && ota::up.headN < sizeof(ota::up.head)) {
-            ota::up.head[ota::up.headN++] = *d++;
-            n--;
+        // B1 variable-length header: first accumulate the 19 fixed
+        // bytes, learn sigLen/idLen, then accumulate build_id + DER
+        // sig. The running SHA covers header_fixed || build_id ||
+        // image — never the signature itself.
+        while (n > 0 && (ota::up.headTotal == 0 || ota::up.headN < ota::up.headTotal)) {
+            if (ota::up.headTotal == 0) {
+                // Still in the fixed header; never overrun head[].
+                size_t room = sizeof(ota::up.head) - ota::up.headN;
+                size_t want = ota::HDR_LEN - ota::up.headN;
+                size_t take = n < want ? n : want;
+                if (take > room) take = room;
+                memcpy(ota::up.head + ota::up.headN, d, take);
+                ota::up.headN += (uint8_t)take;
+                d += take;
+                n -= take;
+                if (ota::up.headN < ota::HDR_LEN) return;  // fixed header incomplete
+                if (memcmp(ota::up.head, "M2SBOTA1", 8) != 0) {
+                    ota::fail("bad magic (not a SuperB OTA package)");
+                    return;
+                }
+                ota::up.sigLen = (uint16_t)ota::up.head[16] |
+                                 ((uint16_t)ota::up.head[17] << 8);
+                ota::up.idLen = ota::up.head[18];
+                if (ota::up.sigLen < ota::SIG_MIN || ota::up.sigLen > ota::SIG_MAX ||
+                    ota::up.idLen > ota::ID_MAX) {
+                    ota::fail("bad OTA header (sig/id length) — old raw-sig "
+                              "packages are rejected; re-sign with current "
+                              "sign_ota.py");
+                    return;
+                }
+                ota::up.headTotal = (uint16_t)(ota::HDR_LEN + ota::up.idLen +
+                                               ota::up.sigLen);
+                if (ota::up.headTotal > sizeof(ota::up.head)) {
+                    ota::fail("bad OTA header (total too large)");
+                    return;
+                }
+            } else {
+                size_t want = ota::up.headTotal - ota::up.headN;
+                size_t take = n < want ? n : want;
+                memcpy(ota::up.head + ota::up.headN, d, take);
+                ota::up.headN += (uint8_t)take;
+                d += take;
+                n -= take;
+                if (ota::up.headN < ota::up.headTotal) return;  // id+sig incomplete
+            }
         }
-        if (ota::up.headN < sizeof(ota::up.head)) return;  // header incomplete
-        if (!ota::up.begun) {
-            if (memcmp(ota::up.head, "M2SBOTA1", 8) != 0) {
-                ota::fail("bad magic (not a SuperB OTA package)");
+        // Header still incomplete (chunk ended mid-header): wait for
+        // more bytes — never parse or begin staging on a partial head.
+        if (ota::up.headTotal == 0 || ota::up.headN < ota::up.headTotal) return;
+        // vA33.0 (vA27 Tier A N1 port): after the header-length
+        // checks, reject an empty build_id or any byte outside
+        // [A-Za-z0-9._-]. The old code copied the id verbatim into
+        // NVS and interpolated it unescaped into /api/status JSON
+        // and /ota HTML, and an empty id fell into the
+        // unconditional-confirm fallback. Charset mirrors the
+        // M2-stamp check.
+        {
+            bool badId = (ota::up.idLen == 0);
+            for (uint8_t i = 0; !badId && i < ota::up.idLen; i++) {
+                uint8_t b = ota::up.head[ota::HDR_LEN + i];
+                bool okCh = (b >= 'A' && b <= 'Z') || (b >= 'a' && b <= 'z') ||
+                            (b >= '0' && b <= '9') || b == '.' || b == '_' || b == '-';
+                if (!okCh) badId = true;
+            }
+            if (badId) {
+                ota::fail("bad OTA build_id");
                 return;
             }
+        }
+        if (!ota::up.begun) {
             uint32_t ver = (uint32_t)ota::up.head[8] |
                            ((uint32_t)ota::up.head[9] << 8) |
                            ((uint32_t)ota::up.head[10] << 16) |
@@ -3647,6 +4810,12 @@ void handleOtaUploadData()
                 ota::fail("anti-rollback: version not newer than installed");
                 return;
             }
+            // vA33.0 (M3): refuse staging onto a wrong-size flash
+            // chip before Update.begin() touches the partitions.
+            if (!ota::flashSizeOk) {
+                ota::fail("OTA refused: flash chip size mismatch (build assumes 4 MB)");
+                return;
+            }
             if (len < ota::MIN_IMG || len > ota::MAX_IMG) {
                 ota::fail("bad image length");
                 return;
@@ -3657,11 +4826,15 @@ void handleOtaUploadData()
             }
             ota::up.version = ver;
             ota::up.imgLen = len;
+            memcpy(ota::up.buildId, ota::up.head + ota::HDR_LEN, ota::up.idLen);
+            ota::up.buildId[ota::up.idLen] = '\0';
+            // Log (operator-visible on /ota), do not enforce: the
+            // incoming build stamp vs this device's own build stamp.
+            prefs.putString("ota_last_id", ota::up.buildId);
             mbedtls_sha256_init(&ota::up.sha);
             mbedtls_sha256_starts_ret(&ota::up.sha, 0);
-            // Signature covers header (16B) || image — not the sig itself.
             mbedtls_sha256_update_ret(&ota::up.sha, ota::up.head,
-                                      ota::HDR_LEN);
+                                      ota::HDR_LEN + ota::up.idLen);
             ota::up.begun = true;
         }
         if (n > 0) {
@@ -3689,24 +4862,31 @@ void handleOtaUploadData()
         uint8_t hash[32];
         mbedtls_sha256_finish_ret(&ota::up.sha, hash);
         mbedtls_sha256_free(&ota::up.sha);
-        if (!ota::verifySig(hash, ota::up.head + ota::HDR_LEN)) {
+        // Verify BEFORE Update.end() (ordering intact): a bad signature
+        // aborts and the image never becomes bootable. The DER sig
+        // sits after header_fixed + build_id in the head buffer.
+        if (!ota::verifySig(hash, ota::up.head + ota::HDR_LEN + ota::up.idLen,
+                            ota::up.sigLen)) {
             ota::fail("signature invalid (wrong key?)");
             return;
         }
-        // Reviewer m4: record the version BEFORE Update.end() commits the
-        // image. A power loss in the reverse order would boot the new
-        // image with a stale ota_ver, weakening the next anti-rollback
-        // check. (If end() then fails, a same-version retry is rejected —
-        // bump the version and retry; the old image still boots.)
-        prefs.putUInt("ota_ver", ota::up.version);
+        // B1 confirm-on-boot: ota_ver is NEVER written here. A failed
+        // end() leaves ota_ver untouched, so a same-version retry
+        // succeeds; a successful end() records only ota_pend, and
+        // setup() confirms it into ota_ver on the first boot of the
+        // new image.
         if (!Update.end() || Update.hasError()) {
             ota::fail("Update.end failed");
             return;
         }
+        prefs.putUInt("ota_pend", ota::up.version);
+        prefs.putString("ota_pend_id", ota::up.buildId);
         prefs.putUInt("ota_last", 1);
         ota::up.active = false;
         ota::up.msg = "verified + staged (version " +
-                      String(ota::up.version) + "); reboot to run it";
+                      String(ota::up.version) +
+                      "); reboot to run it — the version confirms on "
+                      "first boot of the new image";
     }
 }
 
@@ -3766,6 +4946,15 @@ void handlePower()
     b += " <span style='font-size:.85em'>(INFERRED calibration until per-unit measured)</span></td></tr>";
     b += "<tr><td>Sleep manager</td><td>" +
          String(pwr::enabled() ? "enabled" : "disabled") + "</td></tr>";
+    // vA30.0: SuperB-side M2-unresponsive note (see pwr namespace).
+    // The episode count is sticky until the SuperB reboots, so an
+    // episode the M2 watchdog later recovers from is still visible
+    // here — but episodes are not freeze proof (see pwr comment).
+    b += "<tr><td>M2 unresponsive (SuperB-side)</td><td>" +
+         String(pwr::m2Unresponsive ? "YES, now" : "no") +
+         ", episodes: " + String(pwr::unrespEpisodes) +
+         ", last at " + String(pwr::lastUnrespMs) +
+         " ms uptime</td></tr>";
     b += "<tr><td>Last wake cause</td><td>" +
          String(wakeCauseName(pwr::wakeCause)) + "</td></tr>";
     b += "<tr><td>Thresholds</td><td>sleep below " + String(pwr::vOff()) +
@@ -3896,7 +5085,7 @@ bool pumpClientToUart(WiFiClient& client, uint8_t idx)
     if (n > 0) {
         if (own::txAllowed(own::T::TCP, idx)) {
             pwr::markActivity();
-            mmc::uartWriteFiltered(pipeBuf, n);
+            mmc::uartWriteFiltered(pipeBuf, n, mmc::txSrcTcp(idx));
         } else {
             own::dropped(n);
         }
@@ -3915,7 +5104,7 @@ void pumpBtToUart()
     if (n > 0) {
         if (own::txAllowed(own::T::BT, 0)) {
             pwr::markActivity();
-            mmc::uartWriteFiltered(pipeBuf, n);
+            mmc::uartWriteFiltered(pipeBuf, n, mmc::txSrcBt());
         } else {
             own::dropped(n);
         }
@@ -3927,6 +5116,10 @@ void pumpBtToUart()
 namespace pwr {
 void netInit()
 {
+    // B7: the factory default below is reachable only on fresh NVS
+    // before any admin exists — first admin setup (handlePairSet)
+    // refuses to complete without a new AP password, and the /pair
+    // page banners a still-default AP password on older setups.
     String apPass = prefs.getString("ap_pass", "M2SuperB!");
     String staSsid = prefs.getString("sta_ssid", "");
     String staPass = prefs.getString("sta_pass", "");
@@ -3948,102 +5141,20 @@ void netInit()
 } // namespace
 
 // ============================================================================
-// Phase 12: log sink + supervision web UI (profiles, auto-detect, harness,
-// DBC, logs). LEAN by design: the SuperB flash budget is at 85.5%.
+// Phase 12: supervision web UI (profiles, auto-detect, harness, DBC).
+// LEAN by design: the SuperB flash budget is at 86.9% (1,708,864 B of the
+// 1,966,080 B app slot; guard: scripts/check_superb_size.py).
 //
-// Log sink: the M2 produces 23-byte log records into its RAM ring; this
-// side POLLS them (CMD_LOG_POLL, 2 per reply) and appends to SPIFFS with
-// rotation. Native binary is stored; GVRET/CRTD/CSV are converted at
-// download time. Privacy: logs may contain VINs — they stay local
-// (SPIFFS + web download only); nothing is uploaded anywhere.
+// NOTE (2026-10-15): the Phase 12 SPIFFS log sink was retired — see
+// docs/FLASH_WRITE_POLICY.md. Logs go to SD only, never internal flash.
 // ============================================================================
-namespace p12 {
-
-constexpr uint8_t REC_BYTES = 23;
-constexpr uint32_t LOG_FILE_MAX = 65536;  // 64 KB per file
-constexpr uint8_t LOG_FILE_N = 2;         // ping-pong (fits 192 KB SPIFFS)
-constexpr uint32_t LOG_POLL_MS = 500;
-
-bool sinkOn = false;
-File logFile;
-uint8_t logIdx = 0;
-uint32_t logBytes = 0;      // bytes in the current file
-uint32_t logRecords = 0;    // records persisted (all files)
-uint32_t logPollMiss = 0;   // poll transactions that failed
-uint32_t logWriteFail = 0;  // SPIFFS write failures
-uint32_t lastPoll = 0;
-
-void logPath(uint8_t i, char* out, size_t cap)
-{
-    snprintf(out, cap, "/logs/log_%02u.bin", i);
-}
-
-bool openLog(uint8_t i)
-{
-    char p[32];
-    logPath(i, p, sizeof(p));
-    if (logFile) logFile.close();
-    logFile = SPIFFS.open(p, "w");
-    logIdx = i;
-    logBytes = 0;
-    return (bool)logFile;
-}
-
-void rotateLog()
-{
-    uint8_t next = (logIdx + 1) % LOG_FILE_N;
-    char p[32];
-    logPath(next, p, sizeof(p));
-    SPIFFS.remove(p);  // make room; never silent (counted below)
-    if (!openLog(next)) logWriteFail++;
-}
-
-// Called from loop(). Polls the M2 and persists records.
-void sinkTick()
-{
-    if (!sinkOn) return;
-    uint32_t now = millis();
-    if (now - lastPoll < LOG_POLL_MS) return;
-    lastPoll = now;
-    if (!logFile && !openLog(0)) {
-        logWriteFail++;
-        return;
-    }
-    // Drain with repeated polls (1 record per reply — the mm payload cap
-    // is 48 bytes; 3 + 1*23 = 26 fits). Up to 4 polls per tick.
-    for (uint8_t p = 0; p < 4; p++) {
-        uint8_t resp[64];
-        uint8_t rlen = 0;
-        if (!mmcTransact(mmc::CMD_LOG_POLL, nullptr, 0, resp, sizeof(resp), rlen)) {
-            logPollMiss++;
-            return;
-        }
-        if (rlen < 3 || resp[0] != (mmc::CMD_LOG_POLL | 0x80) ||
-            resp[1] != mmc::ST_OK)
-            return;
-        uint8_t nRec = resp[2];
-        if (nRec == 0) return;  // drained
-        if (nRec != 1 || rlen < (uint8_t)(3 + REC_BYTES)) return;
-        const uint8_t* rec = resp + 3;
-        if (logFile.write(rec, REC_BYTES) != REC_BYTES) {
-            logWriteFail++;
-            continue;
-        }
-        logBytes += REC_BYTES;
-        logRecords++;
-        if (logBytes >= LOG_FILE_MAX) rotateLog();
-    }
-    logFile.flush();
-}
-
-}  // namespace p12
 
 // ---- Phase 12 web UI ----
 void handlePhase12()
 {
     webServer.setContentLength(CONTENT_LENGTH_UNKNOWN);
     webServer.send(200, "text/html", "");
-    pageHead("Profiles / Detect / Harness / Logs");
+    pageHead("Profiles / Detect / Harness");
     String b;
     // Profile info.
     uint8_t resp[64];
@@ -4093,19 +5204,6 @@ void handlePhase12()
     } else {
         b += "<p class='warn'>DBC info unavailable.</p>";
     }
-    // Log sink.
-    b += "<h2>Session logging</h2>";
-    b += "<p>Sink: <b>" + String(p12::sinkOn ? "ON" : "off") + "</b> · "
-         "records persisted: <b>" + String(p12::logRecords) + "</b> · "
-         "poll misses: <b>" + String(p12::logPollMiss) + "</b> · "
-         "write fails: <b>" + String(p12::logWriteFail) + "</b></p>";
-    b += "<form method='POST' action='/p12_logsink'>"
-         "<input type='submit' name='on' value='Sink on'> "
-         "<input type='submit' name='off' value='Sink off'></form>";
-    b += "<p><a href='/logs'>Browse / download logs</a> (native, GVRET, "
-         "CRTD, CSV)</p>";
-    b += "<p class='warn'>Privacy: logs may contain VINs and vehicle data. "
-         "They stay local — SPIFFS + web download only.</p>";
     webServer.sendContent(b);
     pageFoot();
     webServer.sendContent("");
@@ -4206,158 +5304,6 @@ void handleP12HarnessRun()
     webServer.sendContent("");
 }
 
-void handleP12LogSink()
-{
-    if (!requireRole(auth::Role::OPERATOR)) {
-        webServer.send(403, "text/plain", "forbidden");
-        return;
-    }
-    if (webServer.hasArg("on")) {
-        if (!p12::sinkOn) {
-            p12::sinkOn = true;
-            if (!p12::logFile) p12::openLog(0);
-        }
-    } else {
-        p12::sinkOn = false;
-        if (p12::logFile) p12::logFile.close();
-    }
-    webServer.sendHeader("Location", "/phase12");
-    webServer.send(303, "text/plain", "ok");
-}
-
-// Download one log file with format conversion.
-void handleLogDl()
-{
-    String f = webServer.arg("f");      // "00".."01"
-    String fmt = webServer.arg("fmt");  // native|gvret|crtd|csv
-    int idx = f.toInt();
-    if (idx < 0 || idx >= p12::LOG_FILE_N) {
-        webServer.send(400, "text/plain", "bad file");
-        return;
-    }
-    char path[32];
-    p12::logPath((uint8_t)idx, path, sizeof(path));
-    File fh = SPIFFS.open(path, "r");
-    if (!fh) {
-        webServer.send(404, "text/plain", "no such log");
-        return;
-    }
-    if (fmt == "native") {
-        webServer.sendHeader("Content-Disposition",
-                             ("attachment; filename=log_" + f + ".bin").c_str());
-        // Files are <= 64 KB; read-and-send works on real + sim WebServer.
-        String blob;
-        uint8_t chunk[256];
-        size_t n;
-        while ((n = fh.read(chunk, sizeof(chunk))) > 0)
-            for (size_t i = 0; i < n; i++) blob += (char)chunk[i];
-        fh.close();
-        webServer.send(200, "application/octet-stream", blob);
-        return;
-    }
-    // Converted formats: stream text built in RAM (files are <= 64 KB).
-    String out;
-    uint8_t rec[p12::REC_BYTES];
-    char line[128];
-    while (fh.read(rec, p12::REC_BYTES) == p12::REC_BYTES) {
-        uint32_t tsMs = (uint32_t)rec[0] | ((uint32_t)rec[1] << 8) |
-                        ((uint32_t)rec[2] << 16) | ((uint32_t)rec[3] << 24);
-        uint8_t bus = rec[4], dir = rec[5], kind = rec[6], ecu = rec[7];
-        uint16_t svc = rec[8] | ((uint16_t)rec[9] << 8);
-        int32_t val = (int32_t)((uint32_t)rec[10] | ((uint32_t)rec[11] << 8) |
-                                ((uint32_t)rec[12] << 16) | ((uint32_t)rec[13] << 24));
-        uint8_t rawLen = rec[14] > 8 ? 8 : rec[14];
-        char rawHex[17];
-        for (uint8_t i = 0; i < rawLen; i++)
-            snprintf(rawHex + i * 2, 3, "%02X", rec[15 + i]);
-        rawHex[rawLen * 2] = '\0';
-        if (fmt == "csv") {
-            snprintf(line, sizeof(line), "%lu,%u,%u,%u,%u,0x%04X,%ld,%s\r\n",
-                     (unsigned long)tsMs, bus, dir, kind, ecu, svc,
-                     (long)val, rawHex);
-            out += line;
-        } else if (fmt == "crtd") {
-            // SavvyCAN capture text. kind 0 carries a CAN frame (ID low
-            // 16 in svc — documented truncation); others become comments.
-            if (kind == 0) {
-                snprintf(line, sizeof(line), "(%lu.%03lu) can%u %X#%s\r\n",
-                         (unsigned long)(tsMs / 1000),
-                         (unsigned long)(tsMs % 1000), bus, svc, rawHex);
-            } else {
-                snprintf(line, sizeof(line),
-                         "# %lu kind=%u ecu=%u svc=0x%04X val=%ld %s\r\n",
-                         (unsigned long)tsMs, kind, ecu, svc, (long)val,
-                         rawHex);
-            }
-            out += line;
-        } else if (fmt == "gvret") {
-            // M2RET binary frame: F1 00 <tsUs LE32> <id LE32> <bus>
-            // <len> <data>. kind-0 only; others are skipped (binary has
-            // no comments). ID is the low 16 bits (record truncation).
-            if (kind != 0) continue;
-            uint8_t fr[16];
-            fr[0] = 0xF1;
-            fr[1] = 0x00;
-            uint32_t tsUs = tsMs * 1000UL;
-            fr[2] = tsUs & 0xFF; fr[3] = (tsUs >> 8) & 0xFF;
-            fr[4] = (tsUs >> 16) & 0xFF; fr[5] = (tsUs >> 24) & 0xFF;
-            fr[6] = svc & 0xFF; fr[7] = (svc >> 8) & 0xFF;
-            fr[8] = 0; fr[9] = 0;
-            fr[10] = bus;
-            fr[11] = rawLen;
-            for (uint8_t i = 0; i < rawLen; i++) fr[12 + i] = rec[15 + i];
-            // Accumulate as Latin-1 chars (binary-safe for String).
-            for (uint8_t i = 0; i < 12 + rawLen; i++) out += (char)fr[i];
-        } else {
-            webServer.send(400, "text/plain", "bad fmt");
-            fh.close();
-            return;
-        }
-    }
-    fh.close();
-    webServer.sendHeader("Content-Disposition",
-                         ("attachment; filename=log_" + f + "." + fmt).c_str());
-    webServer.send(200, "text/plain", out);
-}
-
-void handleLogs()
-{
-    webServer.setContentLength(CONTENT_LENGTH_UNKNOWN);
-    webServer.send(200, "text/html", "");
-    pageHead("Session logs");
-    String b;
-    b += "<p class='warn'>Logs may contain VINs and vehicle data — local "
-         "only, never uploaded.</p>";
-    b += "<table><tr><th>File</th><th>Size</th><th colspan='4'>Download</th></tr>";
-    for (uint8_t i = 0; i < p12::LOG_FILE_N; i++) {
-        char path[32], idx[4];
-        p12::logPath(i, path, sizeof(path));
-        snprintf(idx, sizeof(idx), "%02u", i);
-        b += "<tr><td>" + String(path) + "</td>";
-        if (SPIFFS.exists(path)) {
-            File fh = SPIFFS.open(path, "r");
-            size_t sz = fh.size();
-            fh.close();
-            b += "<td>" + String(sz) + " B</td>";
-            b += "<td><a href='/log_dl?f=" + String(idx) + "&fmt=native'>native</a></td>";
-            b += "<td><a href='/log_dl?f=" + String(idx) + "&fmt=crtd'>CRTD</a></td>";
-            b += "<td><a href='/log_dl?f=" + String(idx) + "&fmt=csv'>CSV</a></td>";
-            b += "<td><a href='/log_dl?f=" + String(idx) + "&fmt=gvret'>GVRET*</a></td>";
-        } else {
-            b += "<td colspan='5'>(empty)</td>";
-        }
-        b += "</tr>";
-    }
-    b += "</table>";
-    b += "<p>*GVRET download: kind-0 records as 0xF1 binary frames "
-         "(CAN ID low 16 bits — the 23-byte record truncates full 29-bit "
-         "IDs; see docs).</p>";
-    b += "<p><a href='/phase12'>back</a></p>";
-    webServer.sendContent(b);
-    pageFoot();
-    webServer.sendContent("");
-}
-
 void setup()
 {
     // Bee UART to the M2. 115200 is immutable.
@@ -4368,6 +5314,28 @@ void setup()
     digitalWrite(SUPERB_LED, LOW);
 
     prefs.begin(NVS_NS, false);
+
+    // B1 confirm-on-boot: if a staged OTA version is pending, this boot
+    // runs the newly staged image — confirm it into ota_ver now.
+    ota::confirmBoot();
+
+    // vA33.0 (vA27 Tier A M3 port, interim): the build assumes a
+    // 4 MB flash module (partitions/superb_ota_4m.csv) with no
+    // runtime check. Compare the actual chip size and refuse OTA
+    // staging on mismatch. Sim has no ESP flash API, so this is
+    // guarded out there. Tier B still owed: verify the module
+    // size on hardware (esptool flash_id), record it, then pin it.
+#ifndef SIM_SUPERB
+    {
+        uint32_t flashSize = ESP.getFlashChipSize();
+        ota::flashSizeOk = (flashSize == 4UL * 1024UL * 1024UL);
+        if (!ota::flashSizeOk) {
+            Serial.print(F("WARNING: SuperB flash chip size mismatch: got "));
+            Serial.print(flashSize);
+            Serial.println(F(" bytes, build assumes 4 MB — OTA staging refused."));
+        }
+    }
+#endif
 
     // Phase 11: device identity, pairing pin, ownership timeout, activity.
     appl::initIdentity();
@@ -4382,9 +5350,13 @@ void setup()
     webServer.on("/mode_set", HTTP_POST, handleModeSet);
     webServer.on("/settings", handleSettings);
     webServer.on("/settings_set", HTTP_POST, handleSettingsSet);
+    webServer.on("/log", handleLog);
+    webServer.on("/log_set", HTTP_POST, handleLogSet);
     webServer.on("/wifi", handleWifi);
     webServer.on("/wifi_set", HTTP_POST, handleWifiSet);
     webServer.on("/api/status", handleApiStatus);
+    webServer.on("/cap", handleCapGrant);
+    webServer.on("/cap_set", HTTP_POST, handleCapSet);
     // Phase 3: UDS + OBD2.
     webServer.on("/uds", handleUds);
     webServer.on("/uds_send", HTTP_POST, handleUdsSend);
@@ -4395,6 +5367,8 @@ void setup()
     webServer.on("/obd2_cfg", HTTP_POST, handleObd2Cfg);
     webServer.on("/obd2_ctl", HTTP_POST, handleObd2Ctl);
     webServer.on("/api/obd2", handleApiObd2);
+    webServer.on("/elm", handleElm);
+    webServer.on("/elm_set", HTTP_POST, handleElmSet);
     // Phase 4: MITM.
     webServer.on("/mitm", handleMitm);
     webServer.on("/mitm_rule_add", HTTP_POST, handleMitmRuleAdd);
@@ -4435,19 +5409,12 @@ void setup()
     webServer.on("/power", handlePower);
     webServer.on("/power_set", HTTP_POST, handlePowerSet);
     webServer.on("/power_sleep", HTTP_POST, handlePowerSleep);
-    // Phase 12: profiles / auto-detect / harness / logs.
+    // Phase 12: profiles / auto-detect / harness.
     webServer.on("/phase12", handlePhase12);
     webServer.on("/p12_profile_save", HTTP_POST, handleP12ProfileSave);
     webServer.on("/p12_profile_load", HTTP_POST, handleP12ProfileLoad);
     webServer.on("/p12_autodet_start", HTTP_POST, handleP12AutodetStart);
     webServer.on("/p12_harness_run", HTTP_POST, handleP12HarnessRun);
-    webServer.on("/p12_logsink", HTTP_POST, handleP12LogSink);
-    webServer.on("/logs", handleLogs);
-    webServer.on("/log_dl", handleLogDl);
-    // Phase 12: SPIFFS for the log sink (192 KB partition, Phase 11 table).
-    if (!SPIFFS.begin(true)) {
-        // Non-fatal: the sink just won't persist until the next boot.
-    }
     {
         // Session cookie for role lookup (real WebServer; sim keeps all).
         static const char* cookieHdr[] = { "Cookie" };
@@ -4465,7 +5432,10 @@ void loop()
     // Phase 11: BT disconnect releases ownership.
     static bool btWas = false;
     bool btNow = SerialBT.hasClient();
-    if (btWas && !btNow) own::onDisconnect(own::T::BT, 0);
+    if (btWas && !btNow) {
+        own::onDisconnect(own::T::BT, 0);
+        mmc::txFilterReset();  // vA27.0 (C02): no held F1 survives
+    }
     btWas = btNow;
 
     for (int i = 0; i < MAX_TCP_CLIENTS; i++) {
@@ -4487,7 +5457,9 @@ void loop()
         }
         if (slot < 0) {
             own::onDisconnect(own::T::TCP, 0);
-            tcpClients[0].stop(); slot = 0;
+            tcpClients[0].stop();
+            mmc::txFilterReset();  // vA27.0 (C02): evicted owner's F1 dies
+            slot = 0;
         }  // evict oldest
         tcpClients[slot] = newcomer;
     }
@@ -4499,8 +5471,8 @@ void loop()
     own::poll();    // ownership idle timeout
     pair_::poll();   // pairing window (Button2)
     pwr::poll();     // voltage / modem doze / light sleep
+    linkrep::poll();  // D9: forward BT/TCP link transitions to the M2 log
 
-    p12::sinkTick();  // Phase 12: log sink poll + SPIFFS rotation
 
     static uint32_t lastBlink = 0;
     static bool ledOn = false;

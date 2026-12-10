@@ -121,6 +121,11 @@ void pushFrameIsr(const volatile uint8_t* buf, uint8_t len)
 
 void endFrameIsr()
 {
+    // N28: a trailing partial byte is discarded with the frame (the
+    // byte itself is never pushed) — count it so it is not silent.
+    // A cleanly ended frame has bit == 0, so this fires only on a
+    // genuinely partial byte.
+    if (ist.bit > 0) countSymErr();
     if (ist.byteIdx > 0 || ist.bit > 0) {
         uint8_t tmp[FRAME_MAX];
         uint8_t n = ist.byteIdx;
@@ -143,9 +148,14 @@ inline void shiftBit(bool one)
 
 // ---- VPW RX edge classifier as an explicit state machine ----
 // IDLE: only an SOF (active 163-239us) enters IN_FRAME.
-// IN_FRAME: active pulses classify as EOF / EOD / data bit (long=1,
-//   short=0); passive pulses classify as data bit (short=1, long=0).
-// Anything out of window -> abortRxIsr() (counts symErr).
+// IN_FRAME: active pulses classify as EOF / EOD / data bit (C1 fix:
+//   long=0, short=1 — AN1731 Fig.2); passive pulses classify as data
+//   bit (short=0, long=1). A passive pulse longer than a data bit is
+//   NOT a data bit: it is the EOD/EOF/idle gap, so it ends the frame
+//   (endFrameIsr, C1 passive-gap path) instead of aborting it — the
+//   old abort here discarded every legally framed VPW message, whose
+//   trailing gap is passive. Anything else out of window ->
+//   abortRxIsr() (counts symErr).
 void vpwEdge(bool newHigh, unsigned long now)
 {
     unsigned long diff = now - ist.lastEdge;  // micros() wraps ~70min; fine
@@ -163,12 +173,50 @@ void vpwEdge(bool newHigh, unsigned long now)
         if (diff > VPW_RX_EOF_MIN) { endFrameIsr(); return; }       // EOF
         if (diff >= VPW_RX_EOD_MIN) { endFrameIsr(); return; }      // EOD (+IFR ignored)
         if (diff < VPW_RX_SHORT_MIN) { abortRxIsr(); return; }      // too short
-        shiftBit(diff >= VPW_RX_LONG_MIN);  // active long=1, short=0
+        shiftBit(diff < VPW_RX_LONG_MIN);  // active short=1, long=0
     } else {
-        if (diff <= VPW_RX_SHORT_MAX) shiftBit(true);        // passive short=1
-        else if (diff <= VPW_RX_LONG_MAX) shiftBit(false);   // passive long=0
-        else abortRxIsr();                                    // too long
+        if (diff <= VPW_RX_SHORT_MAX) shiftBit(false);       // passive short=0
+        else if (diff <= VPW_RX_LONG_MAX) shiftBit(true);    // passive long=1
+        else endFrameIsr();  // passive gap: EOD/EOF/idle, not a data bit
     }
+}
+
+// Passive-gap end-of-frame, checked from non-ISR code (transact's wait
+// loop and pollFrame): an edge-only ISR cannot by itself notice that
+// the bus has simply gone quiet after EOD. In-frame passive pulses are
+// at most 128us, so a passive stretch past VPW_RX_EOF_MIN (239us) can
+// only be the trailing EOD/EOF/idle gap. Interrupts are masked for the
+// check+end so a coincident edge cannot interleave with the state
+// reset; a pending CHANGE edge after re-enable is then handled as a
+// fresh IDLE/SOF edge, as it would have been anyway.
+void vpwEndOnPassiveGap()
+{
+    if (curProto != Proto::VPW) return;
+    noInterrupts();
+    if (ist.st == RxSt::IN_FRAME && !isActiveLevel(digitalRead(rxPin) == HIGH) &&
+        (unsigned long)(micros() - ist.lastEdge) > VPW_RX_EOF_MIN) {
+        endFrameIsr();
+    }
+    interrupts();
+}
+
+// vA28.0 (M12): PWM mirror of vpwEndOnPassiveGap. A PWM response on a
+// quiet bus otherwise sits in IN_FRAME forever — the edge ISR only
+// ends a frame on a subsequent edge with a passive gap over
+// PWM_RX_EOD_GAP (150us, INFERRED) — so transact() times out despite
+// a valid CRC-correct response sitting un-ended in the RX state.
+// Same masking discipline as the VPW version: the check+end runs
+// masked so a coincident edge cannot interleave with the reset.
+void pwmEndOnPassiveGap()
+{
+    // JPWM, not PWM: CMSIS defines PWM as a peripheral-base macro.
+    if (curProto != Proto::JPWM) return;
+    noInterrupts();
+    if (ist.st == RxSt::IN_FRAME && !isActiveLevel(digitalRead(rxPin) == HIGH) &&
+        (unsigned long)(micros() - ist.lastEdge) > PWM_RX_EOD_GAP) {
+        endFrameIsr();
+    }
+    interrupts();
 }
 
 // ---- PWM RX edge classifier as an explicit state machine ----
@@ -260,31 +308,57 @@ TxPh vpwTransmit(const uint8_t* frame, uint8_t len)
     if (!waitIdle(5)) return TxPh::BUS_BUSY;
     // SOF: active 200us.
     vpwDriveSpin(true, VPW_TX_SOF);
-    // DATA: passive symbol first (arbitration window, unmasked), then the
-    // masked active pulse.
+    // DATA (C1 rewrite, 2026-10-29): ONE pulse per bit, alternating
+    // polarity after SOF — the old code drove a passive pulse AND an
+    // active pulse per bit, which a one-bit-per-pulse receiver decodes
+    // as two bits. SOF leaves the bus active, so the first data pulse
+    // is passive, the next active, and so on. Width encodes the bit
+    // together with polarity (AN1731 Fig.2): passive short = 0,
+    // passive long = 1, active short = 1, active long = 0.
+    // Arbitration is checked only on passive pulses (the old window,
+    // unchanged): sensing active while we are passive means another
+    // node is driving, unless it is within tolerance of the pulse end.
+    bool nextActive = false;
     for (uint8_t bi = 0; bi < len; bi++) {
         uint8_t b = frame[bi];
         for (int8_t bit = 7; bit >= 0; bit--) {
             bool one = (b >> bit) & 1;
-            uint16_t passiveUs = one ? VPW_TX_LONG : VPW_TX_SHORT;
-            vpwDrive(false);
-            unsigned long ps = micros();
-            while ((unsigned long)(micros() - ps) < passiveUs) {
-                if (vpwSense()) {
-                    unsigned long remaining = passiveUs - (unsigned long)(micros() - ps);
-                    if (remaining > VPW_ARB_TOL) { vpwDrive(false); return TxPh::ARB_LOST; }
-                    break;  // within tolerance: resync, keep going
+            if (nextActive) {
+                uint16_t activeUs = one ? VPW_TX_SHORT : VPW_TX_LONG;
+                vpwDriveSpin(true, activeUs);
+            } else {
+                uint16_t passiveUs = one ? VPW_TX_LONG : VPW_TX_SHORT;
+                vpwDrive(false);
+                unsigned long ps = micros();
+                while ((unsigned long)(micros() - ps) < passiveUs) {
+                    if (vpwSense()) {
+                        unsigned long remaining = passiveUs - (unsigned long)(micros() - ps);
+                        if (remaining > VPW_ARB_TOL) { vpwDrive(false); return TxPh::ARB_LOST; }
+                        break;  // within tolerance: resync, keep going
+                    }
                 }
             }
-            uint16_t activeUs = one ? VPW_TX_SHORT : VPW_TX_LONG;
-            vpwDriveSpin(true, activeUs);
+            nextActive = !nextActive;
         }
     }
     // EOD: passive 200us with collision check (matafonoff behavior).
+    // vA28.0 (N26): activity here is NOT arbitration loss. By
+    // construction every data bit has already completed before EOD
+    // starts, so a node driving during EOD can only be an IFR
+    // (in-frame response) — and the RX side explicitly ignores IFR
+    // (vpwEdge EOD comment). The old ARB_LOST return turned a
+    // fully-sent frame into a TX failure, so transact() never ran
+    // the response wait and the response sat queued until the next
+    // transact cleared it. Log and continue to the response wait;
+    // genuine pre-completion loss is still caught (and still
+    // returns ARB_LOST) by the DATA-phase polls above.
     vpwDrive(false);
     unsigned long es = micros();
     while ((unsigned long)(micros() - es) < VPW_TX_EOD) {
-        if (vpwSense()) return TxPh::ARB_LOST;
+        if (vpwSense()) {
+            dbg::println(F("[j1850] EOD activity (IFR?): frame sent, continuing to response wait"));
+            break;
+        }
     }
     // IFS: passive 300us, no check (INFERRED).
     spinUs(VPW_TX_IFS);
@@ -563,6 +637,11 @@ bool transact(const uint8_t* tx, uint8_t txLen,
     uint32_t start = millis();
     uint8_t tmp[FRAME_MAX]; uint8_t n;
     while ((uint32_t)(millis() - start) < timeoutMs) {
+        // C1: deliver a response whose trailing gap is passive — the
+        // edge ISR alone cannot notice bus-quiet after EOD.
+        // vA28.0 (M12): same delivery for PWM (quiet-bus case).
+        vpwEndOnPassiveGap();
+        pwmEndOnPassiveGap();
         if (drainRaw(tmp, sizeof(tmp), n)) {
             if (n >= 2 && crc8(tmp, (uint8_t)(n - 1)) == tmp[n - 1]) {
                 // Phase 8: the response path honors the filter table too
@@ -585,6 +664,12 @@ bool pollFrame(uint8_t* buf, uint8_t cap, uint8_t& len)
 {
     len = 0;
     uint8_t raw[FRAME_MAX]; uint8_t n;
+    // C1: same passive-gap delivery as transact's wait loop; the mode
+    // loop calls pollFrame repeatedly, so a frame is delivered ~239us
+    // after EOD rather than at the next frame's SOF.
+    // vA28.0 (M12): same delivery for PWM.
+    vpwEndOnPassiveGap();
+    pwmEndOnPassiveGap();
     // Drain until a frame survives the monitor pipeline (or queue empty).
     while (drainRaw(raw, sizeof(raw), n)) {
         if (monitorPipeline(raw, n)) {

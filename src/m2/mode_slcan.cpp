@@ -2,6 +2,9 @@
 // See mode_slcan.h.
 
 #include "mode_slcan.h"
+#include "mode_manager.h"  // Tier A N6: modes::canBegin0/canEnd0 (no cycle:
+                           // mode_manager.h includes only Arduino.h; the
+                           // manager .cpp includes this header, not vice versa)
 #include "mm_channel.h"  // mm::Divert/divertByte (audit fix M-2)
 #include "busstat.h"
 #include "busfilter.h"
@@ -73,9 +76,16 @@ bool doOpen()
     if (open_) return true;
     if (!capgate::require(capgate::Grant::ALLOW_TRANSMIT, "SLCAN open"))
         return false;
-    // Pin-safety: 255 = no transceiver-enable pin driving (invariant).
-    if (!Can0.begin(speed, 255)) return false;
-    for (int f = 0; f < 7; f++) Can0.setRXFilter(f, 0, 0, false);
+    // Pin-safety: modes::canBegin0() passes 255 = no transceiver-enable
+    // pin driving (invariant), and records the begun flag so the
+    // manager's quiesceBuses() and busstat present stay consistent
+    // (Tier A N6 — SLCAN previously bypassed that bookkeeping).
+    if (!modes::canBegin0(speed)) return false;
+    // Tier A M16: promiscuous pattern, as in M2RET setPromiscuousMode()
+    // and ELM busActivate() — mailboxes 0-2 extended, 3-6 standard.
+    // The old all-standard loop made extended-frame RX unreachable even
+    // though extended TX worked.
+    for (int f = 0; f < 7; f++) Can0.setRXFilter(f, 0, 0, (f < 3));
     busstat::setPresent(busstat::Bus::CAN_BUS0, true);
     open_ = true;
     dbg::print(F("[slcan] open @"));
@@ -86,7 +96,9 @@ bool doOpen()
 void doClose()
 {
     if (!open_) return;
-    Can0.disable();
+    // Tier A N6: manager bookkeeping — canEnd0() disables only when the
+    // begun flag says this controller was begun, and clears the flag.
+    modes::canEnd0();
     busstat::setPresent(busstat::Bus::CAN_BUS0, false);
     open_ = false;
     dbg::println(F("[slcan] closed"));
@@ -95,6 +107,10 @@ void doClose()
 // Parse t/T/r/R transmit commands. Returns true on valid parse.
 bool parseTx(const char* line, bool ext, bool rtr)
 {
+    // Tier A M16: no TX on a closed channel — a t/T/r/R before 'O', or
+    // after 'C', used to call Can0.sendFrame() on a disabled controller.
+    // Callers reply BEL on false, matching the existing error path.
+    if (!open_) return false;
     size_t idChars = ext ? 8 : 3;
     size_t need = 1 + idChars + 1;  // cmd + id + len
     if (strlen(line) < need) return false;
@@ -104,6 +120,11 @@ bool parseTx(const char* line, bool ext, bool rtr)
         if (v > 0xF) return false;
         id = (id << 4) | v;
     }
+    // Reject identifiers that do not fit the frame format requested by
+    // the SLCAN command. Fixed-width hex syntax alone is not sufficient:
+    // t/r use 11-bit IDs, while T/R use 29-bit IDs.
+    if ((!ext && id > 0x7FFUL) || (ext && id > 0x1FFFFFFFUL))
+        return false;
     uint8_t len = hexVal(line[1 + idChars]);
     if (len > 8) return false;
     if (!rtr && strlen(line) < need + len * 2) return false;
@@ -154,8 +175,13 @@ void handleLine(char* line)
         case 'S':
             if (n == 2 && line[1] >= '0' && line[1] <= '8') {
                 speed = SPEEDS[line[1] - '0'];
-                if (open_) { doClose(); doOpen(); }
-                replyChar('z');
+                // Tier A M16: 'z' claims the reopen succeeded. When the
+                // channel was closed, 'S' only stages the speed (as
+                // before) — it does not claim a bus it did not open.
+                if (open_) {
+                    doClose();
+                    replyChar(doOpen() ? 'z' : 0x07);
+                } else replyChar('z');
             } else replyChar(0x07);
             break;
         case 't':
@@ -234,6 +260,16 @@ void begin()
 {
     open_ = false;
     linePos = 0;
+    // vA34.0 (vA27 Tier A M12 port): power-on defaults on every
+    // entry — the acceptance filter, timestamps, and speed used to
+    // survive exit/re-entry, so a reopened channel silently
+    // filtered frames and used stale settings the host never asked
+    // for. exit() deliberately does NOT reset these (a mode switch
+    // out and back re-runs begin()).
+    accMask = 0; accCode = 0; accExt = false;
+    timestamps = false; speed = 500000;
+    // vA27.0 (C02, review F3): no stale divert state survives re-entry.
+    divert.sawF1 = false; divert.sawF1At = 0; divert.binActive = false;
     dbg::println(F("[slcan] mode begin (channel closed until 'O')"));
 }
 
@@ -253,7 +289,17 @@ void loop()
         } else if (linePos < sizeof(lineBuf) - 1) {
             lineBuf[linePos++] = c;
         } else {
-            linePos = 0;  // overlong line: resync
+            // vA34.0 (vA27 Tier A N10 port, SLCAN half only):
+            // an overlong line used to be silently discarded, so
+            // the app waited until its own timeout with no
+            // indication the line was dropped. Reply BEL (0x07)
+            // and resync. (ELM half already present via vA28
+            // M09 — do NOT re-port it. Caveat from the report:
+            // some apps may treat an unsolicited BEL after
+            // garbage as a protocol error, though it is strictly
+            // more informative than silence.)
+            linePos = 0;
+            Serial.write((uint8_t)0x07);  // SLCAN replies go to the Bee link, like handleLine
         }
     }
     // Auto-emit RX frames (Lawicel streams them; P/A poll on demand).

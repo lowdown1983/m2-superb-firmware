@@ -32,8 +32,11 @@
 // owns the gate.
 //
 // Evidence: VERIFIED = compiles + pack pin citations. INFERRED = every
-// timing, the SLP_N polarity, the 5-baud GPIO/UART mux switchback, echo
-// behavior, and all ECU interactions.
+// timing, the SLP_N polarity, echo behavior, and all ECU interactions.
+// The GPIO/UART mux switchback is no longer INFERRED: after bit-bang
+// init, restoreUsartMux() in kline.cpp explicitly re-muxes PA11/PA13 to
+// PERIPH_A (C2 fix, 2026-10-29) — Serial.begin() alone does not do this
+// in framework-arduino-sam.
 
 #include <Arduino.h>
 
@@ -104,7 +107,14 @@ bool transact(const uint8_t* req, uint8_t reqLen,
 bool initSlow(uint8_t targetAddr = 0x33, uint8_t retries = 3, bool useL = false);
 // Fast init: 25 ms LOW / 25 ms HIGH wake, then StartCommunication at
 // 10400 baud; parses KB1/KB2 from the positive response.
-bool initFast(uint8_t retries = 3);
+// M31: targetAddr is the ECU target byte in StartCommunication.
+// targetAddr == 0 (the default) means "use the current target address"
+// as set by setAddrs() or a previous init — it is NOT a hardcoded
+// 0x33. Callers that have just changed the target (e.g. ATIIA) must
+// either call setAddrs() before initFast() or pass the new target
+// explicitly; initFast() alone cannot know about a caller-side
+// variable that was never handed to the driver.
+bool initFast(uint8_t targetAddr = 0, uint8_t retries = 3);
 Init initDone();
 
 // ---- protocol services (require a completed init) ----
@@ -126,6 +136,12 @@ bool testerPresent();
 // ---- configuration ----
 void setTiming(const Timing& t);
 void getTiming(Timing& t);
+// ATKW (Item 2.1): keyword verification on/off. Default ON (ELM power-on
+// default). When ON, initSlow/initFast accept only the known keyword
+// pairs listed in kline.cpp (INFERRED, secondary-sourced — NOT ISO
+// normative text); when OFF, any present keyword pair is accepted.
+// ELM pushes its ATKW state here on ATKW, begin(), and cfgSet restore.
+void setKwCheck(bool on);
 void setAddrs(uint8_t target, uint8_t tester);  // Phase 9/12 seam: matches
                                                 // the filter model's addr slot
 void getStatus(Status& s);

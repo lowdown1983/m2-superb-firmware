@@ -147,7 +147,11 @@ def test_m1_mode_mitm(mitm):
     print("PASS: mode mitm")
 
 
-def test_m2_drop_rule(mitm):
+def test_m2_drop_rule_readonly_passthrough(mitm):
+    # vA32.0 (M17 enforcement): under the MITM default READ_ONLY
+    # grant, a DROP rule must NOT drop -- frames forward unmodified.
+    # This test must run before test_m2_drop_rule escalates the
+    # grant (escalation is upward-only within a mode entry).
     m2, con = mitm
     send(m2, con, b"mitm clear\n", b"cleared")
     send(m2, con, b"mitm rule add 100 7FF a2b drop\n", b"rule added")
@@ -157,7 +161,31 @@ def test_m2_drop_rule(mitm):
     time.sleep(0.25)
     out = send(m2, con, b"mitm stats\n", b"drop A->B=")
     full = out + con.drain(0.3)
-    assert b"drop A->B=" in full
+    import re as _re
+    drop = int(_re.search(rb"drop A->B=(\d+)", full).group(1))
+    fwd = int(_re.search(rb"fwd A->B=(\d+)", full).group(1))
+    assert drop == 0, f"DROP rule dropped under READ_ONLY: {full[-400:]}"
+    assert fwd >= 3, f"denied DROP did not forward: {full[-400:]}"
+    print("PASS: drop rule inert under READ_ONLY (pass-through)")
+
+
+def test_m2_drop_rule(mitm):
+    m2, con = mitm
+    send(m2, con, b"mitm clear\n", b"cleared")
+    # vA32.0 (M17): escalate first -- the old test asserted only
+    # that the stats line exists, so it passed (drop A->B=0) even
+    # after enforcement made DROP inert under READ_ONLY.
+    send(m2, con, b"cap grant 1\n", b"Grant now: ALLOW_TRANSMIT")
+    send(m2, con, b"mitm rule add 100 7FF a2b drop\n", b"rule added")
+    for _ in range(3):
+        send(m2, con, b"can inject 0 100 DEADBEEF\n", b"OK inject")
+        time.sleep(0.05)
+    time.sleep(0.25)
+    out = send(m2, con, b"mitm stats\n", b"drop A->B=")
+    full = out + con.drain(0.3)
+    import re as _re
+    drop = int(_re.search(rb"drop A->B=(\d+)", full).group(1))
+    assert drop >= 3, f"DROP rule did not drop after escalation: {full[-400:]}"
     print("PASS: drop rule")
 
 

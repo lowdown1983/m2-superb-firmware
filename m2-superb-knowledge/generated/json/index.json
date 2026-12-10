@@ -1,0 +1,38 @@
+{
+  "pack": "m2-superb-knowledge",
+  "pack_version": "1.5.75",
+  "date": "2026-12-09",
+  "files": [
+    "_meta.json",
+    "bee-link.json",
+    "bom.json",
+    "conflicts.json",
+    "constraints.json",
+    "gaps.json",
+    "m2-pins.json",
+    "software.json",
+    "superb-conflicts.json",
+    "superb-pins.json",
+    "pin-lookup.json"
+  ],
+  "counts": {
+    "m2_pins": 96,
+    "m2_pseudo_pins": 12,
+    "m2_serial_ports": 5,
+    "superb_module_pins": 39,
+    "bee_mappings": 20,
+    "conflicts": 12,
+    "invariants": 14,
+    "dropped_claims": 1,
+    "superb_conflicts": 8,
+    "superb_invariants": 4,
+    "constraints": 48,
+    "obd2_pins": 16,
+    "gaps": 1,
+    "bom_items": 100,
+    "bom_placements": 346,
+    "software_components": 62,
+    "software_api_entries": 1335,
+    "software_quirks": 274
+  }
+}

@@ -7,6 +7,7 @@
 #include "busfilter.h"  // Phase 6: shared idMatch() for the rule engine
 #include "busstat.h"    // Phase 6: per-bus stats feed
 #include "capgate.h"    // Phase 9: MODIFY rules need ALLOW_TRANSMIT
+#include "debug.h"      // D5: diagnostic events -> SD log
 #include <due_can.h>
 
 namespace mitm {
@@ -34,7 +35,15 @@ struct Stats {
     uint32_t fwdAB = 0, fwdBA = 0;
     uint32_t dropAB = 0, dropBA = 0;
     uint32_t modAB = 0, modBA = 0;
+    // loopSupp mixes two outcomes (see handleFrame): dropped loop
+    // echoes, and grant-denied MODIFY frames that forwarded
+    // unmodified. It means "suppressed", not "dropped".
     uint32_t loopSupp = 0, rateDrop = 0;
+    // vA34.0 (N32): MODIFY rules whose modOff is out of range for
+    // a short frame — forwarded unmodified, counted here, not as
+    // modified. Console stats only; the 37-byte mm blob is a fixed
+    // wire format and deliberately unchanged.
+    uint32_t modSkipped = 0;
 };
 
 // Loop-suppression ring: recently forwarded frames.
@@ -43,6 +52,10 @@ struct FwdRec {
     uint8_t len = 0;
     uint8_t data[8] = {0};
     uint8_t dir = 0;            // direction it was forwarded (0=A2B,1=B2A)
+    // vA34.0 (vA27 Tier A N31 port): frame format, so a genuine
+    // 29-bit frame cannot be suppressed as the echo of an 11-bit
+    // frame with the same id/len/data (or vice versa).
+    bool ext = false;
     uint32_t t = 0;
 };
 constexpr uint8_t FWD_RING = 16;
@@ -54,6 +67,8 @@ FwdRec fwdRing[FWD_RING];
 uint8_t fwdHead = 0;
 
 bool active = false;            // between begin() and exit()
+bool legAUp = false;            // Tier A M15: CAN0 begin result
+bool legBUp = false;            // Tier A M15: CAN1 begin result
 uint32_t baudA = 500000, baudB = 500000;
 uint8_t dirMode = D_BOTH;       // global direction gate
 bool stealth = true;
@@ -118,6 +133,7 @@ bool loopSuppressed(uint8_t dirAB, const CAN_FRAME& f)
         const FwdRec& r = fwdRing[i];
         if (r.dir == dirAB) continue;             // same direction: not ours
         if (r.id != f.id || r.len != f.length) continue;
+        if (r.ext != (bool)f.extended) continue;  // N31: format must match too
         bool same = true;
         for (uint8_t k = 0; k < f.length && k < 8; k++)
             if (r.data[k] != f.data.bytes[k]) { same = false; break; }
@@ -130,7 +146,7 @@ bool loopSuppressed(uint8_t dirAB, const CAN_FRAME& f)
 void recordForward(uint8_t dirAB, const CAN_FRAME& f)
 {
     FwdRec& r = fwdRing[fwdHead];
-    r.id = f.id; r.len = f.length; r.dir = dirAB; r.t = millis();
+    r.id = f.id; r.len = f.length; r.dir = dirAB; r.ext = (bool)f.extended; r.t = millis();
     for (uint8_t k = 0; k < 8; k++)
         r.data[k] = (k < f.length) ? f.data.bytes[k] : 0;
     fwdHead = (uint8_t)((fwdHead + 1) % FWD_RING);
@@ -187,6 +203,19 @@ void handleFrame(uint8_t dirAB, CAN_FRAME& f)
     // 3. First matching rule wins. Phase 6: ID/mask via the shared
     // busfilter::idMatch() primitive (identical semantics to the old
     // inline ((f.id & mask) == (rule & mask)) form).
+    // vA32.0 (vA27 Tier A M17 port, enforcement-time check only):
+    // rules persist across mode switches while the grant resets to
+    // the mode default, so an add-time gate alone is not enough — a
+    // rule added under a permissive grant would stay live under
+    // READ_ONLY. Re-check at forward time, silently (no per-frame
+    // refusal print: capgate::require() prints, and this runs per
+    // frame). Denied MODIFY/DROP rules fail safe to pass-through.
+    // The add-time DROP gate is deliberately NOT re-applied here:
+    // sim evidence (test_mitm.py::test_m2_drop_rule adds a DROP rule
+    // under the default READ_ONLY grant and expects "rule added")
+    // forced its revert in the vA27 copy; re-applying it needs the
+    // test updated to escalate first — a separate decision.
+    bool txAllowed = capgate::current() >= capgate::Grant::ALLOW_TRANSMIT;
     for (uint8_t i = 0; i < nRules; i++) {
         Rule& r = rules[i];
         if (!busfilter::idMatch(f.id, r.id, r.mask)) continue;
@@ -195,19 +224,43 @@ void handleFrame(uint8_t dirAB, CAN_FRAME& f)
         if (!rateOk(r, r.rateLim)) { busstat::noteDropped(sb); return; }
         switch (r.action) {
             case A_DROP:
+                if (!txAllowed) { doForward(dirAB, f); return; }
                 if (dirAB == 0) stats.dropAB++; else stats.dropBA++;
                 busstat::noteDropped(sb);
                 return;
             case A_MODIFY: {
+                if (!txAllowed) {
+                    // Rule effect suppressed, frame forwarded
+                    // unmodified: count as suppressed, not modified.
+                    // (loopSupp is the suppression counter; the frame
+                    // did go out, so doForward counts it as fwd too.)
+                    stats.loopSupp++;
+                    doForward(dirAB, f);
+                    return;
+                }
                 bool modified = false;
                 if (r.modOff < f.length && r.modOff < 8) {
                     uint8_t b = f.data.bytes[r.modOff];
                     f.data.bytes[r.modOff] =
                         (uint8_t)((b & (uint8_t)~r.modMask) | (r.modVal & r.modMask));
                     modified = true;
+                } else {
+                    // vA34.0 (vA27 Tier A N32 port, visibility
+                    // only): a MODIFY rule meant to alter a byte
+                    // silently becomes a pass-through for short
+                    // frames. Count it and log it — the
+                    // forward-vs-drop decision is deliberately NOT
+                    // changed (dropping short frames would be a
+                    // behaviour change, deferred to Tier B).
+                    stats.modSkipped++;
+                    dbg::print(F("[mitm] MODIFY skipped: rule="));
+                    dbg::print((uint32_t)i);
+                    dbg::print(F(" id=0x")); dbg::print(r.id, HEX);
+                    dbg::print(F(" off=")); dbg::print((uint32_t)r.modOff);
+                    dbg::print(F(" len=")); dbg::println((uint32_t)f.length);
                 }
                 // modOff out of range: forwarded unmodified, not counted
-                // (documented in mode_mitm.h).
+                // as modified (documented in mode_mitm.h).
                 if (modified) {
                     if (dirAB == 0) stats.modAB++; else stats.modBA++;
                 }
@@ -232,6 +285,14 @@ void handleFrame(uint8_t dirAB, CAN_FRAME& f)
 
 void pumpBus(uint8_t bus)
 {
+    // Tier A M12 (chosen semantics, stated once): MITM does NOT consult
+    // the shared busfilter table on either leg — it never called
+    // busfilter::accept(), and this patch makes that deliberate rather
+    // than incidental. MITM's own rule table is its filter; applying
+    // the shared, mode-persistent table to one leg only (as the SWCAN
+    // leg of the gateway used to do) would silently drop one direction
+    // of a bridge. The table is NOT cleared on mode switch by this
+    // change — that is a separate decision, still open (audit M12).
     CANRaw* src = (bus == 0) ? &Can0 : &Can1;
     uint8_t dirAB = (bus == 0) ? D_A2B : D_B2A;
     busstat::Bus sb = (bus == 0) ? busstat::Bus::CAN_BUS0 : busstat::Bus::CAN_BUS1;
@@ -285,9 +346,24 @@ bool parseActTok(const char* t, uint8_t& a)
 
 uint8_t addRule(const Rule& r)
 {
-    if (nRules >= MAX_RULES) return 0xFF;
+    if (nRules >= MAX_RULES) {
+        dbg::println(F("[mitm] rule table full (8)"));
+        return 0xFF;
+    }
     rules[nRules] = r;
-    return nRules++;
+    uint8_t idx = nRules++;
+    dbg::print(F("[mitm] rule added ["));
+    dbg::print((uint32_t)idx);
+    dbg::print(F("] id=0x"));
+    dbg::print(r.id, HEX);
+    dbg::print(F(" mask=0x"));
+    dbg::print(r.mask, HEX);
+    dbg::print(F(" dir="));
+    dbg::print(r.dir == 0 ? F("a2b") : r.dir == 1 ? F("b2a") : F("both"));
+    dbg::print(F(" action="));
+    dbg::println(r.action == 0 ? F("pass") : r.action == 1 ? F("drop") :
+                 r.action == 2 ? F("modify") : r.action == 3 ? F("count") : F("log"));
+    return idx;
 }
 
 void putU32(uint8_t* p, uint32_t v)
@@ -308,10 +384,17 @@ void begin()
 {
     // Acquire BEFORE enable (ownership rule): CAN0 + CAN1, independent
     // bauds. UART0/Bee was begun in setup() and is never released.
-    modes::canBegin0(baudA);
-    modes::canBegin1(baudB);
-    promiscuous(&Can0);
-    promiscuous(&Can1);
+    // Tier A M15: honour the begin results (ELM pattern) instead of
+    // claiming the bridge regardless. A failed leg is warned about by
+    // name, promiscuous filters are only set on a begun controller,
+    // and `active` requires BOTH legs. loop() still pumps the Bee
+    // divert while !active, so supervision stays live.
+    legAUp = modes::canBegin0(baudA);
+    legBUp = modes::canBegin1(baudB);
+    if (legAUp) promiscuous(&Can0);
+    else SerialUSB.println(F("[mitm] WARNING: CAN0 begin failed; bridge NOT active."));
+    if (legBUp) promiscuous(&Can1);
+    else SerialUSB.println(F("[mitm] WARNING: CAN1 begin failed; bridge NOT active."));
     // Stats reset on entry; rules persist (config, like UDS addressing).
     stats = Stats();
     defaultRule = Rule();
@@ -320,10 +403,23 @@ void begin()
     loadWinA = loadWinB = millis();
     loadFramesA = loadFramesB = 0;
     loadPctA = loadPctB = 0;
-    divert.sawF1 = false; divert.binActive = false;
-    active = true;
+    divert.sawF1 = false; divert.sawF1At = 0; divert.binActive = false;
+    active = legAUp && legBUp;
     SerialUSB.print(F("[mitm] bridge up: CAN0<->CAN1 @ "));
-    SerialUSB.print(baudA); SerialUSB.print('/'); SerialUSB.println(baudB);
+    SerialUSB.print(baudA); SerialUSB.print(legAUp ? F("(up)") : F("(FAILED)"));
+    SerialUSB.print('/'); SerialUSB.print(baudB); SerialUSB.print(legBUp ? F("(up)") : F("(FAILED)"));
+    SerialUSB.print(F(" active=")); SerialUSB.println(active ? F("yes") : F("no"));
+    dbg::print(F("[mitm] bridge up: CAN0<->CAN1 @ "));
+    dbg::print(baudA); dbg::print(legAUp ? F("(up)") : F("(FAILED)"));
+    dbg::print('/'); dbg::print(baudB); dbg::print(legBUp ? F("(up)") : F("(FAILED)"));
+    dbg::print(F(" active=")); dbg::print(active ? F("yes") : F("no"));
+    dbg::print(F(" (dir="));
+    dbg::print(dirMode == 0 ? F("a2b") : dirMode == 1 ? F("b2a") : F("both"));
+    dbg::print(F(", stealth="));
+    dbg::print(stealth ? F("on") : F("off"));
+    dbg::print(F(", rules="));
+    dbg::print((uint32_t)nRules);
+    dbg::println(F(")"));
 }
 
 void loop()
@@ -334,6 +430,11 @@ void loop()
         uint8_t b = (uint8_t)Serial.read();
         mm::divertByte(divert, b);
     }
+    // Tier A M15: refuse bridging while !active (a leg failed at
+    // begin). The divert pump above still runs, so supervision stays
+    // live and the user can reconfigure or leave. Previously loop()
+    // pumped unconditionally and `active` was claimed regardless.
+    if (!active) return;
     pumpBus(0);
     pumpBus(1);
     // 1 s bus-load windows.
@@ -351,6 +452,20 @@ void loop()
 void exit()
 {
     active = false;
+    legAUp = false;
+    legBUp = false;
+    dbg::print(F("[mitm] exit: fwd A->B="));
+    dbg::print(stats.fwdAB);
+    dbg::print(F(" B->A=")); dbg::print(stats.fwdBA);
+    dbg::print(F(" drop A->B=")); dbg::print(stats.dropAB);
+    dbg::print(F(" B->A=")); dbg::print(stats.dropBA);
+    dbg::print(F(" modified A->B=")); dbg::print(stats.modAB);
+    dbg::print(F(" B->A=")); dbg::print(stats.modBA);
+    dbg::print(F(" loop-suppressed=")); dbg::print(stats.loopSupp);
+    dbg::print(F(" rate-limited=")); dbg::print(stats.rateDrop);
+    dbg::print(F(" bus load A=")); dbg::print((uint32_t)loadPctA);
+    dbg::print(F("% B=")); dbg::print((uint32_t)loadPctB);
+    dbg::println(F("%"));
     modes::canEnd0();
     modes::canEnd1();
 }
@@ -377,6 +492,7 @@ void console(char* line)
         SerialUSB.print(F(" B->A=")); SerialUSB.println(stats.dropBA);
         SerialUSB.print(F("modified A->B=")); SerialUSB.print(stats.modAB);
         SerialUSB.print(F(" B->A=")); SerialUSB.println(stats.modBA);
+        SerialUSB.print(F("mod-skipped=")); SerialUSB.println(stats.modSkipped);
         SerialUSB.print(F("loop-suppressed=")); SerialUSB.print(stats.loopSupp);
         SerialUSB.print(F(" rate-limited=")); SerialUSB.println(stats.rateDrop);
         SerialUSB.print(F("bus load A=")); SerialUSB.print(loadPctA);
@@ -392,6 +508,7 @@ void console(char* line)
         nRules = 0;
         stats = Stats();
         SerialUSB.println(F("[mitm] rules and stats cleared."));
+        dbg::println(F("[mitm] rules cleared (console)"));
         return;
     }
     if (!strcasecmp(tok[0], "stealth") && ntok >= 2) {
@@ -422,6 +539,9 @@ void console(char* line)
             for (uint8_t i = (uint8_t)v; i + 1 < nRules; i++) rules[i] = rules[i + 1];
             nRules--;
             SerialUSB.println(F("[mitm] rule deleted."));
+            dbg::print(F("[mitm] rule deleted ["));
+            dbg::print((uint32_t)v);
+            dbg::println(F("] (console)"));
             return;
         }
         if (!strcasecmp(tok[1], "add") && ntok >= 6) {
@@ -493,11 +613,17 @@ uint8_t mmRuleAdd(const uint8_t* p, uint8_t& idx)
 
 uint8_t mmRuleDel(uint8_t idx, uint8_t& nRulesOut)
 {
-    if (idx == 0xFF) { nRules = 0; }
+    if (idx == 0xFF) {
+        nRules = 0;
+        dbg::println(F("[mitm] rules cleared (mm)"));
+    }
     else {
         if (idx >= nRules) return mm::ST_BAD_ARG;
         for (uint8_t i = idx; i + 1 < nRules; i++) rules[i] = rules[i + 1];
         nRules--;
+        dbg::print(F("[mitm] rule deleted ["));
+        dbg::print((uint32_t)idx);
+        dbg::println(F("] (mm)"));
     }
     nRulesOut = nRules;
     return mm::ST_OK;
@@ -546,10 +672,18 @@ uint8_t mmCfg(const uint8_t* p, uint8_t& applied)
     applied = 0;
     if (active) {
         // Live re-init of the bridge's own buses (safe: they're ours).
-        modes::canBegin0(baudA);
-        modes::canBegin1(baudB);
-        promiscuous(&Can0);
-        promiscuous(&Can1);
+        // Review B2: the M15 invariant applies here too — capture
+        // both begin results, set promiscuous filters only on begun
+        // controllers, and deactivate on a failed leg instead of
+        // leaving a half-up bridge. Supervision survives via the
+        // divert pump above the !active return in loop().
+        legAUp = modes::canBegin0(baudA);
+        legBUp = modes::canBegin1(baudB);
+        if (legAUp) promiscuous(&Can0);
+        else SerialUSB.println(F("[mitm] WARNING: CAN0 re-init failed; bridge NOT active."));
+        if (legBUp) promiscuous(&Can1);
+        else SerialUSB.println(F("[mitm] WARNING: CAN1 re-init failed; bridge NOT active."));
+        active = legAUp && legBUp;
         applied = 1;
     }
     return mm::ST_OK;
@@ -569,9 +703,12 @@ uint8_t suspendRules()
     uint8_t was = nRules;
     if (was > 0) {
         nRules = 0;
-        SerialUSB.print(F("[mitm] PROG entry: rule table auto-suspended, "));
+        SerialUSB.print(F("[mitm] PROG arm: rule table auto-suspended, "));  // vA35.0 (N38): was "PROG entry" — suspension happens on arm, not entry
         SerialUSB.print(was);
         SerialUSB.println(F(" rule(s) cleared (NOT restored on exit)."));
+        dbg::print(F("[mitm] rule table auto-suspended: "));
+        dbg::print((uint32_t)was);
+        dbg::println(F(" rule(s) cleared (PROG arm)"));
     }
     return was;
 }

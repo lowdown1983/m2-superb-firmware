@@ -16,6 +16,10 @@
 //  - The mode manager calls enterMode() on EVERY mode entry (and boot).
 //    The grant resets to the mode default — escalation NEVER survives a
 //    mode switch, and nothing is granted silently.
+//    (vA36.0 M24: a same-mode re-select also resets, grant-only —
+//    requestMode() calls enterMode() on the early-return path too,
+//    with no quiesce or re-entry. Before vA36.0 it was a pure no-op
+//    and an escalation survived re-selection.)
 //  - Escalation is explicit only: the `cap grant <level>` console command
 //    or CMD_CAP_GRANT on the mm channel. Both print a warning to the USB
 //    console (m5 note: on the mm path the escalating web-GUI party does

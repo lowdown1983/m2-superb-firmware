@@ -3,6 +3,7 @@
 
 #include "txsched.h"
 #include "busstat.h"
+#include "capgate.h"
 #include "debug.h"
 #include <due_can.h>  // CANRaw globals; shim on the host sim
 
@@ -10,6 +11,10 @@ namespace txsched {
 
 namespace {
 Slot slots[MAX_SLOTS];
+
+// Tier B (B5): TX suppression flag, set by the mode manager (PROG mode).
+// poll() consults it; fire() never sees a suppressed slot.
+bool suppressTx = false;
 
 busstat::Bus toBus(uint8_t b)
 {
@@ -39,13 +44,13 @@ void fire(Slot& sl, uint8_t idx)
         }
     }
     sl.fires++;
-    if (dbg::enabled) {
-        dbg::print(F("[txsched] slot "));
-        dbg::print((uint32_t)idx);
-        dbg::print(F(" fired ("));
-        dbg::print(sl.fires);
-        dbg::println(F(")"));
-    }
+    // No `dbg::enabled` guard (vA5.0): the SD mirror is independent of
+    // the USB flag — USB gating lives inside dbg::print/println.
+    dbg::print(F("[txsched] slot "));
+    dbg::print((uint32_t)idx);
+    dbg::print(F(" fired ("));
+    dbg::print(sl.fires);
+    dbg::println(F(")"));
     if (sl.onFire != nullptr) sl.onFire(idx);
     if (sl.remaining > 0) {
         sl.remaining--;
@@ -64,7 +69,18 @@ void fire(Slot& sl, uint8_t idx)
 
 uint8_t add(const Slot& s)
 {
-    if (s.bus > 1 || s.len > 8) return 0xFF;
+    // Enforce the identifier width at the shared scheduler boundary so
+    // console, mm-channel, and future callers cannot queue malformed IDs.
+    if (s.bus > 1 || s.len > 8 ||
+        s.id > (s.ext ? 0x1FFFFFFFUL : 0x7FFUL)) return 0xFF;
+    // Tier B (B5): a TX-enabled slot is a transmit authority — it may
+    // only be created while the capgate holds ALLOW_TRANSMIT or above.
+    // Callback-only slots (txEn=false) send nothing and are exempt, so
+    // the OBD2 poll engine and K-line tester-present keep working in
+    // read-only modes. The refusal is printed by require() itself.
+    if (s.txEn &&
+        !capgate::require(capgate::Grant::ALLOW_TRANSMIT, "txsched add"))
+        return 0xFF;
     for (uint8_t i = 0; i < MAX_SLOTS; i++) {
         if (!slots[i].used) {
             slots[i] = s;
@@ -98,6 +114,12 @@ void clear()
 bool start(uint8_t idx)
 {
     if (idx >= MAX_SLOTS || !slots[idx].used) return false;
+    // Tier B (B5): same gate as add() — restarting a suspended TX slot
+    // in a new mode is a fresh transmit decision, not a continuation.
+    // Callback-only slots are exempt (see add()).
+    if (slots[idx].txEn &&
+        !capgate::require(capgate::Grant::ALLOW_TRANSMIT, "txsched start"))
+        return false;
     slots[idx].remaining = slots[idx].count;
     slots[idx].nextAt = millis() + slots[idx].offsetMs;
     slots[idx].active = true;
@@ -119,12 +141,32 @@ bool setPeriod(uint8_t idx, uint32_t periodMs)
     return true;
 }
 
+void setSuppressTx(bool suppress)
+{
+    // Log transitions only: poll() runs every loop pass, and a line per
+    // pass would flood the SD mirror while PROG is active.
+    if (suppress != suppressTx) {
+        suppressTx = suppress;
+        if (suppress)
+            dbg::println(F("[txsched] TX firing suppressed (PROG mode)"));
+        else
+            dbg::println(F("[txsched] TX firing resumed"));
+    }
+}
+
 void poll()
 {
     uint32_t now = millis();
     for (uint8_t i = 0; i < MAX_SLOTS; i++) {
         Slot& sl = slots[i];
         if (!sl.used || !sl.active) continue;
+        // Tier B (B5): while suppressed, TX-enabled slots are skipped
+        // entirely — not transmitted, not consumed (nextAt untouched, so
+        // no catch-up burst when suppression lifts; fire()'s resync
+        // already guards periodic slots that fall behind). Callback-only
+        // slots still fire: suppression is about bus transmission, not
+        // about timers.
+        if (suppressTx && sl.txEn) continue;
         if ((int32_t)(now - sl.nextAt) >= 0) fire(sl, i);
     }
 }

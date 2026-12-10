@@ -38,14 +38,29 @@ constexpr uint8_t MAX_PAYLOAD = 48;
 // Commands (payload[0]). Replies use cmd|0x80 as payload[0].
 enum : uint8_t {
     CMD_SET_MODE      = 0x01,  // req: [modeIdx]                      -> [status]
-    CMD_GET_STATUS    = 0x02,  // req: []                             -> [status, mode, can0 LE32, can1 LE32, swcan LE32, features]
+    CMD_GET_STATUS    = 0x02,  // req: []                             -> [status, mode, can0 LE32, can1 LE32, swcan LE32, features,
+                              //   verLen, verStr[verLen], pending] (Tier B B2):
+                              //   bytes 0..15 unchanged (old parsers gate on
+                              //   rlen>=16 and ignore the tail). verStr is
+                              //   ASCII "FW_VERSION-FW_GIT_SHA" (clamped to
+                              //   30 bytes: the 48-byte frame cap leaves
+                              //   18+N <= 48, so N <= 30). pending is 0xFF
+                              //   when no mode switch is pending, else the
+                              //   requested pendingMode value (WARN-ONLY
+                              //   pairing signal; the M2 never blocks on it).
     CMD_SET_CAN_BAUD  = 0x03,  // req: [bus 0/1] [baud LE32]          -> [status, applied(1=live,0=staged)]
     CMD_SET_SWCAN_SPEED = 0x04,// req: [speed LE32]                   -> [status, applied]
     CMD_SET_FEATURE   = 0x05,  // req: [featureId] [0/1]              -> [status]
     // Phase 3: UDS + OBD2 supervision.
     CMD_UDS_TX        = 0x06,  // req: [svcLen] [svc bytes...]        -> [status, nResp, rLen, rData...] (first response; rest counted)
-                              //   ST_ERR if UDS mode not active. Web GUI must
-                              //   confirm 0x11/0x2E itself (M2 has no web-side arm).
+                              //   ST_ERR if UDS mode not active. Tier B B3:
+                              //   destructive services (0x11/0x14/0x28/0x85/
+                              //   0x86/0x2E/0x2F) are arm-confirmed ON THE M2
+                              //   too: the first call stages (ST_STAGED,
+                              //   no bus TX) and only the IDENTICAL repeat
+                              //   within 10 s executes. The web checkbox
+                              //   remains as the first factor; the M2 stage
+                              //   is the second.
     CMD_UDS_CFG       = 0x07,  // req: [bus 0/1][baud LE32][txId LE32][rxId LE32][func 0/1][tpMs LE16]
                               //   -> [status]. tpMs=0 disables tester-present.
                               //   Staged; bus re-acquired lazily on next command.
@@ -74,8 +89,10 @@ enum : uint8_t {
                                //   dir, stealth, loopWinMs LE16, defRateLim LE16,
                                //   active] (17 bytes total: current staged/live
                                //   config, so the web UI can prefill honestly).
-    // Phase 5: PROG (programming) supervision. No M2-side arm on PROG_TX:
-    // the web wizard confirms per step (same pattern as CMD_UDS_TX); the
+    // Phase 5: PROG (programming) supervision. vA31.0 (M16): M2-side
+    // gating on PROG_TX — every service needs configured, 0x27 sendKey
+    // needs a live arm, the destructive set needs configured+armed+
+    // power; the web wizard confirms per step on top of this, and the
     // console path enforces `prog arm` itself. READ docs/SAFETY_REVIEW.md.
     CMD_PROG_CFG      = 0x11,  // req: [bus][baud LE32][txId LE32][rxId LE32] (14)
                               //   -> [status]. Explicit addressing (interlock c);
@@ -135,11 +152,14 @@ enum : uint8_t {
                               //   rxOverflow/txFail/busOff/dropped LE32]
                               //   (Phase 7: bus 2 = K-line)
     CMD_ISOTP_CFG     = 0x22,  // WRITE req: 15B [nBsMs LE16][nCrMs LE16]
-                              //   [p2Ms LE16][p2StarMs LE16][bs][stMin]
+                              //   [p2InfoMs LE16][p2StarMs LE16][bs][stMin]
                               //   [autoFc][maxPayload LE16][addrType][addrExt]
                               //   -> [status]. Sets the global default
                               //   ISO-TP config (used when a mode passes no
-                              //   explicit cfg).
+                              //   explicit cfg). vA21.0: this legacy layout
+                              //   does NOT carry nAsMs/nWftMax; apply paths
+                              //   start from the live default so a write
+                              //   preserves them (see profiles.cpp).
                               // READ req: [] -> [status, 15B blob as above].
     CMD_KLINE_STATUS  = 0x23,  // req: [] -> [status, acquired, initDone,
                               //   kb1, kb2, target, tester] (Phase 7).
@@ -218,6 +238,51 @@ enum : uint8_t {
                                 //   nSig LE16, nEnum LE16]
     CMD_DBC_DECODE      = 0x39,  // req: [id LE32][ext][len][data..] ->
                                 //   [status, nSig] (console does detail)
+    // ELM settings supervision (web GUI /elm page).
+    CMD_ELM_CFG         = 0x3A,  // WRITE req: 29B [protoNum][flags][st][adapt]
+                                //   [txId LE32][txSet][rxFilt LE32][rxMask LE32]
+                                //   [rxSet][isoAddr][isoBaud LE32]
+                                //   [hdr1850 3B][hdrKline 3B] (vA7.0 ATSH)
+                                //   -> [status]. Validated before applying;
+                                //   a protocol change releases the bus (ATSP
+                                //   semantics). Non-destructive: no arm needed.
+                                // READ req: [] -> [status, 30B blob as above
+                                //   plus activeProto + hdr1850 + hdrKline]
+                                //   (32 bytes on the wire including the
+                                //   opcode-echo byte; 31 after it).
+    // SD logging supervision (web GUI /log page; vA6.0).
+    CMD_SDLOG_CFG       = 0x3B,  // READ req: [] -> [status, ignoreCd,
+                                //   cardPresent, mounted, capturing,
+                                //   linkLevel] (D9: 5-byte blob; reply
+                                //   grew 6 -> 7 bytes — readers gate on
+                                //   rlen, SuperB assumes level 2 when a
+                                //   short reply comes from an old M2).
+                                // WRITE req: [ignoreCd 0/1] (legacy) or
+                                //   [ignoreCd, linkLevel 1..3] -> [status].
+                                // ignoreCd != 0/1 or level outside 1..3
+                                //   -> ST_BAD_ARG and NOTHING changes
+                                //   (both fields validated first).
+                                // WRITE sets the live values only; it
+                                // does NOT persist. Use CMD_SDLOG_PERSIST
+                                // to persist without touching anything else.
+    CMD_SDLOG_PERSIST   = 0x3C,  // req: [ignoreCd 0/1] or [ignoreCd,
+                                // linkLevel 1..3] -> [status].
+                                // Read-modify-write ONLY reserved bit 0
+                                // (ignoreCd; profiles::updateSdIgnoreCd)
+                                // and, when the level byte is present,
+                                // bits 1-2 (profiles::updateLinkLogLevel)
+                                // of the stored profile — never captures
+                                // live settings, so it cannot clobber a
+                                // stored vehicle profile.
+                                // ignoreCd != 0/1 or bad level ->
+                                // ST_BAD_ARG (validated before any write);
+                                // flash failure in either RMW -> ST_ERR.
+    // D9: SuperB link-state report (fire-and-forget from a SuperB-side
+    // watcher; the M2 logs it into the SD flight recorder at L3 and
+    // counts it as link activity at every level — see linklog.h).
+    CMD_LINK_EVENT      = 0x3D,  // req: [kind 1=BT 2=TCP] [state 0/1]
+                                // -> [status]. Bad kind/state/length ->
+                                // ST_BAD_ARG.
 };
 
 // Reply status codes (payload[1]).
@@ -226,6 +291,10 @@ enum : uint8_t {
     ST_ERR = 1,
     ST_UNKNOWN_CMD = 2,
     ST_BAD_ARG = 3,
+    // Tier B B3: a destructive UDS service was STAGED (arm-confirm
+    // first call) — no bus TX happened. The identical repeat within
+    // 10 s executes and returns ST_OK + response as usual.
+    ST_STAGED = 4,
 };
 
 // Feature IDs for CMD_SET_FEATURE.
@@ -284,7 +353,9 @@ struct Ops {
     uint8_t (*progCfg)(uint8_t bus, uint32_t baud, uint32_t txId, uint32_t rxId);
     // progTx: ST_OK + first response in resp/*respLen, count in *nResp;
     //   ST_ERR when PROG mode is not active; ST_BAD_ARG on bad args.
-    //   No M2-side arm (web confirms per step; console enforces arm).
+    //   vA31.0 (M16): M2-side gating — configured for every service,
+    //   live arm for 0x27 sendKey, configured+armed+power for the
+    //   destructive set (web confirms per step on top of this).
     uint8_t (*progTx)(const uint8_t* svc, uint8_t svcLen,
                       uint8_t* resp, uint8_t* respLen, uint8_t* nResp);
     // progData: streaming chunk -> one 0x36 TransferData. ackSeq = accepted
@@ -342,7 +413,8 @@ struct Ops {
     // discoverStatus: [done][nEcus][baud LE32] into out (6 bytes).
     void (*discoverStatus)(uint8_t* out);
     // discoverList: page of ECU entries from startIdx; 11B/entry into out;
-    // nTotal = total ECUs, nRet = entries returned.
+    // nTotal = total ECUs, nRet = entries returned (nRet <= 4, the
+    // 48-byte reply cap; dispatch clamps any excess — vA33.0 N40).
     void (*discoverList)(uint8_t startIdx, uint8_t* out,
                          uint8_t& nTotal, uint8_t& nRet);
     // capGrant: level 0..4 = escalate (upward-only, warned), 0xFF = query.
@@ -395,6 +467,32 @@ struct Ops {
     // dbcDecode: decode a raw frame; returns the signal count.
     uint8_t (*dbcDecode)(uint32_t id, uint8_t ext, const uint8_t* data,
                          uint8_t len);
+    // ELM settings supervision (nullptr-safe: dispatch checks).
+    // elmCfg: p = 29-byte config payload (see CMD_ELM_CFG write).
+    // elmCfgGet: out = 30-byte config blob (CMD_ELM_CFG read).
+    uint8_t (*elmCfg)(const uint8_t* p);
+    void (*elmCfgGet)(uint8_t* out);
+    // SD logging supervision (web GUI /log page; vA6.0, nullptr-safe).
+    // sdlogCfg: p = [ignoreCd 0/1] (len 1, legacy) or [ignoreCd,
+    //   linkLevel 1..3] (len 2, D9) -> status (ST_BAD_ARG otherwise;
+    //   both fields validated before either is applied).
+    // sdlogCfgGet: out = [ignoreCd][cardPresent][mounted][capturing]
+    //   [linkLevel] (D9: 5-byte blob).
+    // sdlogPersist: same payload shapes as sdlogCfg -> status; persists
+    //   reserved bit 0 via profiles::updateSdIgnoreCd and, when the
+    //   level byte is present, bits 1-2 via profiles::updateLinkLogLevel
+    //   (ST_BAD_ARG otherwise, ST_ERR on flash failure).
+    uint8_t (*sdlogCfg)(const uint8_t* p, uint8_t len);
+    void (*sdlogCfgGet)(uint8_t* out);
+    uint8_t (*sdlogPersist)(const uint8_t* p, uint8_t len);
+    // Tier B B2: pending-switch report for CMD_GET_STATUS (appended
+    // last so positional Ops initializers keep compiling with this
+    // field nullptr). hasPending = a mode switch is queued but not
+    // yet applied; pendingMode = the queued target's mode index.
+    // nullptr => dispatch reports pending = 0xFF. Wired by
+    // mode_manager (mmGetPendingCb, Tier B B2/B4); a 0xFF byte from
+    // a wired M2 genuinely means no switch is pending.
+    void (*getPending)(uint8_t& hasPending, uint8_t& pendingMode);
 };
 
 void setOps(const Ops* ops);
@@ -403,8 +501,27 @@ void setOps(const Ops* ops);
 // feed every Serial byte through it; returns true when the byte was
 // consumed by the control channel (or is part of an F1 7E prefix being
 // held). Mirrors the divert logic in the ELM byte pump.
+//
+// vA27.0 (C02): a held 0xF1 prefix EXPIRES after kSawF1TimeoutMs. The
+// check runs on the next byte (no background tick is needed): a
+// legitimate mm frame is a single SuperB write, so the F1->7E gap is
+// sub-ms at 115200 baud, while the attack needs a >=50 ms SuperB idle
+// flush (or a disconnect emit) between the two bytes. Expiry is
+// measured at pump-read time, not wire-arrival time: bytes buffered
+// during a blocking window (e.g. an ISO-TP wait, which never pumps
+// Serial) are read back-to-back, so a direct-Bee sender bypassing
+// SuperB can still pair a stale prefix with a later 0x7E. For
+// SuperB-mediated senders the pair cannot reach the M2 at all (the
+// filter drops pairs and held bytes), so within that threat model a
+// stale prefix never pairs with a later 0x7E. sawF1At is only ever
+// read while sawF1 is true, and every arm re-stamps it, so a stale
+// stamp left by a transient consume-clear (sawF1=false in the pump
+// body) can never be read; the named reset sites (mode begin,
+// monitor exit, MITM/PROG entry) clear both together, as does expiry.
+constexpr uint32_t kSawF1TimeoutMs = 10;
 struct Divert {
     bool sawF1 = false;
+    uint32_t sawF1At = 0;
     bool binActive = false;
 };
 bool divertByte(Divert& d, uint8_t b);

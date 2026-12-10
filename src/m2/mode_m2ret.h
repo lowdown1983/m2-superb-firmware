@@ -51,6 +51,10 @@ void setCanSpeeds(uint32_t c0, uint32_t c1);
 // VERIFIED: M2RET.ino:398-412 (filters 0-2 extended, 3-6 standard, id 0/mask 0).
 void setPromiscuousMode();
 
+// vA31.0 (M14): same, but only on controllers that began (ok0/ok1).
+// M2RET entry must not program filters on a WAKEUP-failed controller.
+void setPromiscuousModeBegun(bool ok0, bool ok1);
+
 // Phase 12 modernization console: text commands on the USB console when
 // M2RET mode is active ("m2ret CAPABILITIES", ...). `line` is the text
 // after "m2ret ".

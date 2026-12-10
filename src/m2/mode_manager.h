@@ -30,7 +30,7 @@
 namespace modes {
 
 // VERIFIED (M2RET M2RET.h @ ad9d5af, enum GVRET_PROTOCOL; project scope
-// agreed 2026-10-04): the seven planned modes.
+// agreed 2026-10-04): the ten implemented modes (was seven planned).
 enum class Mode : uint8_t {
     M2RET = 0,
     ELM327,
@@ -54,6 +54,11 @@ bool modeImplemented(Mode m);
 class ModeManager;
 ModeManager* manager();
 
+// vA11.0 (A3-1): vehicle supply voltage in mV, via the V_SENSE divider
+// (12-bit ADC, 4.469 mV/LSB; INFERRED until per-unit calibration).
+// Shared with the ELM ATRV handler; sim returns the 12600 mV test double.
+void mmGetVoltageCb(uint16_t& mV);
+
 class ModeManager {
 public:
     void begin();          // sets up button GPIO, quiesces buses, enters M2RET
@@ -72,6 +77,27 @@ public:
 private:
     Mode currentMode = Mode::ELM327;  // 2026-10-08: ELM327 is the default boot
                                      // mode (was M2RET); auto-detects protocol
+    Mode pendingMode = Mode::ELM327;  // vA19.0 (F1): deferred-switch target
+    bool hasPending = false;          // vA19.0 (F1): pending switch queued
+    bool inModeLoop = false;          // vA19.0 (F1): inside mode dispatch
+    // Tier B (B4): pending mm auto-detect, same boundary rule as a
+    // deferred switch. An mm autodet requested from inside a mode loop
+    // must not quiesce/reacquire synchronously (that is the M19
+    // quiesce-break); it is queued here and loop() runs it between
+    // passes, after any pending switch. ST_OK from the mm callback
+    // means "accepted" (queued or completed); completion/result is
+    // visible via the autodet status poll, whose `done` flag is only
+    // set by a scan that actually ran.
+    bool pendingAutodet = false;
+    bool pendingAutodetAllowTx = false;
+
+    // vA19.0 (F1): deferred switch. A mode switch requested from inside a
+    // mode loop (mm divert -> dispatch -> requestMode) must NOT run
+    // switchTo() synchronously: the old mode's loop would keep running the
+    // rest of that pass on buses the new mode now owns (quiesce break).
+    // inModeLoop marks the mode dispatch window; a request inside it records
+    // pendingMode/hasPending and returns accepted, and loop() applies the
+    // pending switch at the next loop boundary, never inside a pass.
 
     void enterM2RET();
     void exitM2RET();
@@ -101,6 +127,21 @@ public:
     // same as a normal switch).
     void reacquire();
     void quiesceBuses();
+    // Tier B (B4): mm auto-detect entry point. True = accepted (queued
+    // when called from inside a mode loop, or ran to completion
+    // otherwise); false = the scan itself refused (capgate/already
+    // running). Console autodet does NOT use this — it keeps its
+    // explicit synchronous path (console runs outside the mode loop).
+    bool requestAutodet(bool allowTx);
+    // Tier B (B4): drop a queued (not yet run) mm auto-detect, e.g.
+    // from the console `autodetect cancel` path. A no-op when nothing
+    // is queued; never cancels a scan already running.
+    void cancelPendingAutodet();
+    // Tier B (B2/B4): report the deferred-switch queue for the
+    // CMD_GET_STATUS trailing byte (via Ops::getPending): hasPending
+    // = 0/1, pendingMode = queued target's mode index (meaningful
+    // only when hasPending is 1).
+    void mmGetPending(uint8_t& hasPending, uint8_t& pendingMode);
 
 private:
     void switchTo(Mode target);  // Phase 12: shared switch body
@@ -114,6 +155,9 @@ private:
     void pollButton();
     void pollSerialConsole();
     void handleConsoleLine(char* line);
+#ifdef SIM_M2
+    void consoleMmDefer(char* line);  // vA19.0 (F1) sim-only hook
+#endif
     void printStatus();
 
     // Button state (Button1 = Arduino 22, active LOW).

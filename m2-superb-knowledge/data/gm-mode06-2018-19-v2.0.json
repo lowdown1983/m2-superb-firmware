@@ -1,0 +1,6496 @@
+[
+ {
+  "obdmid": "01",
+  "tid": "01",
+  "uasid": "0A",
+  "description": "Rich to Lean Sensor Threshold Voltage",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "02",
+  "uasid": "0A",
+  "description": "Lean to Rich Sensor Threshold Voltage",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "03",
+  "uasid": "0A",
+  "description": "Low Sensor Voltage for Switch Time Calculation",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "04",
+  "uasid": "0A",
+  "description": "High Sensor Voltage for Switch Time Calculation",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "05",
+  "uasid": "10",
+  "description": "Rich to Lean Sensor Switch Time",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "06",
+  "uasid": "10",
+  "description": "Lean to Rich Sensor Switch Time",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "07",
+  "uasid": "0A",
+  "description": "Minimum Sensor Voltage Achieved",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "08",
+  "uasid": "0A",
+  "description": "Maximum Sensor Voltage Achieved",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "0A",
+  "uasid": "10",
+  "description": "Sensor Period (Calculated)",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "10",
+  "uasid": "06",
+  "description": "B1S1 WRAF Slow Response",
+  "range": "0 to 19.99 raw value",
+  "resolution": "0.000305 / bit",
+  "footnote": "1"
+ },
+ {
+  "obdmid": "01",
+  "tid": "80",
+  "uasid": "16",
+  "description": "Particulate Matter Sensor Temperature Not Plausible",
+  "range": "-40 to 6513.5\u00b0C",
+  "resolution": "0.1 \u00b0C / bit - 40\u00b0C"
+ },
+ {
+  "obdmid": "01",
+  "tid": "80",
+  "uasid": "2B",
+  "description": "Rich to Lean Switches Test Results",
+  "range": "0 to 65535 switches",
+  "resolution": "1 switch / bit",
+  "footnote": "10"
+ },
+ {
+  "obdmid": "01",
+  "tid": "81",
+  "uasid": "24",
+  "description": "Particulate Matter Sensor Temperature Performance",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "81",
+  "uasid": "2B",
+  "description": "Lean to Rich Switches Test Results",
+  "range": "0 to 65535 switches",
+  "resolution": "1 switch / bit",
+  "footnote": "10"
+ },
+ {
+  "obdmid": "01",
+  "tid": "82",
+  "uasid": "20",
+  "description": "Rich-Lean Response to Lean-Rich Response Ratio",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "82",
+  "uasid": "41",
+  "description": "Particulate Matter Sensor Shunt Circuit Current",
+  "range": "0 to 655.35 uAmps",
+  "resolution": "0.01 uAmps / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "83",
+  "uasid": "05",
+  "description": "Dynamic Response Performance",
+  "range": "0 to 1.999",
+  "resolution": "0.0000305 / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "83",
+  "uasid": "0A",
+  "description": "Low Sensor Voltage for Half Period Time Calculation Particulate Matter Sensor Electrode Current value during",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "83",
+  "uasid": "41",
+  "description": "regeneration Particulate Matter Sensor Electrode Current difference during",
+  "range": "0 to 655.35 uAmps",
+  "resolution": "0.01 uAmps / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "84",
+  "uasid": "04",
+  "description": "regeneration",
+  "range": "0 to 65.535 unitless",
+  "resolution": "0.001 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "84",
+  "uasid": "0A",
+  "description": "High Sensor Voltage for Half Period Time Calculation Secondary Sensor Lambda",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "84",
+  "uasid": "85",
+  "description": "Trim Correction of Primary Sensor",
+  "range": "-0.999 to +0.999",
+  "resolution": "0.0000305 / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "85",
+  "uasid": "0C",
+  "description": "Particulate Matter Sensor Protection Tube performance",
+  "range": "0 to 655.35 Volts",
+  "resolution": "0.01V / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "85",
+  "uasid": "10",
+  "description": "O2 Sensor Rich to Lean Half Period Time",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "86",
+  "uasid": "10",
+  "description": "O2 Sensor Lean to Rich Half Period Time",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "87",
+  "uasid": "10",
+  "description": "Sum of O2 Sensor L/R and R/L Half Period Times",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "87",
+  "uasid": "24",
+  "description": "Particulate Matter Sensor Sensitivity Factor Performance Difference Between",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "88",
+  "uasid": "90",
+  "description": "Rich-Lean Response and Lean-Rich Response",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "3"
+ },
+ {
+  "obdmid": "01",
+  "tid": "89",
+  "uasid": "06",
+  "description": "B1S1 WRAF Slow Response",
+  "range": "0 to 19.99 raw value",
+  "resolution": "0.000305 / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "8E",
+  "uasid": "B1",
+  "description": "Absolute Average Slope of the O2 Sensor Signal",
+  "range": "\u201365536 to +65534 mV/s",
+  "resolution": "2 mV/s / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "8F",
+  "uasid": "B1",
+  "description": "Instantaneous Positive Slope of the O2 Sensor Signal",
+  "range": "\u201365536 to +65534 mV/s",
+  "resolution": "2 mV/s / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "90",
+  "uasid": "B1",
+  "description": "Instantaneous Negative Slope of the O2 Sensor Signal of this document. 1 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description",
+  "range": "\u201365536 to +65534 mV/s diagnostic data",
+  "resolution": "2 mV/s / bit GMLAN rev4 link"
+ },
+ {
+  "obdmid": "01",
+  "tid": "91",
+  "uasid": "90",
+  "description": "O2 Sensor Delayed Response - Rich to Lean",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "11"
+ },
+ {
+  "obdmid": "01",
+  "tid": "92",
+  "uasid": "90",
+  "description": "O2 Sensor Delayed Response - Lean to Rich",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "11"
+ },
+ {
+  "obdmid": "01",
+  "tid": "93",
+  "uasid": "10",
+  "description": "O2 Sensor Dynamic Period Check \u2013 Bank 1 Sensor 1",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "94",
+  "uasid": "90",
+  "description": "O2 Sensor Dynamic Symmetry Check \u2013 Bank 1 Sensor 1",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "D0",
+  "uasid": "24",
+  "description": "O2 Value Plausibility Check During Overrun O2 Value Plausibility Check During Overrun\u2013 Bank 1 Sensor 1",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "D0",
+  "uasid": "24",
+  "description": "(calculated) (16)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "D1",
+  "uasid": "24",
+  "description": "Dynamic Check for O2 Signal Test Dynamic Check for O2 Signal Test \u2013 Bank 1 Sensor 1",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "D1",
+  "uasid": "24",
+  "description": "(calculated) (16)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "D2",
+  "uasid": "10",
+  "description": "Dynamic Check of NOx sensor high to low \u2013 Bank 1 Sensor 1",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "D2",
+  "uasid": "11",
+  "description": "Dynamic Check of NOx sensor",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "D2",
+  "uasid": "11",
+  "description": "Dynamic Check of NOx sensor \u2013 Bank 1 Sensor 1 (16)",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "D3",
+  "uasid": "86",
+  "description": "NOx Sensor Performance - Signal High",
+  "range": "-9.994 to +9.994",
+  "resolution": "0.000305 / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "D3",
+  "uasid": "86",
+  "description": "NOx Sensor Performance - Signal High Bank 1 Sensor 1 (16) NOx Sensor Performance - Signal Low/Hi Bank 1 Sensor 1 X/Y",
+  "range": "-9.994 to +9.994",
+  "resolution": "0.000305 / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "D4",
+  "uasid": "24",
+  "description": "debouncing",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "D4",
+  "uasid": "86",
+  "description": "NOx Sensor Performance - Signal Low",
+  "range": "-9.994 to +9.994",
+  "resolution": "0.000305 / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "D4",
+  "uasid": "86",
+  "description": "NOx Sensor Performance - Signal Low Bank 1 Sensor 1 (16) NOx Sensor Performance - Signal Low/Hi Bank 1 Sensor 1 EWMA",
+  "range": "-9.994 to +9.994",
+  "resolution": "0.000305 / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "D5",
+  "uasid": "B0",
+  "description": "filter",
+  "range": "\u2013100.01 to +100.00%",
+  "resolution": "0.003052% / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "E0",
+  "uasid": "10",
+  "description": "O2 Sensor Increasing Dynamic Check Low \u2013 Bank 1 Sensor 1",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "E0",
+  "uasid": "90",
+  "description": "O2 Sensor Increasing Dynamic Check \u2013 Bank 1 Sensor 1",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "uasid_footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "E1",
+  "uasid": "10",
+  "description": "O2 Sensor Increasing Dynamic Check High \u2013 Bank 1 Sensor 1",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "E2",
+  "uasid": "10",
+  "description": "O2 Sensor Decreasing Dynamic Check Low \u2013 Bank 1 Sensor 1",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "E2",
+  "uasid": "90",
+  "description": "O2 Sensor Decreasing Dynamic Check \u2013 Bank 1 Sensor 1",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "E3",
+  "uasid": "10",
+  "description": "O2 Sensor Decreasing Dynamic Check High \u2013 Bank 1 Sensor 1",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "uasid_footnote": "14"
+ },
+ {
+  "obdmid": "01",
+  "tid": "E3",
+  "uasid": "20",
+  "description": "O2 Sensor Decreasing Dynamic Check High \u2013 Bank 1 Sensor 1",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "01",
+  "tid": "E3",
+  "uasid": "20",
+  "description": "O2 Sensor Decreasing Dynamic Check High \u2013 Bank 1 Sensor 1",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "01",
+  "tid": "E4",
+  "uasid": "30",
+  "description": "Oxygen concentration implausibly high in part load",
+  "range": "0 to 100%",
+  "resolution": "0.001526% / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "E5",
+  "uasid": "30",
+  "description": "Oxygen concentration implausibly Low in part load NOx Sensor Dynamic Check low to high Delay Time Test \u2013 Bank",
+  "range": "0 to 100%",
+  "resolution": "0.001526% / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "E6",
+  "uasid": "10",
+  "description": "1 Sensor 1",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "01",
+  "tid": "E6",
+  "uasid": "11",
+  "description": "NOx Sensor Dynamic Check low to high \u2013 Bank 1 Sensor 1 NOx Sensor Dynamic Check low to high Response Ratio Test \u2013",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit",
+  "uasid_footnote": "14"
+ },
+ {
+  "obdmid": "01",
+  "tid": "E7",
+  "uasid": "20",
+  "description": "Bank 1 Sensor 1 O2 Concentration Plausibility Check During Overrun - Bank 1",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "E8",
+  "uasid": "B0",
+  "description": "Sensor 1 of this document. 2 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description O2 Concentration Plausibility Check During Overrun - Bank 1",
+  "range": "\u2013100.01 to +100.00% diagnostic data",
+  "resolution": "0.003052% / bit GMLAN rev4 link"
+ },
+ {
+  "obdmid": "01",
+  "tid": "E8",
+  "uasid": "24",
+  "description": "Sensor 1 O2 Concentration Plausibility Check During Load \u2013 Bank 1 Sensor",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "01",
+  "tid": "E9",
+  "uasid": "B0",
+  "description": "1 O2 Concentration Plausibility Check During Load - Bank 1 Sensor",
+  "range": "\u2013100.01 to +100.00%",
+  "resolution": "0.003052% / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "E9",
+  "uasid": "24",
+  "description": "1 NOx Sensor Heater Sense Circuit Range/Performance Bank 1",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "01",
+  "tid": "EA",
+  "uasid": "24",
+  "description": "Sensor 1",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "01",
+  "tid": "D6",
+  "uasid": "24",
+  "description": "NOx Sensor Dynamic Check high to low Bank1 Sensor 1 O2 Concentration Plausibility Check During Load - Bank 1 Sensor",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "ED",
+  "uasid": "24",
+  "description": "1 O2 Concentration Plausibility Check During Overrun \u2013 Bank 1",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "01",
+  "tid": "ED",
+  "uasid": "B0",
+  "description": "Sensor 1 O2 Concentration Plausibility Check During Load - Bank 1 Sensor",
+  "range": "\u2013100.01 to +100.00%",
+  "resolution": "0.003052% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "EE",
+  "uasid": "24",
+  "description": "1 O2 Concentration Plausibility Check During Load \u2013 Bank 1 Sensor",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "01",
+  "tid": "EE",
+  "uasid": "B0",
+  "description": "1",
+  "range": "\u2013100.01 to +100.00%",
+  "resolution": "0.003052% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "EF",
+  "uasid": "20",
+  "description": "NOx Sensor Self Diagnostics \u2013 Bank 1 Sensor 1",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "F0",
+  "uasid": "10",
+  "description": "O2 Sensor Increasing Dynamic Check Low \u2013 Bank 1 Sensor 1",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "F0",
+  "uasid": "90",
+  "description": "O2 Sensor Increasing Dynamic Check \u2013 Bank 1 Sensor 2",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "F1",
+  "uasid": "10",
+  "description": "O2 Sensor Increasing Dynamic Check High \u2013 Bank 1 Sensor 1",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "F2",
+  "uasid": "10",
+  "description": "O2 Sensor Decreasing Dynamic Check Low \u2013 Bank 1 Sensor 1",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "F2",
+  "uasid": "90",
+  "description": "O2 Sensor Decreasing Dynamic Check \u2013 Bank 1 Sensor 2",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "F3",
+  "uasid": "20",
+  "description": "O2 Sensor Decreasing Dynamic Check High \u2013 Bank 1 Sensor 1",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "F4",
+  "uasid": "82",
+  "description": "NOx sensor offset learning at min limit \u2013 Bank 1 Sensor 1",
+  "range": "-3276.8 to +3276.7 ppm",
+  "resolution": "0.1 ppm / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "F5",
+  "uasid": "82",
+  "description": "NOx sensor offset learning at min limit \u2013 Bank 1 Sensor 2",
+  "range": "-3276.8 to +3276.7 ppm",
+  "resolution": "0.1 ppm / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "F6",
+  "uasid": "04",
+  "description": "NOx sensor slow response monitor \u2013 Bank 1 Sensor 2",
+  "range": "0 to 65.535",
+  "resolution": "0.001 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "F7",
+  "uasid": "82",
+  "description": "NOx sensor offset learning at min limit \u2013 Bank 1 Sensor 3",
+  "range": "-3276.8 to +3276.7 ppm",
+  "resolution": "0.1 ppm / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "F8",
+  "uasid": "20",
+  "description": "NOx Sensor Self Diagnostics \u2013 Bank 1 Sensor 3",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "F9",
+  "uasid": "90",
+  "description": "O2 Sensor Increasing Dynamic Check \u2013 Bank 1 Sensor 3",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "FA",
+  "uasid": "90",
+  "description": "O2 Sensor Decreasing Dynamic Check \u2013 Bank 1 Sensor 3 O2 Concentration Plausibility Check During Overrun - Bank 1",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "FB",
+  "uasid": "24",
+  "description": "Sensor 3 O2 Concentration Plausibility Check During Overrun \u2013 Bank 1",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "01",
+  "tid": "FB",
+  "uasid": "B0",
+  "description": "Sensor 3 O2 Concentration Plausibility Check During Load - Bank 1",
+  "range": "\u2013100.01 to +100.00%",
+  "resolution": "0.003052% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "01",
+  "tid": "FC",
+  "uasid": "24",
+  "description": "Sensor 3 O2 Concentration Plausibility Check During Load \u2013 Bank 1 Sensor",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "01",
+  "tid": "FC",
+  "uasid": "B0",
+  "description": "3 of this document. 3 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description Bank 1 Sensor 2",
+  "range": "\u2013100.01 to +100.00% diagnostic data",
+  "resolution": "0.003052% / bit GMLAN rev4 link",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "05",
+  "uasid": "10",
+  "description": "Rich to Lean Sensor Transient (Gradient) Time",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "05",
+  "uasid": "20",
+  "description": "B1S2 rich-lean switch time in fuel cut-off",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "07",
+  "uasid": "0A",
+  "description": "Minimum Sensor Voltage Achieved",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "08",
+  "uasid": "0A",
+  "description": "Maximum Sensor Voltage Achieved",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "80",
+  "uasid": "16",
+  "description": "Particulate Matter Sensor Temperature Not Plausible",
+  "range": "-40 to 6513.5\u00b0C",
+  "resolution": "0.1\u00b0C / bit - 40\u00b0C",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "81",
+  "uasid": "24",
+  "description": "Particulate Matter Sensor Temperature Performance",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "81",
+  "uasid": "0A",
+  "description": "Maximum Sensor Voltage for Functional Check",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit",
+  "footnote": "8"
+ },
+ {
+  "obdmid": "02",
+  "tid": "82",
+  "uasid": "41",
+  "description": "Particulate Matter Sensor Shunt Circuit Current",
+  "range": "0 to 655.35 uAmps",
+  "resolution": "0.01 uAmps / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "82",
+  "uasid": "0A",
+  "description": "Minimum Sensor Voltage for Functional Check Particulate Matter Sensor Electrode Current value during",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit",
+  "footnote": "8"
+ },
+ {
+  "obdmid": "02",
+  "tid": "83",
+  "uasid": "41",
+  "description": "regeneration Particulate Matter Sensor Electrode Current difference during",
+  "range": "0 to 655.35 uAmps",
+  "resolution": "0.01 uAmps / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "84",
+  "uasid": "04",
+  "description": "regeneration",
+  "range": "0 to 65.535 unitless",
+  "resolution": "0.001 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "85",
+  "uasid": "0C",
+  "description": "Particulate Matter Sensor Protection Tube performance",
+  "range": "0 to 655.35 Volts",
+  "resolution": "0.01V / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "86",
+  "uasid": "10",
+  "description": "Rich to Lean Sensor Delay (Response) Time",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "86",
+  "uasid": "35",
+  "description": "Rich to Lean Sensor Delay (Response) Time",
+  "range": "0 to 65535 ms",
+  "resolution": "10 ms / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "87",
+  "uasid": "24",
+  "description": "Particulate Matter Sensor Sensitivity Factor Performance",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "8A",
+  "uasid": "24",
+  "description": "Post Catalyst Sensor Open Test",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "8A",
+  "uasid": "24",
+  "description": "Post Catalyst Sensor Open Test \u2013 Bank 1 Sensor 2 (16)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "8B",
+  "uasid": "0A",
+  "description": "Post Catalyst Sensor Rich Test",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "8B",
+  "uasid": "0A",
+  "description": "Post Catalyst Sensor Rich Tests \u2013 Bank 1 Sensor 2 (16)",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "8C",
+  "uasid": "0A",
+  "description": "Post Catalyst Sensor Lean Test",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "8C",
+  "uasid": "0A",
+  "description": "Post Catalyst Sensor Lean Tests \u2013 Bank 1 Sensor 2 (16)",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "91",
+  "uasid": "0A",
+  "description": "Post Catalyst Sensor Delayed Initial R/L Response Test",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "92",
+  "uasid": "0A",
+  "description": "Post Catalyst Sensor Delayed Initial L/R Response Test",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "93",
+  "uasid": "03",
+  "description": "Post Catalyst Sensor Slow R/L Response Test",
+  "range": "0 to 655.35 unitless",
+  "resolution": "0.01 / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "93",
+  "uasid": "11",
+  "description": "Rich to Lean Sensor Transient (Gradient) Time",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "94",
+  "uasid": "03",
+  "description": "Post Catalyst Sensor Slow L/R Response Test O2 Value Plausibility Check During Overrun\u2013 Bank 1 Sensor 2",
+  "range": "0 to 655.35 unitless",
+  "resolution": "0.01 / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "D0",
+  "uasid": "24",
+  "description": "(calculated)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "D0",
+  "uasid": "30",
+  "description": "O2 Value Plausibility Check During Overrun Dynamic Check for O2 Signal Test \u2013 Bank 1 Sensor 2",
+  "range": "0 to 100%",
+  "resolution": "0.001526% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "D1",
+  "uasid": "24",
+  "description": "(calculated)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "D2",
+  "uasid": "10",
+  "description": "Dynamic Check of NOx sensor high to low \u2013 Bank 1 Sensor 2 NOx Sensor Performance - Signal Low/Hi Bank 1 Sensor 2 X/Y",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "D4",
+  "uasid": "24",
+  "description": "debouncing",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "D5",
+  "uasid": "01",
+  "description": "NOx Sensor Performance - Signal Insufficient Peak Value of this document. 4 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description NOx Sensor Performance - Signal Insufficient Peak Value Bank 1",
+  "range": "0 to 65535 unitless diagnostic data",
+  "resolution": "1 count / bit GMLAN rev4 link"
+ },
+ {
+  "obdmid": "02",
+  "tid": "D5",
+  "uasid": "01",
+  "description": "Sensor 2 (16) NOx Sensor Performance - Signal Low/Hi Bank 1 Sensor 2 EWMA",
+  "range": "0 to 65535 unitless",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "D5",
+  "uasid": "B0",
+  "description": "filter",
+  "range": "\u2013100.01 to +100.00%",
+  "resolution": "0.003052% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "D6",
+  "uasid": "01",
+  "description": "NOx Sensor Performance",
+  "range": "0 to 65535 unitless",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "14"
+ },
+ {
+  "obdmid": "02",
+  "tid": "D6",
+  "uasid": "24",
+  "description": "NOx Sensor Dynamic Check high to low Bank1 Sensor2",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "02",
+  "tid": "D7",
+  "uasid": "30",
+  "description": "Oxygen concentration implausibly high in part load",
+  "range": "0 to 100%",
+  "resolution": "0.001526% / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "D8",
+  "uasid": "30",
+  "description": "Oxygen concentration implausibly low in part load",
+  "range": "0 to 100%",
+  "resolution": "0.001526% / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "E0",
+  "uasid": "10",
+  "description": "O2 Sensor Increasing Dynamic Check Low \u2013 Bank 1 Sensor 2",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "E0",
+  "uasid": "20",
+  "description": "NOx Sensor Self Diagnostics \u2013 Bank 1 Sensor 2",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "02",
+  "tid": "E0",
+  "uasid": "81",
+  "description": "NOx Sensor Self Diagnostics \u2013 Bank 1 Sensor 2",
+  "range": "-32768 to +32767",
+  "resolution": "1 / bit",
+  "uasid_footnote": "14"
+ },
+ {
+  "obdmid": "02",
+  "tid": "E0",
+  "uasid": "90",
+  "description": "O2 Sensor Increasing Dynamic Check \u2013 Bank 1 Sensor 1",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "E0",
+  "uasid": "AF",
+  "description": "NOx Sensor Self Diagnostics \u2013 Bank 1 Sensor 2",
+  "range": "-32768 to +32767",
+  "resolution": "1 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "E1",
+  "uasid": "10",
+  "description": "O2 Sensor Increasing Dynamic Check High \u2013 Bank 1 Sensor 2",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "E1",
+  "uasid": "81",
+  "description": "NOx Signal Stuck in Range - Bank 1 Sensor 2",
+  "range": "-32768 to +32767",
+  "resolution": "1 / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "E1",
+  "uasid": "AF",
+  "description": "NOx Signal Stuck in Range - Bank 1 Sensor 2",
+  "range": "-32768 to +32767",
+  "resolution": "1 / bit hex to decimal",
+  "uasid_footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "E2",
+  "uasid": "10",
+  "description": "O2 Sensor Decreasing Dynamic Check Low \u2013 Bank 1 Sensor 2",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "E2",
+  "uasid": "81",
+  "description": "NOx Sensor Abort Self Diagnostics \u2013 Bank 1 Sensor 2",
+  "range": "-32768 to +32767",
+  "resolution": "1 / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "E2",
+  "uasid": "90",
+  "description": "O2 Sensor Decreasing Dynamic Check \u2013 Bank 1 Sensor 1",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "E3",
+  "uasid": "20",
+  "description": "O2 Sensor Decreasing Dynamic Check High \u2013 Bank 1 Sensor 2 NOx Sensor Dynamic Check low to high Delay Time Test \u2013 Bank",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "E6",
+  "uasid": "10",
+  "description": "1 Sensor 2 NOx Sensor Dynamic Check low to high Response Ratio Test \u2013",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "E7",
+  "uasid": "20",
+  "description": "Bank 1 Sensor 2 O2 Concentration Plausibility Check During Overrun - Bank 1",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "E8",
+  "uasid": "24",
+  "description": "Sensor 2 O2 Concentration Plausibility Check During Overrun \u2013 Bank 1",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "02",
+  "tid": "E8",
+  "uasid": "B0",
+  "description": "Sensor 2 O2 Concentration Plausibility Check During Load - Bank 1",
+  "range": "\u2013100.01 to +100.00%",
+  "resolution": "0.003052% / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "E9",
+  "uasid": "24",
+  "description": "Sensor 2 O2 Concentration Plausibility Check During Load \u2013 Bank 1 Sensor",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "02",
+  "tid": "E9",
+  "uasid": "B0",
+  "description": "2 NOx Sensor Heater Sense Circuit Range/Performance Bank 1",
+  "range": "\u2013100.01 to +100.00%",
+  "resolution": "0.003052% / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "EA",
+  "uasid": "24",
+  "description": "Sensor 2 O2 Concentration Plausibility Check During Overrun - Bank 1",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "ED",
+  "uasid": "24",
+  "description": "Sensor 2 O2 Concentration Plausibility Check During Overrun \u2013 Bank 1",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "02",
+  "tid": "ED",
+  "uasid": "B0",
+  "description": "Sensor 2 of this document. 5 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description O2 Concentration Plausibility Check During Load - Bank 1",
+  "range": "\u2013100.01 to +100.00% diagnostic data",
+  "resolution": "0.003052% / bit GMLAN rev4 link",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "EE",
+  "uasid": "24",
+  "description": "Sensor 2 O2 Concentration Plausibility Check During Load \u2013 Bank 1 Sensor",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "02",
+  "tid": "EE",
+  "uasid": "B0",
+  "description": "2",
+  "range": "\u2013100.01 to +100.00%",
+  "resolution": "0.003052% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "EF",
+  "uasid": "20",
+  "description": "NOx Sensor Self Diagnostics \u2013 Bank 1 Sensor 2",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "F0",
+  "uasid": "10",
+  "description": "O2 Sensor Increasing Dynamic Check Low \u2013 Bank 1 Sensor 2",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "F0",
+  "uasid": "90",
+  "description": "O2 Sensor Increasing Dynamic Check \u2013 Bank 1 Sensor 2",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "F1",
+  "uasid": "10",
+  "description": "O2 Sensor Increasing Dynamic Check High \u2013 Bank 1 Sensor 2",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "F2",
+  "uasid": "10",
+  "description": "O2 Sensor Decreasing Dynamic Check Low \u2013 Bank 1 Sensor 2",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "F2",
+  "uasid": "90",
+  "description": "O2 Sensor Decreasing Dynamic Check \u2013 Bank 1 Sensor 2",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "F3",
+  "uasid": "20",
+  "description": "O2 Sensor Decreasing Dynamic Check High \u2013 Bank 1 Sensor 2",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit"
+ },
+ {
+  "obdmid": "02",
+  "tid": "F4",
+  "uasid": "82",
+  "description": "NOx sensor offset learning at min limit \u2013 Bank 1 Sensor 1",
+  "range": "-3276.8 to +3276.7 ppm",
+  "resolution": "0.1 ppm / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "F5",
+  "uasid": "82",
+  "description": "NOx sensor offset learning at min limit \u2013 Bank 1 Sensor 2",
+  "range": "-3276.8 to +3276.7 ppm",
+  "resolution": "0.1 ppm / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "F6",
+  "uasid": "04",
+  "description": "NOx sensor slow response monitor \u2013 Bank 1 Sensor 2",
+  "range": "0 to 65.535",
+  "resolution": "0.001 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "F7",
+  "uasid": "82",
+  "description": "NOx sensor offset learning at min limit \u2013 Bank 1 Sensor 3",
+  "range": "-3276.8 to +3276.7 ppm",
+  "resolution": "0.1 ppm / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "F8",
+  "uasid": "20",
+  "description": "NOx Sensor Self Diagnostics \u2013 Bank 1 Sensor 3",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "F9",
+  "uasid": "90",
+  "description": "O2 Sensor Increasing Dynamic Check \u2013 Bank 1 Sensor 3",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "FA",
+  "uasid": "90",
+  "description": "O2 Sensor Decreasing Dynamic Check \u2013 Bank 1 Sensor 3 O2 Concentration Plausibility Check During Overrun - Bank 1",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "FB",
+  "uasid": "24",
+  "description": "Sensor 3 O2 Concentration Plausibility Check During Overrun \u2013 Bank 1",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "02",
+  "tid": "FB",
+  "uasid": "B0",
+  "description": "Sensor 3 O2 Concentration Plausibility Check During Load - Bank 1",
+  "range": "\u2013100.01 to +100.00%",
+  "resolution": "0.003052% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "02",
+  "tid": "FC",
+  "uasid": "24",
+  "description": "Sensor 3 O2 Concentration Plausibility Check During Load \u2013 Bank 1 Sensor",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "02",
+  "tid": "FC",
+  "uasid": "B0",
+  "description": "3 Bank 1 Sensor 3",
+  "range": "\u2013100.01 to +100.00%",
+  "resolution": "0.003052% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "80",
+  "uasid": "16",
+  "description": "Particulate Matter Sensor Temperature Not Plausible",
+  "range": "-40 to 6513.5\u00b0C",
+  "resolution": "0.1\u00b0C / bit - 40\u00b0C"
+ },
+ {
+  "obdmid": "03",
+  "tid": "81",
+  "uasid": "24",
+  "description": "Particulate Matter Sensor Temperature Performance",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "03",
+  "tid": "82",
+  "uasid": "41",
+  "description": "Particulate Matter Sensor Shunt Circuit Current Particulate Matter Sensor Electrode Current value during",
+  "range": "0 to 655.35 uAmps",
+  "resolution": "0.01 uAmps / bit"
+ },
+ {
+  "obdmid": "03",
+  "tid": "83",
+  "uasid": "41",
+  "description": "regeneration Particulate Matter Sensor Electrode Current difference during",
+  "range": "0 to 655.35 uAmps",
+  "resolution": "0.01 uAmps / bit"
+ },
+ {
+  "obdmid": "03",
+  "tid": "84",
+  "uasid": "04",
+  "description": "regeneration",
+  "range": "0 to 65.535 unitless",
+  "resolution": "0.001 / bit"
+ },
+ {
+  "obdmid": "03",
+  "tid": "85",
+  "uasid": "0C",
+  "description": "Particulate Matter Sensor Protection Tube performance",
+  "range": "0 to 655.35 Volts",
+  "resolution": "0.01V / bit"
+ },
+ {
+  "obdmid": "03",
+  "tid": "87",
+  "uasid": "24",
+  "description": "Particulate Matter Sensor Sensitivity Factor Performance",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "03",
+  "tid": "8A",
+  "uasid": "24",
+  "description": "Post Catalyst Sensor Open Test",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "03",
+  "tid": "8A",
+  "uasid": "24",
+  "description": "Post Catalyst Sensor Open Test \u2013 Bank 1 Sensor 3 (16) of this document. 6 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description",
+  "range": "0 to 65535 counts diagnostic data",
+  "resolution": "1 count / bit GMLAN rev4 link"
+ },
+ {
+  "obdmid": "03",
+  "tid": "8B",
+  "uasid": "0A",
+  "description": "Post Catalyst Sensor Rich Test",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "03",
+  "tid": "8B",
+  "uasid": "0A",
+  "description": "Post Catalyst Sensor Rich Tests \u2013 Bank 1 Sensor 3 (16)",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "03",
+  "tid": "8C",
+  "uasid": "0A",
+  "description": "Post Catalyst Sensor Lean Test",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "03",
+  "tid": "8C",
+  "uasid": "0A",
+  "description": "Post Catalyst Sensor Lean Tests \u2013 Bank 1 Sensor 3 (16)",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "03",
+  "tid": "91",
+  "uasid": "0A",
+  "description": "Post Catalyst Sensor Delayed Initial R/L Response Test",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "03",
+  "tid": "92",
+  "uasid": "0A",
+  "description": "Post Catalyst Sensor Delayed Initial L/R Response Test",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "03",
+  "tid": "93",
+  "uasid": "03",
+  "description": "Post Catalyst Sensor Slow R/L Response Test",
+  "range": "0 to 655.35 unitless",
+  "resolution": "0.01 / bit"
+ },
+ {
+  "obdmid": "03",
+  "tid": "94",
+  "uasid": "03",
+  "description": "Post Catalyst Sensor Slow L/R Response Test O2 Value Plausibility Check During Overrun\u2013 Bank 1 Sensor 3",
+  "range": "0 to 655.35 unitless",
+  "resolution": "0.01 / bit"
+ },
+ {
+  "obdmid": "03",
+  "tid": "D0",
+  "uasid": "24",
+  "description": "(calculated) Dynamic Check for O2 Signal Test \u2013 Bank 1 Sensor 3",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "D1",
+  "uasid": "24",
+  "description": "(calculated)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "D2",
+  "uasid": "10",
+  "description": "Dynamic Check of NOx sensor high to low \u2013 Bank 1 Sensor 3 NOx Sensor Performance - Signal Low/Hi Bank 1 Sensor 3 X/Y",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "D4",
+  "uasid": "24",
+  "description": "debouncing NOx Sensor Performance - Signal Low/Hi Bank 1 Sensor 3 EWMA",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "D5",
+  "uasid": "B0",
+  "description": "filter",
+  "range": "\u2013100.01 to +100.00%",
+  "resolution": "0.003052% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "D6",
+  "uasid": "01",
+  "description": "NOx Sensor Performance Bank 1 Sensor 3",
+  "range": "0 to 65535",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "D6",
+  "uasid": "24",
+  "description": "NOx Sensor Dynamic Check high to low Bank1 Sensor 3",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "E0",
+  "uasid": "90",
+  "description": "O2 Sensor Increasing Dynamic Check \u2013 Bank 1 Sensor 1",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "E0",
+  "uasid": "10",
+  "description": "O2 Sensor Increasing Dynamic Check Low \u2013 Bank 1 Sensor 3",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "E0",
+  "uasid": "AF",
+  "description": "NOx Sensor Self Diagnostics \u2013 Bank 1 Sensor 3",
+  "range": "-32768 to +32767",
+  "resolution": "1 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "E1",
+  "uasid": "10",
+  "description": "O2 Sensor Increasing Dynamic Check High \u2013 Bank 1 Sensor 3",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "E2",
+  "uasid": "10",
+  "description": "O2 Sensor Decreasing Dynamic Check Low \u2013 Bank 1 Sensor 3",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "E2",
+  "uasid": "81",
+  "description": "NOx Sensor Abort Self Diagnostics \u2013 Bank 1 Sensor 3",
+  "range": "-32768 to +32767",
+  "resolution": "1 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "E2",
+  "uasid": "90",
+  "description": "O2 Sensor Decreasing Dynamic Check \u2013 Bank 1 Sensor 1",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "E3",
+  "uasid": "20",
+  "description": "O2 Sensor Decreasing Dynamic Check High \u2013 Bank 1 Sensor 3 NOx Sensor Dynamic Check low to high Delay Time Test \u2013 Bank",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "E6",
+  "uasid": "10",
+  "description": "1 Sensor 3 NOx Sensor Dynamic Check low to high Response Ratio Test \u2013",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "E7",
+  "uasid": "20",
+  "description": "Bank 1 Sensor 3 O2 Concentration Plausibility Check During Overrun - Bank 1",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "E8",
+  "uasid": "24",
+  "description": "Sensor 3 O2 Concentration Plausibility Check During Overrun \u2013 Bank 1",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "03",
+  "tid": "E8",
+  "uasid": "B0",
+  "description": "Sensor 3 O2 Concentration Plausibility Check During Load - Bank 1",
+  "range": "\u2013100.01 to +100.00%",
+  "resolution": "0.003052% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "E9",
+  "uasid": "24",
+  "description": "Sensor 3 O2 Concentration Plausibility Check During Load \u2013 Bank 1 Sensor",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "03",
+  "tid": "E9",
+  "uasid": "B0",
+  "description": "3 of this document. 7 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description O2 Concentration Plausibility Check During Overrun - Bank 1",
+  "range": "\u2013100.01 to +100.00% diagnostic data",
+  "resolution": "0.003052% / bit GMLAN rev4 link",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "ED",
+  "uasid": "24",
+  "description": "Sensor 3 O2 Concentration Plausibility Check During Overrun \u2013 Bank 1",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "03",
+  "tid": "ED",
+  "uasid": "B0",
+  "description": "Sensor 3 O2 Concentration Plausibility Check During Load - Bank 1",
+  "range": "\u2013100.01 to +100.00%",
+  "resolution": "0.003052% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "EE",
+  "uasid": "24",
+  "description": "Sensor 3 O2 Concentration Plausibility Check During Load \u2013 Bank 1 Sensor",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "03",
+  "tid": "EE",
+  "uasid": "B0",
+  "description": "3",
+  "range": "\u2013100.01 to +100.00%",
+  "resolution": "0.003052% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "EF",
+  "uasid": "20",
+  "description": "NOx Sensor Self Diagnostics \u2013 Bank 1 Sensor 3",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "F0",
+  "uasid": "10",
+  "description": "O2 Sensor Increasing Dynamic Check Low \u2013 Bank 1 Sensor 3",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "F0",
+  "uasid": "90",
+  "description": "O2 Sensor Increasing Dynamic Check \u2013 Bank 1 Sensor 2",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "F1",
+  "uasid": "10",
+  "description": "O2 Sensor Increasing Dynamic Check High \u2013 Bank 1 Sensor 3",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "F2",
+  "uasid": "10",
+  "description": "O2 Sensor Decreasing Dynamic Check Low \u2013 Bank 1 Sensor 3",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "F2",
+  "uasid": "90",
+  "description": "O2 Sensor Decreasing Dynamic Check \u2013 Bank 1 Sensor 2",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "F3",
+  "uasid": "20",
+  "description": "O2 Sensor Decreasing Dynamic Check High \u2013 Bank 1 Sensor 3",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "F4",
+  "uasid": "82",
+  "description": "NOx sensor offset learning at min limit \u2013 Bank 1 Sensor 1",
+  "range": "-3276.8 to +3276.7 ppm",
+  "resolution": "0.1 ppm / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "F5",
+  "uasid": "82",
+  "description": "NOx sensor offset learning at min limit \u2013 Bank 1 Sensor 2",
+  "range": "-3276.8 to +3276.7 ppm",
+  "resolution": "0.1 ppm / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "F6",
+  "uasid": "04",
+  "description": "NOx sensor slow response monitor \u2013 Bank 1 Sensor 2",
+  "range": "0 to +65.535 unitless",
+  "resolution": "0.001 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "F7",
+  "uasid": "82",
+  "description": "NOx sensor offset learning at min limit \u2013 Bank 1 Sensor 3",
+  "range": "-3276.8 to +3276.7 ppm",
+  "resolution": "0.1 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "F8",
+  "uasid": "20",
+  "description": "NOx Sensor Self Diagnostics \u2013 Bank 1 Sensor 3",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "F9",
+  "uasid": "2F",
+  "description": "Particulate Matter Sensor Sensitivity Factor Performance",
+  "range": "0 to 655.35%",
+  "resolution": "0.01% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "F9",
+  "uasid": "90",
+  "description": "O2 Sensor Increasing Dynamic Check \u2013 Bank 1 Sensor 3",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "FA",
+  "uasid": "90",
+  "description": "O2 Sensor Decreasing Dynamic Check \u2013 Bank 1 Sensor 3 O2 Concentration Plausibility Check During Overrun - Bank 1",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "FB",
+  "uasid": "24",
+  "description": "Sensor 3 O2 Concentration Plausibility Check During Overrun \u2013 Bank 1",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "03",
+  "tid": "FB",
+  "uasid": "B0",
+  "description": "Sensor 3 O2 Concentration Plausibility Check During Load - Bank 1",
+  "range": "\u2013100.01 to +100.00%",
+  "resolution": "0.003052% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "FC",
+  "uasid": "24",
+  "description": "Sensor 3 O2 Concentration Plausibility Check During Load \u2013 Bank 1 Sensor",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "03",
+  "tid": "FC",
+  "uasid": "B0",
+  "description": "3",
+  "range": "\u2013100.01 to +100.00%",
+  "resolution": "0.003052% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "FD",
+  "uasid": "41",
+  "description": "Particulate Matter Sensor Shunt Circuit Current Particulate Matter Sensor Protection Tube monitor normalized",
+  "range": "0 to 655.35 uAmps",
+  "resolution": "0.01 uAmps / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "03",
+  "tid": "FE",
+  "uasid": "2F",
+  "description": "integrated voltage Bank 1 Sensor 4",
+  "range": "0 to 655.35%",
+  "resolution": "0.01% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "80",
+  "uasid": "16",
+  "description": "Particulate Matter Sensor Temperature Not Plausible",
+  "range": "-40 to 6513.5\u00b0C",
+  "resolution": "0.1\u00b0C / bit - 40\u00b0C",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "81",
+  "uasid": "24",
+  "description": "Particulate Matter Sensor Temperature Performance",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "82",
+  "uasid": "41",
+  "description": "Particulate Matter Sensor Shunt Circuit Current of this document. 8 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description Particulate Matter Sensor Electrode Current value during",
+  "range": "0 to 655.35 uAmps diagnostic data",
+  "resolution": "0.01 uAmps / bit GMLAN rev4 link",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "83",
+  "uasid": "41",
+  "description": "regeneration Particulate Matter Sensor Electrode Current difference during",
+  "range": "0 to 655.35 uAmps",
+  "resolution": "0.01 uAmps / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "84",
+  "uasid": "04",
+  "description": "regeneration",
+  "range": "0 to 65.535 unitless",
+  "resolution": "0.001 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "85",
+  "uasid": "0C",
+  "description": "Particulate Matter Sensor Protection Tube performance",
+  "range": "0 to 655.35 Volts",
+  "resolution": "0.01V / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "87",
+  "uasid": "24",
+  "description": "Particulate Matter Sensor Sensitivity Factor Performance O2 Value Plausibility Check During Overrun\u2013 Bank 1 Sensor 4",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "D0",
+  "uasid": "24",
+  "description": "(calculated) Dynamic Check for O2 Signal Test \u2013 Bank 1 Sensor 4",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "D1",
+  "uasid": "24",
+  "description": "(calculated)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "D2",
+  "uasid": "10",
+  "description": "Dynamic Check of NOx sensor high to low \u2013 Bank 1 Sensor 4 NOx Sensor Performance - Signal Low/Hi Bank 1 Sensor 4 X/Y",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "D4",
+  "uasid": "24",
+  "description": "debouncing NOx Sensor Performance - Signal Low/Hi Bank 1 Sensor 4 EWMA",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "D5",
+  "uasid": "B0",
+  "description": "filter",
+  "range": "\u2013100.01 to +100.00%",
+  "resolution": "0.003052% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "D6",
+  "uasid": "24",
+  "description": "NOx Sensor Dynamic Check high to low Bank1 Sensor 4",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "E0",
+  "uasid": "10",
+  "description": "O2 Sensor Increasing Dynamic Check Low \u2013 Bank 1 Sensor 4",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "E0",
+  "uasid": "90",
+  "description": "O2 Sensor Increasing Dynamic Check \u2013 Bank 1 Sensor 1",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "E1",
+  "uasid": "10",
+  "description": "O2 Sensor Increasing Dynamic Check High \u2013 Bank 1 Sensor 4",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "E2",
+  "uasid": "10",
+  "description": "O2 Sensor Decreasing Dynamic Check Low \u2013 Bank 1 Sensor 4",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "E2",
+  "uasid": "90",
+  "description": "O2 Sensor Decreasing Dynamic Check \u2013 Bank 1 Sensor 1",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "E3",
+  "uasid": "20",
+  "description": "O2 Sensor Decreasing Dynamic Check High \u2013 Bank 1 Sensor 4 NOx Sensor Dynamic Check low to high Delay Time Test \u2013 Bank",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "E6",
+  "uasid": "10",
+  "description": "1 Sensor 4 NOx Sensor Dynamic Check low to high Response Ratio Test \u2013",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "E7",
+  "uasid": "20",
+  "description": "Bank 1 Sensor 4 O2 Concentration Plausibility Check During Overrun - Bank 1",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "E8",
+  "uasid": "24",
+  "description": "Sensor 4 O2 Concentration Plausibility Check During Overrun \u2013 Bank 1",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "04",
+  "tid": "E8",
+  "uasid": "B0",
+  "description": "Sensor 4 O2 Concentration Plausibility Check During Load - Bank 1",
+  "range": "\u2013100.01 to +100.00%",
+  "resolution": "0.003052% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "E9",
+  "uasid": "24",
+  "description": "Sensor 4 O2 Concentration Plausibility Check During Load \u2013 Bank 1 Sensor",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "04",
+  "tid": "E9",
+  "uasid": "B0",
+  "description": "4 O2 Concentration Plausibility Check During Overrun - Bank 1",
+  "range": "\u2013100.01 to +100.00%",
+  "resolution": "0.003052% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "ED",
+  "uasid": "24",
+  "description": "Sensor 4 O2 Concentration Plausibility Check During Overrun \u2013 Bank 1",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "04",
+  "tid": "ED",
+  "uasid": "B0",
+  "description": "Sensor 4 O2 Concentration Plausibility Check During Load - Bank 1",
+  "range": "\u2013100.01 to +100.00%",
+  "resolution": "0.003052% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "EE",
+  "uasid": "24",
+  "description": "Sensor 4 of this document. 9 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description O2 Concentration Plausibility Check During Load \u2013 Bank 1 Sensor",
+  "range": "0 to 65535 counts diagnostic data",
+  "resolution": "1 count / bit GMLAN rev4 link",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "04",
+  "tid": "EE",
+  "uasid": "B0",
+  "description": "4",
+  "range": "\u2013100.01 to +100.00%",
+  "resolution": "0.003052% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "EF",
+  "uasid": "20",
+  "description": "NOx Sensor Self Diagnostics \u2013 Bank 1 Sensor 4",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "F0",
+  "uasid": "10",
+  "description": "O2 Sensor Increasing Dynamic Check Low \u2013 Bank 1 Sensor 4",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "F0",
+  "uasid": "90",
+  "description": "O2 Sensor Increasing Dynamic Check \u2013 Bank 1 Sensor 2",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "F1",
+  "uasid": "10",
+  "description": "O2 Sensor Increasing Dynamic Check High \u2013 Bank 1 Sensor 4",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "F2",
+  "uasid": "10",
+  "description": "O2 Sensor Decreasing Dynamic Check Low \u2013 Bank 1 Sensor 4",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "F2",
+  "uasid": "90",
+  "description": "O2 Sensor Decreasing Dynamic Check \u2013 Bank 1 Sensor 2",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "F3",
+  "uasid": "20",
+  "description": "O2 Sensor Decreasing Dynamic Check High \u2013 Bank 1 Sensor 4",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "F4",
+  "uasid": "82",
+  "description": "NOx sensor offset learning at min limit \u2013 Bank 1 Sensor 1",
+  "range": "-3276.8 to +3276.7 ppm",
+  "resolution": "0.1 ppm / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "F5",
+  "uasid": "82",
+  "description": "NOx sensor offset learning at min limit \u2013 Bank 1 Sensor 2",
+  "range": "-3276.8 to +3276.7 ppm",
+  "resolution": "0.1 ppm / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "F6",
+  "uasid": "04",
+  "description": "NOx sensor slow response monitor \u2013 Bank 1 Sensor 2",
+  "range": "0 to +65.535 unitless",
+  "resolution": "0.001 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "F7",
+  "uasid": "82",
+  "description": "NOx sensor offset learning at min limit \u2013 Bank 1 Sensor 3",
+  "range": "-3276.8 to +3276.7 ppm",
+  "resolution": "0.1 ppm / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "F8",
+  "uasid": "20",
+  "description": "NOx Sensor Self Diagnostics \u2013 Bank 1 Sensor 3",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "F9",
+  "uasid": "90",
+  "description": "O2 Sensor Increasing Dynamic Check \u2013 Bank 1 Sensor 3",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "FA",
+  "uasid": "90",
+  "description": "O2 Sensor Decreasing Dynamic Check \u2013 Bank 1 Sensor 3 O2 Concentration Plausibility Check During Overrun - Bank 1",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "FB",
+  "uasid": "24",
+  "description": "Sensor 4 O2 Concentration Plausibility Check During Overrun \u2013 Bank 1",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "04",
+  "tid": "FB",
+  "uasid": "B0",
+  "description": "Sensor 3 O2 Concentration Plausibility Check During Load - Bank 1",
+  "range": "\u2013100.01 to +100.00%",
+  "resolution": "0.003052% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "04",
+  "tid": "FC",
+  "uasid": "24",
+  "description": "Sensor 4 O2 Concentration Plausibility Check During Load \u2013 Bank 1",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "04",
+  "tid": "FC",
+  "uasid": "B0",
+  "description": "Sensor 3 Bank 2 Sensor 1",
+  "range": "\u2013100.01 to +100.00%",
+  "resolution": "0.003052% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "05",
+  "tid": "01",
+  "uasid": "0A",
+  "description": "Rich to Lean Sensor Threshold Voltage Rich to lean sensor threshold voltage \u2013 Bank 2 Sensor 1 (constant)",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "01",
+  "uasid": "0A",
+  "description": "(16)",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "02",
+  "uasid": "0A",
+  "description": "Lean to Rich Sensor Threshold Voltage Lean to rich sensor threshold voltage \u2013 Bank 2 Sensor 1",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "02",
+  "uasid": "0A",
+  "description": "(constant) (16)",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "03",
+  "uasid": "0A",
+  "description": "Low Sensor Voltage for Switch Time Calculation Low sensor voltage for switch time calculation \u2013 Bank 2 Sensor 1",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "03",
+  "uasid": "0A",
+  "description": "(constant) (16)",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "04",
+  "uasid": "0A",
+  "description": "High Sensor Voltage for Switch Time Calculation High sensor voltage for switch time calculation \u2013 Bank 2 Sensor 1",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "04",
+  "uasid": "0A",
+  "description": "(constant) (16)",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "05",
+  "uasid": "10",
+  "description": "Rich to Lean Sensor Switch Time of this document. 10 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description",
+  "range": "0 to 65535 ms diagnostic data",
+  "resolution": "1 ms / bit GMLAN rev4 link"
+ },
+ {
+  "obdmid": "05",
+  "tid": "05",
+  "uasid": "10",
+  "description": "Rich to lean sensor switch time \u2013 Bank 2 Sensor 1 (calculated) (16)",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "06",
+  "uasid": "10",
+  "description": "Lean to Rich Sensor Switch Time",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "06",
+  "uasid": "10",
+  "description": "Lean to rich sensor switch time \u2013 Bank 2 Sensor 1 (calculated) (16)",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "07",
+  "uasid": "0A",
+  "description": "Minimum Sensor Voltage Achieved",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "08",
+  "uasid": "0A",
+  "description": "Maximum Sensor Voltage Achieved",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "0A",
+  "uasid": "10",
+  "description": "Sensor Period (Calculated)",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "10",
+  "uasid": "06",
+  "description": "B2S1 WRAF Slow Response",
+  "range": "0 to 19.99 raw value",
+  "resolution": "0.000305 / bit",
+  "footnote": "1"
+ },
+ {
+  "obdmid": "05",
+  "tid": "80",
+  "uasid": "2B",
+  "description": "Rich to Lean Switches Test Results Rich to Lean Switches Test Results \u2013 Bank 2 Sensor 1 (calculated)",
+  "range": "0 to 65535 switches",
+  "resolution": "1 switch / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "80",
+  "uasid": "2B",
+  "description": "(16)",
+  "range": "0 to 65535 switches",
+  "resolution": "1 switch / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "81",
+  "uasid": "2B",
+  "description": "Lean to Rich Switches Test Results Lean to Rich Switches Test Results \u2013 Bank 2 Sensor 1 (calculated)",
+  "range": "0 to 65535 switches",
+  "resolution": "1 switch / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "81",
+  "uasid": "2B",
+  "description": "(16)",
+  "range": "0 to 65535 switches",
+  "resolution": "1 switch / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "82",
+  "uasid": "20",
+  "description": "Rich-Lean Response to Lean-Rich Response Ratio Rich-Lean Response to Lean-Rich Response Ratio \u2013 Bank 2",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "82",
+  "uasid": "20",
+  "description": "Sensor 1 (calculated) (16)",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "83",
+  "uasid": "0A",
+  "description": "Low Sensor Voltage for Half Period Time Calculation Low sensor voltage for half period time calculation \u2013 Bank 2",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "83",
+  "uasid": "0A",
+  "description": "Sensor 1 (constant) (16)",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "84",
+  "uasid": "0A",
+  "description": "High Sensor Voltage for Half Period Time Calculation High sensor voltage for half period time calculation \u2013 Bank 2",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "84",
+  "uasid": "0A",
+  "description": "Sensor 1 (constant) (16)",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "85",
+  "uasid": "10",
+  "description": "O2 Sensor Rich to Lean Half Period Time O2 sensor rich to lean half period time \u2013 Bank 2 Sensor 1",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "85",
+  "uasid": "10",
+  "description": "(calculated) (16)",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "86",
+  "uasid": "10",
+  "description": "O2 Sensor Lean to Rich Half Period Time O2 sensor lean to rich half period time \u2013 Bank 2 Sensor 1",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "86",
+  "uasid": "10",
+  "description": "(calculated) (16)",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "87",
+  "uasid": "10",
+  "description": "Sum of O2 Sensor L/R and R/L Half Period Times Sum of O2 sensor L/R and R/L half period times \u2013 Bank 2 Sensor",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "87",
+  "uasid": "10",
+  "description": "1 (calculated) (16) Difference Between",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "88",
+  "uasid": "90",
+  "description": "Rich-Lean Response and Lean-Rich Response Difference Between Rich-Lean Response and Lean-Rich",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "88",
+  "uasid": "90",
+  "description": "Response \u2013 Bank 2 Sensor 1 (calculated) (16)",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "89",
+  "uasid": "06",
+  "description": "B2S1 WRAF Slow Response",
+  "range": "0 to 19.99 raw value",
+  "resolution": "0.000305 / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "8E",
+  "uasid": "B1",
+  "description": "Absolute Average Slope of the O2 Sensor Signal Absolute Average Slope of the O2 Sensor Signal \u2013 Bank 2 Sensor",
+  "range": "\u201365536 to +65534 mV/s",
+  "resolution": "2 mV/s / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "8E",
+  "uasid": "B1",
+  "description": "1 (calculated) (16) of this document. 11 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description",
+  "range": "\u201365536 to +65534 mV/s diagnostic data",
+  "resolution": "2 mV/s / bit GMLAN rev4 link"
+ },
+ {
+  "obdmid": "05",
+  "tid": "8F",
+  "uasid": "B1",
+  "description": "Instantaneous Positive Slope of the O2 Sensor Signal Instantaneous Positive Slope of the O2 Sensor Signal \u2013 Bank 2",
+  "range": "\u201365536 to +65534 mV/s",
+  "resolution": "2 mV/s / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "8F",
+  "uasid": "B1",
+  "description": "Sensor 1 (calculated) (16)",
+  "range": "\u201365536 to +65534 mV/s",
+  "resolution": "2 mV/s / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "90",
+  "uasid": "B1",
+  "description": "Instantaneous Negative Slope of the O2 Sensor Signal Instantaneous Negative Slope of the O2 Sensor Signal \u2013 Bank 2",
+  "range": "\u201365536 to +65534 mV/s",
+  "resolution": "2 mV/s / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "90",
+  "uasid": "B1",
+  "description": "Sensor 1 (calculated) (16)",
+  "range": "\u201365536 to +65534 mV/s",
+  "resolution": "2 mV/s / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "91",
+  "uasid": "90",
+  "description": "O2 Sensor Delayed Response - Rich to Lean O2 Sensor Delayed Response - Rich to Lean Bank 2 Sensor 1",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "91",
+  "uasid": "90",
+  "description": "(calculated) (16)",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "92",
+  "uasid": "90",
+  "description": "O2 Sensor Delayed Response - Lean to Rich O2 Sensor Delayed Response - Lean to Rich Bank 2 Sensor 1",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "92",
+  "uasid": "90",
+  "description": "(calculated) (16)",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "05",
+  "tid": "93",
+  "uasid": "10",
+  "description": "O2 Sensor Dynamic Period Check \u2013 Bank 2 Sensor 1",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "05",
+  "tid": "94",
+  "uasid": "90",
+  "description": "O2 Sensor Dynamic Symmetry Check \u2013 Bank 2 Sensor 1 Bank 2 Sensor 2",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "06",
+  "tid": "05",
+  "uasid": "10",
+  "description": "Rich to Lean Sensor Transient (Gradient) Time",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "06",
+  "tid": "05",
+  "uasid": "20",
+  "description": "B2S2 rich-lean switch time in fuel cut-off",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit"
+ },
+ {
+  "obdmid": "06",
+  "tid": "07",
+  "uasid": "0A",
+  "description": "Minimum Sensor Voltage Achieved",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "06",
+  "tid": "08",
+  "uasid": "0A",
+  "description": "Maximum Sensor Voltage Achieved Sensor Voltage Achieved for below Commanded Target Voltage",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "06",
+  "tid": "81",
+  "uasid": "0A",
+  "description": "Functional Check Sensor Voltage Achieved for above Commanded Target Voltage",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit",
+  "footnote": "9"
+ },
+ {
+  "obdmid": "06",
+  "tid": "82",
+  "uasid": "0A",
+  "description": "Functional Check",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "06",
+  "tid": "86",
+  "uasid": "10",
+  "description": "Rich to Lean Sensor Delay (Response) Time",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "06",
+  "tid": "8A",
+  "uasid": "24",
+  "description": "Post Catalyst Sensor Open Test",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "06",
+  "tid": "8A",
+  "uasid": "24",
+  "description": "Post Catalyst Sensor Open Test \u2013 Bank 2 Sensor 2 (16)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "06",
+  "tid": "8B",
+  "uasid": "0A",
+  "description": "Post Catalyst Sensor Rich Tests",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "06",
+  "tid": "8B",
+  "uasid": "0A",
+  "description": "Post Catalyst Sensor Rich Tests \u2013 Bank 2 Sensor 2 (16)",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "06",
+  "tid": "8C",
+  "uasid": "0A",
+  "description": "Post Catalyst Sensor Lean Tests",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "06",
+  "tid": "8C",
+  "uasid": "0A",
+  "description": "Post Catalyst Sensor Lean Tests \u2013 Bank 2 Sensor 2 (16)",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "06",
+  "tid": "91",
+  "uasid": "0A",
+  "description": "Post Catalyst Sensor Delayed Initial R/L Response Test",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "06",
+  "tid": "92",
+  "uasid": "0A",
+  "description": "Post Catalyst Sensor Delayed Initial L/R Response Test",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "06",
+  "tid": "93",
+  "uasid": "03",
+  "description": "Post Catalyst Sensor Slow R/L Response Test",
+  "range": "0 to 655.35 unitless",
+  "resolution": "0.01 / bit"
+ },
+ {
+  "obdmid": "06",
+  "tid": "94",
+  "uasid": "03",
+  "description": "Post Catalyst Sensor Slow L/R Response Test of this document. 12 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description Bank 2 Sensor 3",
+  "range": "0 to 655.35 unitless diagnostic data",
+  "resolution": "0.01 / bit GMLAN rev4 link"
+ },
+ {
+  "obdmid": "07",
+  "tid": "8A",
+  "uasid": "24",
+  "description": "Post Catalyst Sensor Open Test",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "07",
+  "tid": "8A",
+  "uasid": "24",
+  "description": "Post Catalyst Sensor Open Test \u2013 Bank 2 Sensor 3 (16)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "07",
+  "tid": "8B",
+  "uasid": "0A",
+  "description": "Post Catalyst Sensor Rich Tests",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "07",
+  "tid": "8B",
+  "uasid": "0A",
+  "description": "Post Catalyst Sensor Rich Tests \u2013 Bank 2 Sensor 3 (16)",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "07",
+  "tid": "8C",
+  "uasid": "0A",
+  "description": "Post Catalyst Sensor Lean Tests",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "07",
+  "tid": "8C",
+  "uasid": "0A",
+  "description": "Post Catalyst Sensor Lean Tests \u2013 Bank 2 Sensor 3 (16)",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "07",
+  "tid": "91",
+  "uasid": "0A",
+  "description": "Post Catalyst Sensor Delayed Initial R/L Response Test",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "07",
+  "tid": "92",
+  "uasid": "0A",
+  "description": "Post Catalyst Sensor Delayed Initial L/R Response Test",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "07",
+  "tid": "93",
+  "uasid": "03",
+  "description": "Post Catalyst Sensor Slow R/L Response Test",
+  "range": "0 to 655.35 unitless",
+  "resolution": "0.01 / bit"
+ },
+ {
+  "obdmid": "07",
+  "tid": "94",
+  "uasid": "03",
+  "description": "Post Catalyst Sensor Slow L/R Response Test EWMA Bank 1",
+  "range": "0 to 655.35 unitless = Exponentially Weighted",
+  "resolution": "0.01 / bit"
+ },
+ {
+  "obdmid": "21",
+  "tid": "84",
+  "uasid": "05",
+  "description": "Catalyst Test Bank 1 ( normalized ) - EWMA",
+  "range": "0 to 1.999",
+  "resolution": "0.0000305 / bit",
+  "footnote": "8"
+ },
+ {
+  "obdmid": "21",
+  "tid": "A0",
+  "uasid": "01",
+  "description": "Catalyst Test Bank 1 (using Catalyst DFCO Exit Test)",
+  "range": "0 to 65535 unitless",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "21",
+  "tid": "A0",
+  "uasid": "05",
+  "description": "Catalyst Test Bank 1 (using OSC normalized ratio units)",
+  "range": "0 to 1.999 unitless",
+  "resolution": "0.0000305 / bit"
+ },
+ {
+  "obdmid": "21",
+  "tid": "A0",
+  "uasid": "86",
+  "description": "Catalyst Test Bank 1 (using OSC normalized ratio units)",
+  "range": "-9.994 to +9.994",
+  "resolution": "0.000305 / bit"
+ },
+ {
+  "obdmid": "21",
+  "tid": "A0",
+  "uasid": "90",
+  "description": "Catalyst Test Bank 1 (using OSC compensation units)",
+  "range": "\u201332768 to +32767 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "21",
+  "tid": "A0",
+  "uasid": "05",
+  "description": "Catalyst Diag B1",
+  "range": "0 to 1.999 raw value",
+  "resolution": "0.0000305 / bit"
+ },
+ {
+  "obdmid": "21",
+  "tid": "A1",
+  "uasid": "01",
+  "description": "Catalyst Test Bank 1 (using Catalyst DFCO Exit Test)",
+  "range": "0 to 65535 unitless",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "21",
+  "tid": "A2",
+  "uasid": "06",
+  "description": "Passive monitoring of the oxidation catalyst efficiency",
+  "range": "0 to 19.988 unitless",
+  "resolution": "0.000305 / bit"
+ },
+ {
+  "obdmid": "21",
+  "tid": "A2",
+  "uasid": "06",
+  "description": "Passive monitoring of the oxidation catalyst efficiency (Bank 1) (16)",
+  "range": "0 to 19.988 unitless",
+  "resolution": "0.000305 / bit"
+ },
+ {
+  "obdmid": "21",
+  "tid": "A2",
+  "uasid": "39",
+  "description": "Passive monitoring of the oxidation catalyst efficiency (Bank 1)",
+  "range": "-327.68 to +327.68%",
+  "resolution": "0.01% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "21",
+  "tid": "A3",
+  "uasid": "84",
+  "description": "Main Catalyst Efficiency Monitoring -32.768",
+  "range": "to +32.767 unitless",
+  "resolution": "0.001 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "21",
+  "tid": "A4",
+  "uasid": "84",
+  "description": "Pre Catalyst Efficiency Monitoring -32.768 Regeneration Process Not Efficient (DOC2 Unable to Assist DPF",
+  "range": "to +32.767 unitless",
+  "resolution": "0.001 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "21",
+  "tid": "A5",
+  "uasid": "11",
+  "description": "Regeneration) EWMA Bank 2",
+  "range": "0 to 6553.5 s = Exponentially Weighted",
+  "resolution": "100 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "22",
+  "tid": "84",
+  "uasid": "05",
+  "description": "Catalyst Test Bank 2 ( normalized ) - EWMA",
+  "range": "0 to 1.999",
+  "resolution": "0.0000305 / bit",
+  "footnote": "9"
+ },
+ {
+  "obdmid": "22",
+  "tid": "A0",
+  "uasid": "01",
+  "description": "Catalyst Test Bank 2 (using Catalyst DFCO Exit Test)",
+  "range": "0 to 65535 unitless",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "22",
+  "tid": "A0",
+  "uasid": "05",
+  "description": "Catalyst Test Bank 2 (using OSC normalized ratio units)",
+  "range": "0 to 1.999 unitless",
+  "resolution": "0.0000305 / bit"
+ },
+ {
+  "obdmid": "22",
+  "tid": "A0",
+  "uasid": "86",
+  "description": "Catalyst Test Bank 2 (using OSC normalized ratio units)",
+  "range": "-9.994 to +9.994",
+  "resolution": "0.000305 / bit"
+ },
+ {
+  "obdmid": "22",
+  "tid": "A0",
+  "uasid": "90",
+  "description": "Catalyst Test Bank 2 (using OSC compensation units) of this document. 13 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description",
+  "range": "\u201332768 to +32767 ms diagnostic data",
+  "resolution": "1 ms / bit GMLAN rev4 link"
+ },
+ {
+  "obdmid": "22",
+  "tid": "A0",
+  "uasid": "05",
+  "description": "Catalyst Diag B2",
+  "range": "0 to 1.999 raw value",
+  "resolution": "0.0000305 / bit"
+ },
+ {
+  "obdmid": "22",
+  "tid": "A1",
+  "uasid": "01",
+  "description": "Catalyst Test Bank 2 (using Catalyst DFCO Exit Test) 1",
+  "range": "0 to 65535",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "31",
+  "tid": "A0",
+  "uasid": "2F",
+  "description": "EGR Slow Response - Increasing Flow",
+  "range": "0 to 655.35%",
+  "resolution": "0.01% / bit",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "31",
+  "tid": "A0",
+  "uasid": "82",
+  "description": "EGR Slow Response - Increasing Flow \u20133276.8",
+  "range": "to +3276.7 counts",
+  "resolution": "0.1 count / bit",
+  "uasid_footnote": "14"
+ },
+ {
+  "obdmid": "31",
+  "tid": "A1",
+  "uasid": "2F",
+  "description": "EGR Slow Response \u2013 Decreasing Flow",
+  "range": "0 to 655.35%",
+  "resolution": "0.01% / bit",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "31",
+  "tid": "A1",
+  "uasid": "82",
+  "description": "EGR Slow Response \u2013 Decreasing Flow \u20133276.8",
+  "range": "to +3276.7 counts",
+  "resolution": "0.1 count / bit",
+  "uasid_footnote": "14"
+ },
+ {
+  "obdmid": "31",
+  "tid": "A2",
+  "uasid": "05",
+  "description": "EGR Cooler Efficiency",
+  "range": "0 to 1.999",
+  "resolution": "0.0000305 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "31",
+  "tid": "A2",
+  "uasid": "06",
+  "description": "EGR Cooler Efficiency",
+  "range": "0 to 19.988 unitless",
+  "resolution": "0.000305 / bit"
+ },
+ {
+  "obdmid": "31",
+  "tid": "A3",
+  "uasid": "82",
+  "description": "Excessive EGR \u20133276.8",
+  "range": "to +3276.7 counts",
+  "resolution": "0.1 count / bit"
+ },
+ {
+  "obdmid": "31",
+  "tid": "A4",
+  "uasid": "82",
+  "description": "Insufficient EGR \u20133276.8",
+  "range": "to +3276.7 counts",
+  "resolution": "0.1 count / bit"
+ },
+ {
+  "obdmid": "31",
+  "tid": "A5",
+  "uasid": "2F",
+  "description": "EGR B Slow Response - Increasing Flow",
+  "range": "0 to 655.35%",
+  "resolution": "0.01% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "31",
+  "tid": "A6",
+  "uasid": "2F",
+  "description": "EGR B Slow Response - Decreasing Flow",
+  "range": "0 to 655.35%",
+  "resolution": "0.01% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "31",
+  "tid": "A7",
+  "uasid": "05",
+  "description": "Low Pressure EGR Cooler Efficiency",
+  "range": "0 to 1.999969",
+  "resolution": "0.0000305 / bit"
+ },
+ {
+  "obdmid": "31",
+  "tid": "A8",
+  "uasid": "FD",
+  "description": "EGRF Decel Service Test",
+  "range": "\u201332.768 to +32.767 kPa",
+  "resolution": "0.001 kPa / bit"
+ },
+ {
+  "obdmid": "31",
+  "tid": "A9",
+  "uasid": "FD",
+  "description": "EGRF Quick Test",
+  "range": "\u201332.768 to +32.767 kPa",
+  "resolution": "0.001 kPa / bit",
+  "footnote": "6"
+ },
+ {
+  "obdmid": "31",
+  "tid": "AA",
+  "uasid": "24",
+  "description": "O2 Positive Concentration Rationality Test",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "31",
+  "tid": "AB",
+  "uasid": "24",
+  "description": "O2 Negative Concentration Rationality Test",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "31",
+  "tid": "AC",
+  "uasid": "24",
+  "description": "Throttle Airflow Positive Control Deviation Test",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "31",
+  "tid": "AD",
+  "uasid": "24",
+  "description": "Throttle Airflow Negative Control Deviation Test",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "31",
+  "tid": "AE",
+  "uasid": "24",
+  "description": "Airflow Positive Control Deviation Test",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "31",
+  "tid": "AE",
+  "uasid": "24",
+  "description": "Excessive EGR flow monitor",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "31",
+  "tid": "AF",
+  "uasid": "24",
+  "description": "Airflow Negative Control Deviation Test",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "31",
+  "tid": "AF",
+  "uasid": "24",
+  "description": "Insufficient EGR flow monitor",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "31",
+  "tid": "B0",
+  "uasid": "24",
+  "description": "Insufficient LP EGR flow monitor 1",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "35",
+  "tid": "9A",
+  "uasid": "9C",
+  "description": "Exhaust Camshaft Slow Response",
+  "range": "-327.68\u00b0 to +327.67\u00b0",
+  "resolution": "0.01\u00b0 / bit",
+  "footnote": "8"
+ },
+ {
+  "obdmid": "35",
+  "tid": "9B",
+  "uasid": "9C",
+  "description": "Exhaust Camshaft Target Error",
+  "range": "-327.68\u00b0 to +327.67\u00b0",
+  "resolution": "0.01\u00b0 / bit",
+  "footnote": "8"
+ },
+ {
+  "obdmid": "35",
+  "tid": "9D",
+  "uasid": "9C",
+  "description": "Intake Camshaft Slow Response",
+  "range": "-327.68\u00b0 to +327.67\u00b0",
+  "resolution": "0.01\u00b0 / bit",
+  "footnote": "8"
+ },
+ {
+  "obdmid": "35",
+  "tid": "9E",
+  "uasid": "9C",
+  "description": "Intake Camshaft Target Error",
+  "range": "-327.68\u00b0 to +327.67\u00b0",
+  "resolution": "0.01\u00b0 / bit",
+  "footnote": "8"
+ },
+ {
+  "obdmid": "35",
+  "tid": "B0",
+  "uasid": "24",
+  "description": "PHSR Intake CAM Phaser Rationality Test",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "35",
+  "tid": "B0",
+  "uasid": "24",
+  "description": "PHSR Intake CAM Phaser Rationality Test Bank 1 (16)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "35",
+  "tid": "B1",
+  "uasid": "24",
+  "description": "PHSR Exhaust CAM Phaser Rationality Test of this document. 14 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description",
+  "range": "0 to 65535 counts diagnostic data",
+  "resolution": "1 count / bit GMLAN rev4 link"
+ },
+ {
+  "obdmid": "35",
+  "tid": "B1",
+  "uasid": "24",
+  "description": "PHSR Exhaust CAM Phaser Rationality Test Bank 1 (16)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "35",
+  "tid": "B2",
+  "uasid": "AF",
+  "description": "VVLR Oil Control Valve 1 Stuck in High Test",
+  "range": "-327.68 to +327.67%",
+  "resolution": "0.01% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "B3",
+  "uasid": "AF",
+  "description": "VVLR Oil Control Valve 1 Stuck in Low Test",
+  "range": "-327.68 to +327.67%",
+  "resolution": "0.01% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "B4",
+  "uasid": "AF",
+  "description": "VVLR Oil Control Valve 2 Stuck in High Test",
+  "range": "-327.68 to +327.67%",
+  "resolution": "0.01% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "B5",
+  "uasid": "AF",
+  "description": "VVLR Oil Control Valve 2 Stuck in Low Test",
+  "range": "-327.68 to +327.67%",
+  "resolution": "0.01% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "C0",
+  "uasid": "24",
+  "description": "Sliding Cam A Actuator A Profile Actuator Control Performance",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "C1",
+  "uasid": "24",
+  "description": "Sliding Cam A Actuator B Profile Actuator Control Performance",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "C2",
+  "uasid": "24",
+  "description": "Sliding Cam A Actuator C Profile Actuator Control Performance",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "C3",
+  "uasid": "24",
+  "description": "Sliding Cam A Actuator D Profile Actuator Control Performance",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "C4",
+  "uasid": "24",
+  "description": "Sliding Cam A Actuator E Profile Actuator Control Performance",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "C5",
+  "uasid": "24",
+  "description": "Sliding Cam A Actuator F Profile Actuator Control Performance",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "C6",
+  "uasid": "24",
+  "description": "Sliding Cam A Actuator G Profile Actuator Control Performance",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "C7",
+  "uasid": "24",
+  "description": "Sliding Cam A Actuator H Profile Actuator Control Performance Sliding Cam A Camshaft Actuator A Pin Position Sensor",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "CA",
+  "uasid": "24",
+  "description": "Performance Sliding Cam A Camshaft Actuator B Pin Position Sensor",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "CB",
+  "uasid": "24",
+  "description": "Performance Sliding Cam A Camshaft Actuator C Pin Position Sensor",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "CC",
+  "uasid": "24",
+  "description": "Performance Sliding Cam A Camshaft Actuator D Pin Position Sensor",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "CD",
+  "uasid": "24",
+  "description": "Performance Sliding Cam A Camshaft Actuator E Pin Position Sensor",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "CE",
+  "uasid": "24",
+  "description": "Performance Sliding Cam A Camshaft Actuator F Pin Position Sensor",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "CF",
+  "uasid": "24",
+  "description": "Performance Sliding Cam A Camshaft Profile Control Sleeve Position Sensor A",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "D0",
+  "uasid": "24",
+  "description": "Performance Sliding Cam A Camshaft Profile Control Sleeve Position Sensor B",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "D1",
+  "uasid": "24",
+  "description": "Performance",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "D2",
+  "uasid": "24",
+  "description": "Sliding Cam A Camshaft Actuator A Pin Stuck",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "D3",
+  "uasid": "24",
+  "description": "Sliding Cam A Camshaft Actuator B Pin Stuck",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "D4",
+  "uasid": "24",
+  "description": "Sliding Cam A Camshaft Actuator C Pin Stuck",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "D5",
+  "uasid": "24",
+  "description": "Sliding Cam A Camshaft Actuator D Pin Stuck",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "D6",
+  "uasid": "24",
+  "description": "Sliding Cam A Camshaft Actuator E Pin Stuck",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "D7",
+  "uasid": "24",
+  "description": "Sliding Cam A Camshaft Actuator F Pin Stuck",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "D8",
+  "uasid": "24",
+  "description": "Sliding Cam A Camshaft Actuator G Pin Stuck",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "D9",
+  "uasid": "24",
+  "description": "Sliding Cam A Camshaft Actuator H Pin Stuck Sliding Cam A Camshaft Profile Control Sleeve Position Sensor A",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "DA",
+  "uasid": "24",
+  "description": "Unintended Shift of this document. 15 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description Sliding Cam A Camshaft Profile Control Sleeve Position Sensor B",
+  "range": "0 to 65535 counts diagnostic data",
+  "resolution": "1 count / bit GMLAN rev4 link",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "35",
+  "tid": "DB",
+  "uasid": "24",
+  "description": "Unintended Shift 2",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "36",
+  "tid": "9A",
+  "uasid": "9C",
+  "description": "Exhaust Camshaft Slow Response",
+  "range": "-327.68\u00b0 to +327.67\u00b0",
+  "resolution": "0.01\u00b0 / bit",
+  "footnote": "9"
+ },
+ {
+  "obdmid": "36",
+  "tid": "9B",
+  "uasid": "9C",
+  "description": "Exhaust Camshaft Target Error",
+  "range": "-327.68\u00b0 to +327.67\u00b0",
+  "resolution": "0.01\u00b0 / bit",
+  "footnote": "9"
+ },
+ {
+  "obdmid": "36",
+  "tid": "9D",
+  "uasid": "9C",
+  "description": "Intake Camshaft Slow Response",
+  "range": "-327.68\u00b0 to +327.67\u00b0",
+  "resolution": "0.01\u00b0 / bit",
+  "footnote": "9"
+ },
+ {
+  "obdmid": "36",
+  "tid": "9E",
+  "uasid": "9C",
+  "description": "Intake Camshaft Target Error",
+  "range": "-327.68\u00b0 to +327.67\u00b0",
+  "resolution": "0.01\u00b0 / bit",
+  "footnote": "9"
+ },
+ {
+  "obdmid": "36",
+  "tid": "B0",
+  "uasid": "24",
+  "description": "PHSR Intake CAM Phaser Rationality Test",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "36",
+  "tid": "B0",
+  "uasid": "24",
+  "description": "PHSR Intake CAM Phaser Rationality Test Bank 2 (16)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "36",
+  "tid": "B1",
+  "uasid": "24",
+  "description": "PHSR Exhaust CAM Phaser Rationality Test",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "36",
+  "tid": "B1",
+  "uasid": "24",
+  "description": "PHSR Exhaust CAM Phaser Rationality Test Bank 2 (16)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "36",
+  "tid": "C0",
+  "uasid": "24",
+  "description": "Sliding Cam B Actuator A Profile Actuator Control Performance",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "36",
+  "tid": "C1",
+  "uasid": "24",
+  "description": "Sliding Cam B Actuator B Profile Actuator Control Performance",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "36",
+  "tid": "C2",
+  "uasid": "24",
+  "description": "Sliding Cam B Actuator C Profile Actuator Control Performance",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "36",
+  "tid": "C3",
+  "uasid": "24",
+  "description": "Sliding Cam B Actuator D Profile Actuator Control Performance Sliding Cam B Camshaft Profile Control Sleeve Position Sensor A",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "36",
+  "tid": "C4",
+  "uasid": "24",
+  "description": "Performance Sliding Cam B Camshaft Profile Control Sleeve Position Sensor B",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "36",
+  "tid": "C5",
+  "uasid": "24",
+  "description": "Performance",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "36",
+  "tid": "C6",
+  "uasid": "24",
+  "description": "Sliding Cam B Camshaft Actuator A Pin Stuck",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "36",
+  "tid": "C7",
+  "uasid": "24",
+  "description": "Sliding Cam B Camshaft Actuator B Pin Stuck",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "36",
+  "tid": "C8",
+  "uasid": "24",
+  "description": "Sliding Cam B Camshaft Actuator C Pin Stuck",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "36",
+  "tid": "C9",
+  "uasid": "24",
+  "description": "Sliding Cam B Camshaft Actuator D Pin Stuck Sliding Cam B Camshaft Profile Control Sleeve Position Sensor A",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "36",
+  "tid": "CA",
+  "uasid": "24",
+  "description": "Unintended Shift Sliding Cam B Camshaft Profile Control Sleeve Position Sensor B",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "36",
+  "tid": "CB",
+  "uasid": "24",
+  "description": "Unintended Shift off)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "39",
+  "tid": "39",
+  "uasid": "FE",
+  "description": "Cap Off/gross Leak",
+  "range": "-8192 to +8191.75 Pa",
+  "resolution": "0.25 Pa / bit",
+  "footnote": "1"
+ },
+ {
+  "obdmid": "39",
+  "tid": "3A",
+  "uasid": "32",
+  "description": "Large leak",
+  "range": "0 to 1.999 inch",
+  "resolution": "0.0000305 / bit",
+  "footnote": "1"
+ },
+ {
+  "obdmid": "39",
+  "tid": "3B",
+  "uasid": null,
+  "description": "",
+  "range": "",
+  "resolution": "",
+  "footnote": "2"
+ },
+ {
+  "obdmid": "39",
+  "tid": "80",
+  "uasid": "81",
+  "description": "EVAP Tank Gross Leak",
+  "range": "-32768 to +32767",
+  "resolution": "1 / bit"
+ },
+ {
+  "obdmid": "39",
+  "tid": "B0",
+  "uasid": "FE",
+  "description": "Cap Off/gross Leak",
+  "range": "-8192 to +8191.75 Pa",
+  "resolution": "0.25 Pa / bit"
+ },
+ {
+  "obdmid": "39",
+  "tid": "B1",
+  "uasid": "32",
+  "description": "Large leak of this document. 16 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description EVPD = Evap Pressure / Vacuum Decay",
+  "range": "0 to 1.999 inch diagnostic data",
+  "resolution": "0.0000305 / bit GMLAN rev4 link"
+ },
+ {
+  "obdmid": "3A",
+  "tid": "C0",
+  "uasid": "31",
+  "description": "EVPD Weak Vacuum Test scaled in liters",
+  "range": "0.0 to 65.535 liters",
+  "resolution": "0.001 liters / bit",
+  "footnote": "12"
+ },
+ {
+  "obdmid": "3A",
+  "tid": "C0",
+  "uasid": "3F",
+  "description": "EVPD_Weak_Vacuum_Test (scaled in liters)",
+  "range": "0.0 to 655.35 liters",
+  "resolution": "0.01 liters / bit"
+ },
+ {
+  "obdmid": "3A",
+  "tid": "C0",
+  "uasid": "FD",
+  "description": "EVPD Weak Vacuum Test scaled in kPa",
+  "range": "\u201332.768 to +32.767 kPa",
+  "resolution": "0.001 kPa / bit"
+ },
+ {
+  "obdmid": "3A",
+  "tid": "C1",
+  "uasid": "11",
+  "description": "EVPD Weak Vac Flwup Test",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit"
+ },
+ {
+  "obdmid": "3A",
+  "tid": "EC",
+  "uasid": "0A",
+  "description": "EVPD_NV_LargeLeak_EREV_Test1 (scaled in Volts)",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "3A",
+  "tid": "ED",
+  "uasid": "0A",
+  "description": "EVPD_NV_LargeLeak_EREV_Test2 (scaled in Volts)",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "3A",
+  "tid": "EE",
+  "uasid": "FD",
+  "description": "EVPD_NV_ LargeLeak _EREV_Test3 (scaled in kPa) EVPD = Evap Pressure / Vacuum Decay",
+  "range": "\u201332.768 to +32.767 kPa",
+  "resolution": "0.001 kPa / bit"
+ },
+ {
+  "obdmid": "3B",
+  "tid": "C2",
+  "uasid": "32",
+  "description": "EVPD NV 0.040 Test scaled in inches",
+  "range": "0.000 to 1.999 inches",
+  "resolution": "0.0000305 inches / bit"
+ },
+ {
+  "obdmid": "3B",
+  "tid": "C2",
+  "uasid": "B0",
+  "description": "EVPD NV 0.040 Test scaled in percentage slope EVPD = Evap Pressure / Vacuum Decay EWMA = Exponentially Weighted Moving Average EONV = Engine Off Natural Vacuum EREV = Extended Range Electric Vehicle",
+  "range": "\u2013100.01 to +100.00%",
+  "resolution": "0.003052% / bit"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "80",
+  "uasid": "05",
+  "description": "EONV NV 0.020 Test - EWMA",
+  "range": "0 to 1.999",
+  "resolution": "0.0000305 / bit"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "C3",
+  "uasid": "32",
+  "description": "EVPD NV 0.020 Test scaled in inches",
+  "range": "0.000 to 1.999 inches",
+  "resolution": "0.0000305 inches / bit"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "C3",
+  "uasid": "B0",
+  "description": "EVPD NV 0.020 Test scaled in percentage slope",
+  "range": "\u2013100.01 to +100.00%",
+  "resolution": "0.003052% / bit"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "C8",
+  "uasid": "20",
+  "description": "EONV NV 0.020 Test for EONV",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "C8",
+  "uasid": "20",
+  "description": "EONV NV 020_Test (For EONV Spec Version 22.1.1 and later) (16)",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "C8",
+  "uasid": "FD",
+  "description": "EONV NV 0.020 Test for EONV",
+  "range": "\u201332.768 to +32.767 kPa",
+  "resolution": "0.001 kPa / bit"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "C8",
+  "uasid": "FD",
+  "description": "EONV NV 020 Test (For EONV Spec Version 22.0.0 and prior) (16)",
+  "range": "\u201332.768 to +32.767 kPa",
+  "resolution": "0.001 kPa / bit"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "C8",
+  "uasid": "05",
+  "description": "EONV 0.020&quot; leak",
+  "range": "0 to 1.999 raw value",
+  "resolution": "0.0000305 / bit"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "C9",
+  "uasid": "FE",
+  "description": "Canister Vent Valve &apos;stuck closed&apos;",
+  "range": "-8192 to +8191.75 Pa",
+  "resolution": "0.25 Pa / bit"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "C9",
+  "uasid": "20",
+  "description": "EONV Vacuum Rezero Test for EONV EONV Vacuum Rezero Test (For EONV Spec Version 30.0.0 and",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "C9",
+  "uasid": "20",
+  "description": "later) (16)",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "CA",
+  "uasid": "24",
+  "description": "EONV Fuel Level Rationality Test for EONV EONV Fuel Level Rationality Test (For EONV Spec Version 30.0.0",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "CA",
+  "uasid": "24",
+  "description": "and later) (16)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "CB",
+  "uasid": "FE",
+  "description": "Canister Purge Valve &apos;stuck open&apos;",
+  "range": "-8192 to +8191.75 Pa",
+  "resolution": "0.25 Pa / bit"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "CB",
+  "uasid": "24",
+  "description": "EONV Vacuum Rationality Test for EONV of this document. 17 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description EONV Vacuum Rationality Test (For EONV Spec Version 30.0.0",
+  "range": "0 to 65535 counts diagnostic data",
+  "resolution": "1 count / bit GMLAN rev4 link"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "CB",
+  "uasid": "24",
+  "description": "and later) (16)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "E0",
+  "uasid": "0A",
+  "description": "EVPD_NV_020_EREV_Test1 (scaled in Volts)",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "E0",
+  "uasid": "0A",
+  "description": "EVAP Small Leak, Fast PASS Hi (16)",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "E1",
+  "uasid": "0A",
+  "description": "EVPD_NV_020_EREV_Test2 (scaled in Volts)",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "E1",
+  "uasid": "0A",
+  "description": "EVAP Small Leak, Fast PASS Lo (16)",
+  "range": "0.0000 to 7.9900 Volts",
+  "resolution": "0.122 mV / bit"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "E2",
+  "uasid": "FD",
+  "description": "EVPD_NV_020_EREV_Test3 (scaled in kPa)",
+  "range": "\u201332.768 to +32.767 kPa",
+  "resolution": "0.001 kPa / bit"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "E2",
+  "uasid": "FD",
+  "description": "EVAP Small Leak, PASS/FAIL (16)",
+  "range": "\u201332.768 to +32.767 kPa",
+  "resolution": "0.001 kPa / bit"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "E3",
+  "uasid": "FD",
+  "description": "EREV LeakBetweenDCV_LDP Test1(scaled in kPa)",
+  "range": "\u201332.768 to +32.767 kPa",
+  "resolution": "0.001 kPa / bit"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "E3",
+  "uasid": "FD",
+  "description": "EVAP LeakBtwDCV LDP, PASS/FAIL (16)",
+  "range": "\u201332.768 to +32.767 kPa",
+  "resolution": "0.001 kPa / bit"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "E4",
+  "uasid": "2E",
+  "description": "EREV VentValveStuckOpen Test1",
+  "range": "FALSE, TRUE",
+  "resolution": "N/A"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "E4",
+  "uasid": "2E",
+  "description": "EVAP VentVlvStkOpen, Fast PASS (16)",
+  "range": "FALSE, TRUE",
+  "resolution": "N/A"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "E5",
+  "uasid": "FE",
+  "description": "EREV VentValveStuckOpen Test2 (scaled in inH2O) approx",
+  "range": "\u201332.768 to +32.767",
+  "resolution": "approx 0.001 inches H2O"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "E6",
+  "uasid": "2E",
+  "description": "EREV VentValveStuckClsd Test1",
+  "range": "FALSE, TRUE",
+  "resolution": "N/A"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "E7",
+  "uasid": "FE",
+  "description": "EREV VentValveStuckClsd Test2 (scaled in inH2O) approx",
+  "range": "\u201332.768 to +32.767",
+  "resolution": "approx 0.001 inches H2O"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "E8",
+  "uasid": "FD",
+  "description": "EREV VentValveStuckClsd Test3 (scaled in kPa)",
+  "range": "\u201332.768 to +32.767 kPa",
+  "resolution": "0.001 kPa / bit"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "E9",
+  "uasid": "FD",
+  "description": "ELCP Pump To Fuel Tank Restriction, PASS/FAIL",
+  "range": "\u201332.768 to +32.767 kPa",
+  "resolution": "0.001 kPa / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "3C",
+  "tid": "EA",
+  "uasid": "2E",
+  "description": "ELCP Pump To Fuel Tank Restriction, Fast PASS EVPD = Evap Pressure / Vacuum Decay",
+  "range": "FALSE, TRUE",
+  "resolution": "N/A",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "3D",
+  "tid": "88",
+  "uasid": "81",
+  "description": "Purge Valve Flow Test - Stuck Open / Leak",
+  "range": "-32768 to +32767",
+  "resolution": "1 / bit"
+ },
+ {
+  "obdmid": "3D",
+  "tid": "8C",
+  "uasid": "81",
+  "description": "Canister Vent Valve Test - Stuck Closed / Restricted",
+  "range": "-32768 to +32767",
+  "resolution": "1 / bit"
+ },
+ {
+  "obdmid": "3D",
+  "tid": "C4",
+  "uasid": "11",
+  "description": "EVPD NV Purge Pass Test",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit"
+ },
+ {
+  "obdmid": "3D",
+  "tid": "C5",
+  "uasid": "FE",
+  "description": "EVPD Purge Vac Fail Test approx",
+  "range": "\u201332.768 to +32.767",
+  "resolution": "approx 0.001 inches H2O"
+ },
+ {
+  "obdmid": "3D",
+  "tid": "C6",
+  "uasid": "11",
+  "description": "EVPD Vent Rest Test 1",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit",
+  "footnote": "5"
+ },
+ {
+  "obdmid": "3D",
+  "tid": "C7",
+  "uasid": "FD",
+  "description": "EVPD Vent Rest Test 2 - scaled in kPa",
+  "range": "\u201332.768 to +32.767 kPa",
+  "resolution": "0.001 kPa / bit"
+ },
+ {
+  "obdmid": "3D",
+  "tid": "C7",
+  "uasid": "31",
+  "description": "EVPD Vent Rest Test 2 - scaled in liters",
+  "range": "0.0 to 65.535 liters",
+  "resolution": "0.001 liters / bit"
+ },
+ {
+  "obdmid": "3D",
+  "tid": "EA",
+  "uasid": "FE",
+  "description": "EREV_VentSystemPerf_Test (scaled in inH2O) approx",
+  "range": "\u201332.768 to +32.767",
+  "resolution": "approx 0.001 inches H2O"
+ },
+ {
+  "obdmid": "3D",
+  "tid": "EB",
+  "uasid": "FD",
+  "description": "EREV_PurgeValveFlow_Test (scaled in kPa) of this document. 18 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description",
+  "range": "\u201332.768 to +32.767 kPa diagnostic data",
+  "resolution": "0.001 kPa / bit GMLAN rev4 link"
+ },
+ {
+  "obdmid": "3D",
+  "tid": "EC",
+  "uasid": "24",
+  "description": "EREV_VentSysPerf_Test (scaled in counts)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "3D",
+  "tid": "ED",
+  "uasid": "24",
+  "description": "EVAP_PurgePumpSpdOff",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "3D",
+  "tid": "EE",
+  "uasid": "24",
+  "description": "EVAP_PurgePumpSpdOn",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "3D",
+  "tid": "EF",
+  "uasid": "FD",
+  "description": "EVAP_PurgePumpSysPerf",
+  "range": "\u201332.768 to +32.767 kPa",
+  "resolution": "0.001 kPa / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "3D",
+  "tid": "F0",
+  "uasid": "FD",
+  "description": "EVAP_PurgePumpMisAsm",
+  "range": "\u201332.768 to +32.767 kPa",
+  "resolution": "0.001 kPa / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "3D",
+  "tid": "F1",
+  "uasid": "20",
+  "description": "EVAP_PurgePumpPresPerf Monitor Bank 1 Sensor 1",
+  "range": "0 to 255.996",
+  "resolution": "0.0039062 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "41",
+  "tid": "81",
+  "uasid": "14",
+  "description": "Sensor Element Impedance",
+  "range": "0 to 65535 Ohms",
+  "resolution": "1\u2126 / bit",
+  "footnote": "9"
+ },
+ {
+  "obdmid": "41",
+  "tid": "85",
+  "uasid": "16",
+  "description": "Heater Temperature",
+  "range": "-40 to 6513.5\u00b0C",
+  "resolution": "0.1 \u00b0C / bit - 40\u00b0C"
+ },
+ {
+  "obdmid": "41",
+  "tid": "86",
+  "uasid": "10",
+  "description": "Particulate Matter Sensor Heater Performance",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "41",
+  "tid": "D0",
+  "uasid": "11",
+  "description": "Time to Activity Monitor",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit"
+ },
+ {
+  "obdmid": "41",
+  "tid": "D0",
+  "uasid": "11",
+  "description": "Time to Activity Monitor \u2013 Bank 1 Sensor 1 (16)",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit"
+ },
+ {
+  "obdmid": "41",
+  "tid": "D0",
+  "uasid": "11",
+  "description": "Time to Activity Monitor \u2013 Bank 1 Sensor 1 (Diesel Nox)",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "41",
+  "tid": "D1",
+  "uasid": "0F",
+  "description": "Current Feedback Amps Value Test",
+  "range": "0.00 to 655.35 A",
+  "resolution": "0.01 A / bit"
+ },
+ {
+  "obdmid": "41",
+  "tid": "D1",
+  "uasid": "0F",
+  "description": "Current Feedback Amps Value Test \u2013 Bank 1 Sensor 1 (16)",
+  "range": "0.00 to 655.35 A",
+  "resolution": "0.01 A / bit"
+ },
+ {
+  "obdmid": "41",
+  "tid": "D2",
+  "uasid": "24",
+  "description": "Current Feedback X/Y Samples Test",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "41",
+  "tid": "D2",
+  "uasid": "24",
+  "description": "Current Feedback X/Y Samples Test \u2013 Bank 1 Sensor 1 (16)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "41",
+  "tid": "D3",
+  "uasid": "84",
+  "description": "Heater Resistance Error Test",
+  "range": "",
+  "resolution": "0.001\u2126 / bit"
+ },
+ {
+  "obdmid": "41",
+  "tid": "D3",
+  "uasid": "84",
+  "description": "Heater Resistance Error Test \u2013 Bank 1 Sensor 1 (16)",
+  "range": "",
+  "resolution": "0.001\u2126 / bit"
+ },
+ {
+  "obdmid": "41",
+  "tid": "D3",
+  "uasid": "11",
+  "description": "Sensor Heater Monitor B1S1 &apos;operative readiness time&apos;",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit"
+ },
+ {
+  "obdmid": "41",
+  "tid": "D4",
+  "uasid": "96",
+  "description": "Sensor Heater Monitor B1S1 &apos;tip temperature out of range&apos;",
+  "range": "-3276.8 to +3276.7\u00b0C",
+  "resolution": "0.1\u00b0C / bit"
+ },
+ {
+  "obdmid": "41",
+  "tid": "D4",
+  "uasid": "24",
+  "description": "UEGO Heater Temperature Test",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "41",
+  "tid": "D4",
+  "uasid": "24",
+  "description": "UEGO Heater Temperature Test \u2013 Bank 1 Sensor 1 (16)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "41",
+  "tid": "D9",
+  "uasid": "24",
+  "description": "UEGO Heater Temperature Test \u2013 Bank 1 Sensor 1 NOx Sensor Heater Sense Circuit Range/Performance Bank 1",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "41",
+  "tid": "EA",
+  "uasid": "24",
+  "description": "Sensor 1 NOx Sensor Heater Sense Circuit Range/Performance Bank 1",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "41",
+  "tid": "EC",
+  "uasid": "24",
+  "description": "Sensor 1 Particular Matter Sensor Heater Successful Regeneration -Sensor",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "41",
+  "tid": "FA",
+  "uasid": "11",
+  "description": "1 Monitor Bank 1 Sensor 2",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "42",
+  "tid": "81",
+  "uasid": "14",
+  "description": "Sensor Element Impedance",
+  "range": "0 to 65535 Ohms",
+  "resolution": "1\u2126 / bit",
+  "footnote": "8"
+ },
+ {
+  "obdmid": "42",
+  "tid": "86",
+  "uasid": "10",
+  "description": "Particulate Matter Sensor Heater Performance of this document. 19 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description",
+  "range": "0 to 65535 ms diagnostic data",
+  "resolution": "1 ms / bit GMLAN rev4 link",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "42",
+  "tid": "D0",
+  "uasid": "11",
+  "description": "Time to Activity Monitor",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit"
+ },
+ {
+  "obdmid": "42",
+  "tid": "D0",
+  "uasid": "11",
+  "description": "Time to Activity Monitor \u2013 Bank 1 Sensor 2 (16)",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit"
+ },
+ {
+  "obdmid": "42",
+  "tid": "D1",
+  "uasid": "0F",
+  "description": "Current Feedback Amps Value Test",
+  "range": "0.00 to 655.35 A",
+  "resolution": "0.01 A / bit"
+ },
+ {
+  "obdmid": "42",
+  "tid": "D1",
+  "uasid": "0F",
+  "description": "Current Feedback Amps Value Test \u2013 Bank 1 Sensor 2 (16)",
+  "range": "0.00 to 655.35 A",
+  "resolution": "0.01 A / bit"
+ },
+ {
+  "obdmid": "42",
+  "tid": "D2",
+  "uasid": "24",
+  "description": "Current Feedback X/Y Samples Test",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "42",
+  "tid": "D2",
+  "uasid": "24",
+  "description": "Current Feedback X/Y Samples Test \u2013 Bank 1 Sensor 2 (16)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "42",
+  "tid": "D3",
+  "uasid": "84",
+  "description": "Heater Resistance Error Test",
+  "range": "",
+  "resolution": "0.001\u2126 / bit"
+ },
+ {
+  "obdmid": "42",
+  "tid": "D3",
+  "uasid": "84",
+  "description": "Heater Resistance Error Test \u2013 Bank 1 Sensor 2 (16)",
+  "range": "",
+  "resolution": "0.001\u2126 / bit"
+ },
+ {
+  "obdmid": "42",
+  "tid": "D4",
+  "uasid": "96",
+  "description": "UEGO Heater Temperature Test",
+  "range": "-3276.8 to +3276.7\u00b0C",
+  "resolution": "0.1\u00b0C / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "42",
+  "tid": "D5",
+  "uasid": "14",
+  "description": "Sensor Heater Monitor B1S2 &apos; resistance out of range&apos;",
+  "range": "0 to 65535 ohms",
+  "resolution": "1\u2126 / bit"
+ },
+ {
+  "obdmid": "42",
+  "tid": "D9",
+  "uasid": "24",
+  "description": "UEGO Heater Temperature Test \u2013 Bank 1 Sensor 2 NOx Sensor Heater Sense Circuit Range/Performance Bank 1",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "42",
+  "tid": "EA",
+  "uasid": "24",
+  "description": "Sensor 2 NOx Sensor Heater Sense Circuit Range/Performance Bank 1",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "42",
+  "tid": "EC",
+  "uasid": "24",
+  "description": "Sensor 2 Particular Matter Sensor Heater Successful Regeneration -Sensor",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "42",
+  "tid": "FA",
+  "uasid": "11",
+  "description": "2 Monitor Bank 1 Sensor 3",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "43",
+  "tid": "86",
+  "uasid": "10",
+  "description": "Particulate Matter Sensor Heater Performance",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit"
+ },
+ {
+  "obdmid": "43",
+  "tid": "D0",
+  "uasid": "11",
+  "description": "Time to Activity Monitor",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit"
+ },
+ {
+  "obdmid": "43",
+  "tid": "D0",
+  "uasid": "11",
+  "description": "Time to Activity Monitor \u2013 Bank 1 Sensor 2 (Diesel Nox) (16)",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit"
+ },
+ {
+  "obdmid": "43",
+  "tid": "D0",
+  "uasid": "11",
+  "description": "Time to Activity Monitor \u2013 Bank 1 Sensor 3 (16)",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit"
+ },
+ {
+  "obdmid": "43",
+  "tid": "D1",
+  "uasid": "0F",
+  "description": "Current Feedback Amps Value Test",
+  "range": "0.00 to 655.35 A",
+  "resolution": "0.01 A / bit"
+ },
+ {
+  "obdmid": "43",
+  "tid": "D1",
+  "uasid": "0F",
+  "description": "Current Feedback Amps Value Test \u2013 Bank 1 Sensor 3 (16)",
+  "range": "0.00 to 655.35 A",
+  "resolution": "0.01 A / bit"
+ },
+ {
+  "obdmid": "43",
+  "tid": "D2",
+  "uasid": "24",
+  "description": "Current Feedback X/Y Samples Test",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "43",
+  "tid": "D2",
+  "uasid": "24",
+  "description": "Current Feedback X/Y Samples Test \u2013 Bank 1 Sensor 3 (16)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "43",
+  "tid": "D3",
+  "uasid": "84",
+  "description": "Heater Resistance Error Test",
+  "range": "",
+  "resolution": "0.001\u2126 / bit"
+ },
+ {
+  "obdmid": "43",
+  "tid": "D3",
+  "uasid": "84",
+  "description": "Heater Resistance Error Test \u2013 Bank 1 Sensor 3 (16)",
+  "range": "",
+  "resolution": "0.001\u2126 / bit"
+ },
+ {
+  "obdmid": "43",
+  "tid": "D9",
+  "uasid": "24",
+  "description": "UEGO Heater Temperature Test \u2013 Bank 1 Sensor 3",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "43",
+  "tid": "E0",
+  "uasid": "11",
+  "description": "Particular Matter Sensor Heater Successful Regeneration",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit"
+ },
+ {
+  "obdmid": "43",
+  "tid": "E0",
+  "uasid": "2F",
+  "description": "Particulate Matter Sensor Regeneration Success NOx Sensor Heater Sense Circuit Range/Performance Bank 1",
+  "range": "0 to 655.35%",
+  "resolution": "0.01% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "43",
+  "tid": "EA",
+  "uasid": "24",
+  "description": "Sensor 3 of this document. 20 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description NOx Sensor Heater Sense Circuit Range/Performance Bank 1",
+  "range": "0 to 65535 counts diagnostic data",
+  "resolution": "1 count / bit GMLAN rev4 link",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "43",
+  "tid": "EC",
+  "uasid": "24",
+  "description": "Sensor 3",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "43",
+  "tid": "FA",
+  "uasid": "11",
+  "description": "Particular Matter Sensor Heater Successful Regeneration Monitor Bank 1 Sensor 4",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "44",
+  "tid": "86",
+  "uasid": "10",
+  "description": "Particulate Matter Sensor Heater Performance",
+  "range": "0 to 65535 ms",
+  "resolution": "1 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "44",
+  "tid": "D3",
+  "uasid": "13",
+  "description": "Heater Resistance Error Test",
+  "range": "0.0 to 65535 m\u2126",
+  "resolution": "1 m\u2126 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "44",
+  "tid": "D9",
+  "uasid": "24",
+  "description": "UEGO Heater Temperature Test \u2013 Bank 1 Sensor 4 NOx Sensor Heater Sense Circuit Range/Performance Bank 1",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "44",
+  "tid": "EA",
+  "uasid": "24",
+  "description": "Sensor 4 NOx Sensor Heater Sense Circuit Range/Performance Bank 1",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "44",
+  "tid": "EC",
+  "uasid": "24",
+  "description": "Sensor 4 Particular Matter Sensor Heater Successful Regeneration -Sensor",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "44",
+  "tid": "FA",
+  "uasid": "11",
+  "description": "4 Monitor Bank 2 Sensor 1",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "45",
+  "tid": "81",
+  "uasid": "14",
+  "description": "Sensor Element Impedance",
+  "range": "0 to 65535 Ohms",
+  "resolution": "1\u2126 / bit",
+  "footnote": "9"
+ },
+ {
+  "obdmid": "45",
+  "tid": "D0",
+  "uasid": "11",
+  "description": "Time to Activity Monitor",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit"
+ },
+ {
+  "obdmid": "45",
+  "tid": "D0",
+  "uasid": "11",
+  "description": "Time to Activity Monitor \u2013 Bank 2 Sensor 1 (16)",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit"
+ },
+ {
+  "obdmid": "45",
+  "tid": "D1",
+  "uasid": "0F",
+  "description": "Current Feedback Amps Value Test",
+  "range": "0.00 to 655.35 A",
+  "resolution": "0.01 A / bit"
+ },
+ {
+  "obdmid": "45",
+  "tid": "D1",
+  "uasid": "0F",
+  "description": "Current Feedback Amps Value Test \u2013 Bank 2 Sensor 1 (16)",
+  "range": "0.00 to 655.35 A",
+  "resolution": "0.01 A / bit"
+ },
+ {
+  "obdmid": "45",
+  "tid": "D2",
+  "uasid": "24",
+  "description": "Current Feedback X/Y Samples Test",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "45",
+  "tid": "D2",
+  "uasid": "24",
+  "description": "Current Feedback X/Y Samples Test \u2013 Bank 2 Sensor 1 (16)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "45",
+  "tid": "D3",
+  "uasid": "84",
+  "description": "Heater Resistance Error Test",
+  "range": "",
+  "resolution": "0.001\u2126 / bit"
+ },
+ {
+  "obdmid": "45",
+  "tid": "D3",
+  "uasid": "84",
+  "description": "Heater Resistance Error Test \u2013 Bank 2 Sensor 1 (16)",
+  "range": "",
+  "resolution": "0.001\u2126 / bit"
+ },
+ {
+  "obdmid": "45",
+  "tid": "D3",
+  "uasid": "11",
+  "description": "Sensor Heater Monitor B2S1 &apos;operative readiness time&apos;",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit"
+ },
+ {
+  "obdmid": "45",
+  "tid": "D4",
+  "uasid": "96",
+  "description": "Sensor Heater Monitor B2S1 &apos;tip temperature out of range&apos; Monitor Bank 2 Sensor 2",
+  "range": "-3276.8 to +3276.7\u00b0C",
+  "resolution": "0.1\u00b0C / bit"
+ },
+ {
+  "obdmid": "46",
+  "tid": "81",
+  "uasid": "14",
+  "description": "Sensor Element Impedance",
+  "range": "0 to 65535 Ohms",
+  "resolution": "1\u2126 / bit",
+  "footnote": "9"
+ },
+ {
+  "obdmid": "46",
+  "tid": "D0",
+  "uasid": "11",
+  "description": "Time to Activity Monitor",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit"
+ },
+ {
+  "obdmid": "46",
+  "tid": "D0",
+  "uasid": "11",
+  "description": "Time to Activity Monitor \u2013 Bank 2 Sensor 2 (16)",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit"
+ },
+ {
+  "obdmid": "46",
+  "tid": "D1",
+  "uasid": "0F",
+  "description": "Current Feedback Amps Value Test",
+  "range": "0.00 to 655.35 A",
+  "resolution": "0.01 A / bit"
+ },
+ {
+  "obdmid": "46",
+  "tid": "D1",
+  "uasid": "0F",
+  "description": "Current Feedback Amps Value Test \u2013 Bank 2 Sensor 2 (16) of this document. 21 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description",
+  "range": "0.00 to 655.35 A diagnostic data",
+  "resolution": "0.01 A / bit GMLAN rev4 link"
+ },
+ {
+  "obdmid": "46",
+  "tid": "D2",
+  "uasid": "24",
+  "description": "Current Feedback X/Y Samples Test",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "46",
+  "tid": "D2",
+  "uasid": "24",
+  "description": "Current Feedback X/Y Samples Test \u2013 Bank 2 Sensor 2 (16)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "46",
+  "tid": "D3",
+  "uasid": "84",
+  "description": "Heater Resistance Error Test",
+  "range": "",
+  "resolution": "0.001\u2126 / bit"
+ },
+ {
+  "obdmid": "46",
+  "tid": "D3",
+  "uasid": "84",
+  "description": "Heater Resistance Error Test \u2013 Bank 2 Sensor 2 (16)",
+  "range": "",
+  "resolution": "0.001\u2126 / bit"
+ },
+ {
+  "obdmid": "46",
+  "tid": "D5",
+  "uasid": "14",
+  "description": "Sensor Heater Monitor B2S2 &apos; resistance out of range&apos; Monitor Bank 2 Sensor 3",
+  "range": "0 to 65535 ohms",
+  "resolution": "1\u2126 / bit"
+ },
+ {
+  "obdmid": "47",
+  "tid": "D0",
+  "uasid": "11",
+  "description": "Time to Activity Monitor",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit"
+ },
+ {
+  "obdmid": "47",
+  "tid": "D0",
+  "uasid": "11",
+  "description": "Time to Activity Monitor \u2013 Bank 2 Sensor 3 (16)",
+  "range": "0 to 6553.5 s",
+  "resolution": "100 ms / bit"
+ },
+ {
+  "obdmid": "47",
+  "tid": "D1",
+  "uasid": "0F",
+  "description": "Current Feedback Amps Value Test",
+  "range": "0.00 to 655.35 A",
+  "resolution": "0.01 A / bit"
+ },
+ {
+  "obdmid": "47",
+  "tid": "D1",
+  "uasid": "0F",
+  "description": "Current Feedback Amps Value Test\u2013 Bank 2 Sensor 3 (16)",
+  "range": "0.00 to 655.35 A",
+  "resolution": "0.01 A / bit"
+ },
+ {
+  "obdmid": "47",
+  "tid": "D2",
+  "uasid": "24",
+  "description": "Current Feedback X/Y Samples Test",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "47",
+  "tid": "D2",
+  "uasid": "24",
+  "description": "Current Feedback X/Y Samples Test\u2013 Bank 2 Sensor 3 (16)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "47",
+  "tid": "D3",
+  "uasid": "84",
+  "description": "Heater Resistance Error Test",
+  "range": "",
+  "resolution": "0.001\u2126 / bit"
+ },
+ {
+  "obdmid": "47",
+  "tid": "D3",
+  "uasid": "84",
+  "description": "Heater Resistance Error Test \u2013 Bank 2 Sensor 3 (16) 1",
+  "range": "",
+  "resolution": "0.001\u2126 / bit"
+ },
+ {
+  "obdmid": "71",
+  "tid": "E0",
+  "uasid": "24",
+  "description": "AIR Bank 1 Test",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "71",
+  "tid": "E1",
+  "uasid": "FD",
+  "description": "AIR On Pressure Error Test Bank 1",
+  "range": "\u201332.768 to +32.767 kPa",
+  "resolution": "0.001 kPa / bit"
+ },
+ {
+  "obdmid": "71",
+  "tid": "E2",
+  "uasid": "FD",
+  "description": "AIR Valve Shut Pressure Error Test Bank 1",
+  "range": "\u201332.768 to +32.767 kPa",
+  "resolution": "0.001 kPa / bit"
+ },
+ {
+  "obdmid": "71",
+  "tid": "E3",
+  "uasid": "FD",
+  "description": "AIR Pump Off Pressure Error Test Bank 1",
+  "range": "\u201332.768 to +32.767 kPa",
+  "resolution": "0.001 kPa / bit"
+ },
+ {
+  "obdmid": "71",
+  "tid": "E5",
+  "uasid": "02",
+  "description": "AIR Pump On Pressure Variation Test Bank 1 2",
+  "range": "0 to 6553.5 unitless",
+  "resolution": "0.1 / bit"
+ },
+ {
+  "obdmid": "72",
+  "tid": "E0",
+  "uasid": "24",
+  "description": "AIR Bank 2 Test",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "72",
+  "tid": "E1",
+  "uasid": "FD",
+  "description": "AIR On Pressure Error Test Bank 2",
+  "range": "\u201332.768 to +32.767 kPa",
+  "resolution": "0.001 kPa / bit"
+ },
+ {
+  "obdmid": "72",
+  "tid": "E2",
+  "uasid": "FD",
+  "description": "AIR Valve Shut Pressure Error Test Bank 2",
+  "range": "\u201332.768 to +32.767 kPa",
+  "resolution": "0.001 kPa / bit"
+ },
+ {
+  "obdmid": "72",
+  "tid": "E3",
+  "uasid": "FD",
+  "description": "AIR Pump Off Pressure Error Test Bank 2",
+  "range": "\u201332.768 to +32.767 kPa",
+  "resolution": "0.001 kPa / bit"
+ },
+ {
+  "obdmid": "72",
+  "tid": "E4",
+  "uasid": "FD",
+  "description": "AIR On Pressure Differential, between Bank 1 and Bank 2",
+  "range": "\u201332.768 to +32.767 kPa",
+  "resolution": "0.001 kPa / bit"
+ },
+ {
+  "obdmid": "72",
+  "tid": "E5",
+  "uasid": "02",
+  "description": "AIR Pump On Pressure Variation Test Bank 2 AIR Pump On Pressure Variation Ratio Between Bank 1 and Bank",
+  "range": "0 to 6553.5 unitless",
+  "resolution": "0.1 / bit"
+ },
+ {
+  "obdmid": "72",
+  "tid": "E6",
+  "uasid": "05",
+  "description": "2 of this document. 22 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description Bank 1",
+  "range": "0 to 1.9999695 diagnostic data",
+  "resolution": "0.0000305 / bit GMLAN rev4 link",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "81",
+  "tid": "A1",
+  "uasid": "3C",
+  "description": "Cylinder 1 Injection Timing Advanced",
+  "range": "0 to 6553.5 \u00b5s",
+  "resolution": "0.1 \u00b5s / bit",
+  "uasid_footnote": "14"
+ },
+ {
+  "obdmid": "81",
+  "tid": "A1",
+  "uasid": "8F",
+  "description": "Cylinder 1 Injection Timing Advanced",
+  "range": "-32768 to 32767 \u00b5s",
+  "resolution": "1 \u00b5s / bit",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "81",
+  "tid": "A2",
+  "uasid": "3C",
+  "description": "Cylinder 2 Injection Timing Advanced",
+  "range": "0 to 6553.5 \u00b5s",
+  "resolution": "0.1 \u00b5s / bit",
+  "uasid_footnote": "14"
+ },
+ {
+  "obdmid": "81",
+  "tid": "A2",
+  "uasid": "8F",
+  "description": "Cylinder 2 Injection Timing Advanced",
+  "range": "-32768 to 32767 \u00b5s",
+  "resolution": "1 \u00b5s / bit",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "81",
+  "tid": "A3",
+  "uasid": "3C",
+  "description": "Cylinder 3 Injection Timing Advanced",
+  "range": "0 to 6553.5 \u00b5s",
+  "resolution": "0.1 \u00b5s / bit",
+  "uasid_footnote": "14"
+ },
+ {
+  "obdmid": "81",
+  "tid": "A3",
+  "uasid": "8F",
+  "description": "Cylinder 3 Injection Timing Advanced",
+  "range": "-32768 to 32767 \u00b5s",
+  "resolution": "1 \u00b5s / bit",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "81",
+  "tid": "A4",
+  "uasid": "3C",
+  "description": "Cylinder 4 Injection Timing Advanced",
+  "range": "0 to 6553.5 \u00b5s",
+  "resolution": "0.1 \u00b5s / bit",
+  "uasid_footnote": "14"
+ },
+ {
+  "obdmid": "81",
+  "tid": "A4",
+  "uasid": "8F",
+  "description": "Cylinder 4 Injection Timing Advanced",
+  "range": "-32768 to 32767 \u00b5s",
+  "resolution": "1 \u00b5s / bit",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "81",
+  "tid": "A5",
+  "uasid": "3C",
+  "description": "Cylinder 5 Injection Timing Advanced",
+  "range": "0 to 6553.5 \u00b5s",
+  "resolution": "0.1 \u00b5s / bit",
+  "uasid_footnote": "14"
+ },
+ {
+  "obdmid": "81",
+  "tid": "A5",
+  "uasid": "8F",
+  "description": "Cylinder 5 Injection Timing Advanced",
+  "range": "-32768 to 32767 \u00b5s",
+  "resolution": "1 \u00b5s / bit",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "81",
+  "tid": "A6",
+  "uasid": "3C",
+  "description": "Cylinder 6 Injection Timing Advanced",
+  "range": "0 to 6553.5 \u00b5s",
+  "resolution": "0.1 \u00b5s / bit",
+  "uasid_footnote": "14"
+ },
+ {
+  "obdmid": "81",
+  "tid": "A6",
+  "uasid": "8F",
+  "description": "Cylinder 6 Injection Timing Advanced",
+  "range": "-32768 to 32767 \u00b5s",
+  "resolution": "1 \u00b5s / bit",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "81",
+  "tid": "A7",
+  "uasid": "3C",
+  "description": "Cylinder 7 Injection Timing Advanced",
+  "range": "0 to 6553.5 \u00b5s",
+  "resolution": "0.1 \u00b5s / bit",
+  "uasid_footnote": "14"
+ },
+ {
+  "obdmid": "81",
+  "tid": "A7",
+  "uasid": "8F",
+  "description": "Cylinder 7 Injection Timing Advanced",
+  "range": "-32768 to 32767 \u00b5s",
+  "resolution": "1 \u00b5s / bit",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "81",
+  "tid": "A8",
+  "uasid": "3C",
+  "description": "Cylinder 8 Injection Timing Advanced",
+  "range": "0 to 6553.5 \u00b5s",
+  "resolution": "0.1 \u00b5s / bit",
+  "uasid_footnote": "14"
+ },
+ {
+  "obdmid": "81",
+  "tid": "A8",
+  "uasid": "8F",
+  "description": "Cylinder 8 Injection Timing Advanced Air Fuel Imbalance Monitor Variance Ratio EWMA-Normal Mode",
+  "range": "-32768 to 32767 \u00b5s",
+  "resolution": "1 \u00b5s / bit",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "81",
+  "tid": "B1",
+  "uasid": "84",
+  "description": "-32.768 Bank 1 Air Fuel Imbalance Monitor Variance Ratio EWMA-Optional Mode",
+  "range": "to +32.767 unitless",
+  "resolution": "0.001 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "81",
+  "tid": "B2",
+  "uasid": "84",
+  "description": "-32.768 Bank 1",
+  "range": "to +32.767 unitless",
+  "resolution": "0.001 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "81",
+  "tid": "D1",
+  "uasid": "3C",
+  "description": "Cylinder 1 Injection Timing Retarded",
+  "range": "0 to 6553.5 \u00b5s",
+  "resolution": "0.1 \u00b5s / bit",
+  "uasid_footnote": "14"
+ },
+ {
+  "obdmid": "81",
+  "tid": "D1",
+  "uasid": "8F",
+  "description": "Cylinder 1 Injection Timing Retarded",
+  "range": "-32768 to 32767 \u00b5s",
+  "resolution": "1 \u00b5s / bit",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "81",
+  "tid": "D2",
+  "uasid": "3C",
+  "description": "Cylinder 2 Injection Timing Retarded",
+  "range": "0 to 6553.5 \u00b5s",
+  "resolution": "0.1 \u00b5s / bit",
+  "uasid_footnote": "14"
+ },
+ {
+  "obdmid": "81",
+  "tid": "D2",
+  "uasid": "8F",
+  "description": "Cylinder 2 Injection Timing Retarded",
+  "range": "-32768 to 32767 \u00b5s",
+  "resolution": "1 \u00b5s / bit",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "81",
+  "tid": "D3",
+  "uasid": "3C",
+  "description": "Cylinder 3 Injection Timing Retarded",
+  "range": "0 to 6553.5 \u00b5s",
+  "resolution": "0.1 \u00b5s / bit",
+  "uasid_footnote": "14"
+ },
+ {
+  "obdmid": "81",
+  "tid": "D3",
+  "uasid": "8F",
+  "description": "Cylinder 3 Injection Timing Retarded",
+  "range": "-32768 to 32767 \u00b5s",
+  "resolution": "1 \u00b5s / bit",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "81",
+  "tid": "D4",
+  "uasid": "3C",
+  "description": "Cylinder 4 Injection Timing Retarded",
+  "range": "0 to 6553.5 \u00b5s",
+  "resolution": "0.1 \u00b5s / bit",
+  "uasid_footnote": "14"
+ },
+ {
+  "obdmid": "91",
+  "tid": "D4",
+  "uasid": "8F",
+  "description": "Cylinder 4 Injection Timing Retarded",
+  "range": "-32768 to 32767 \u00b5s",
+  "resolution": "1 \u00b5s / bit",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "81",
+  "tid": "D5",
+  "uasid": "3C",
+  "description": "Cylinder 5 Injection Timing Retarded",
+  "range": "0 to 6553.5 \u00b5s",
+  "resolution": "0.1 \u00b5s / bit",
+  "uasid_footnote": "14"
+ },
+ {
+  "obdmid": "81",
+  "tid": "D5",
+  "uasid": "8F",
+  "description": "Cylinder 5 Injection Timing Retarded",
+  "range": "-32768 to 32767 \u00b5s",
+  "resolution": "1 \u00b5s / bit",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "81",
+  "tid": "D6",
+  "uasid": "3C",
+  "description": "Cylinder 6 Injection Timing Retarded",
+  "range": "0 to 6553.5 \u00b5s",
+  "resolution": "0.1 \u00b5s / bit",
+  "uasid_footnote": "14"
+ },
+ {
+  "obdmid": "91",
+  "tid": "D6",
+  "uasid": "8F",
+  "description": "Cylinder 6 Injection Timing Retarded",
+  "range": "-32768 to 32767 \u00b5s",
+  "resolution": "1 \u00b5s / bit",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "81",
+  "tid": "D7",
+  "uasid": "3C",
+  "description": "Cylinder 7 Injection Timing Retarded",
+  "range": "0 to 6553.5 \u00b5s",
+  "resolution": "0.1 \u00b5s / bit",
+  "uasid_footnote": "14"
+ },
+ {
+  "obdmid": "81",
+  "tid": "D7",
+  "uasid": "8F",
+  "description": "Cylinder 7 Injection Timing Retarded of this document. 23 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description",
+  "range": "-32768 to 32767 \u00b5s diagnostic data",
+  "resolution": "1 \u00b5s / bit GMLAN rev4 link",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "81",
+  "tid": "D8",
+  "uasid": "3C",
+  "description": "Cylinder 8 Injection Timing Retarded",
+  "range": "0 to 6553.5 \u00b5s",
+  "resolution": "0.1 \u00b5s / bit",
+  "uasid_footnote": "14"
+ },
+ {
+  "obdmid": "81",
+  "tid": "D8",
+  "uasid": "8F",
+  "description": "Cylinder 8 Injection Timing Retarded",
+  "range": "-32768 to 32767 \u00b5s",
+  "resolution": "1 \u00b5s / bit",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "81",
+  "tid": "E0",
+  "uasid": "24",
+  "description": "A/F Ratio Deviation Max",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "81",
+  "tid": "E0",
+  "uasid": "83",
+  "description": "A/F Ratio Deviation Max",
+  "range": "-327.68 to +327.67",
+  "resolution": "0.01 / bit hex to decimal",
+  "uasid_footnote": "14"
+ },
+ {
+  "obdmid": "81",
+  "tid": "E1",
+  "uasid": "24",
+  "description": "A/F Ratio Deviation Min",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "81",
+  "tid": "E1",
+  "uasid": "83",
+  "description": "A/F Ratio Deviation Min",
+  "range": "-327.68 to +327.67",
+  "resolution": "0.01 / bit hex to decimal",
+  "uasid_footnote": "14"
+ },
+ {
+  "obdmid": "81",
+  "tid": "F0",
+  "uasid": "FB",
+  "description": "Fuel Rail Pressure Positive Deviation",
+  "range": "-327680 to +327670 kPa",
+  "resolution": "10 kPa / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "81",
+  "tid": "F1",
+  "uasid": "FB",
+  "description": "Fuel Rail Pressure Negative Deviation Fuel Pressure Regulator 1 Exceeded Control Limits Pressure Too",
+  "range": "-327680 to +327670 kPa",
+  "resolution": "10 kPa / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "81",
+  "tid": "F2",
+  "uasid": "24",
+  "description": "Low Fuel Pressure Regulator 1 Exceeded Control Limits Pressure Too",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "81",
+  "tid": "F3",
+  "uasid": "24",
+  "description": "High Fuel Pressure Regulator 2 Exceeded Control Limits Pressure Too",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "81",
+  "tid": "F4",
+  "uasid": "24",
+  "description": "Low Fuel Pressure Regulator 2 Exceeded Control Limits Pressure Too",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "81",
+  "tid": "F5",
+  "uasid": "24",
+  "description": "High Air Fuel Imbalance Monitor Variance Ratio EWMA-Normal Mode",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "82",
+  "tid": "B1",
+  "uasid": "84",
+  "description": "-32.768 Bank 2 Air Fuel Imbalance Monitor Variance Ratio EWMA-Optional Mode",
+  "range": "to +32.767 unitless",
+  "resolution": "0.001 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "82",
+  "tid": "B2",
+  "uasid": "84",
+  "description": "-32.768 Bank 2 Monitor Bank 1",
+  "range": "to +32.767 unitless",
+  "resolution": "0.001 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "85",
+  "tid": "B0",
+  "uasid": "30",
+  "description": "Turbocharger Vane Position Slow Response - Increasing Position",
+  "range": "0 to 100%",
+  "resolution": "0.001526% / bit"
+ },
+ {
+  "obdmid": "85",
+  "tid": "B1",
+  "uasid": "30",
+  "description": "Turbocharger Vane Position Slow Response - Decreasing Position",
+  "range": "0 to 100%",
+  "resolution": "0.001526% / bit"
+ },
+ {
+  "obdmid": "85",
+  "tid": "B2",
+  "uasid": "05",
+  "description": "Charge Air Cooler Efficiency",
+  "range": "0 to 1.999969 unitless",
+  "resolution": "0.0000305 / bit",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "85",
+  "tid": "B2",
+  "uasid": "06",
+  "description": "Charge Air Cooler Efficiency",
+  "range": "0 to 19.988 unitless",
+  "resolution": "0.000305 / bit",
+  "uasid_footnote": "14"
+ },
+ {
+  "obdmid": "85",
+  "tid": "B3",
+  "uasid": "24",
+  "description": "Monitoring for Underboost",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "85",
+  "tid": "B3",
+  "uasid": "FC",
+  "description": "Monitoring for Underboost",
+  "range": "-327.68 to +327.67 kPa",
+  "resolution": "0.01 kPa / bit"
+ },
+ {
+  "obdmid": "85",
+  "tid": "B4",
+  "uasid": "24",
+  "description": "Monitoring for Overboost",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "85",
+  "tid": "B4",
+  "uasid": "FC",
+  "description": "Monitoring for Overboost",
+  "range": "-327.68 to +327.67 kPa",
+  "resolution": "0.01 kPa / bit"
+ },
+ {
+  "obdmid": "85",
+  "tid": "B5",
+  "uasid": "AF",
+  "description": "Turbocharger Vane Position Performance - Low Position",
+  "range": "-327.68 to +327.67%",
+  "resolution": "0.01% / bit"
+ },
+ {
+  "obdmid": "85",
+  "tid": "B6",
+  "uasid": "AF",
+  "description": "Turbocharger Vane Position Performance - High Position",
+  "range": "-327.68 to +327.67%",
+  "resolution": "0.01% / bit"
+ },
+ {
+  "obdmid": "85",
+  "tid": "B7",
+  "uasid": "17",
+  "description": "Boost Pressure Slow Reponse \u2013 Increasing",
+  "range": "0 to 655.35 kPa",
+  "resolution": "0.01 kPa / bit"
+ },
+ {
+  "obdmid": "85",
+  "tid": "B8",
+  "uasid": "17",
+  "description": "Boost Pressure Slow Reponse \u2013 Decreasing",
+  "range": "0 to 655.35 kPa",
+  "resolution": "0.01 kPa / bit"
+ },
+ {
+  "obdmid": "85",
+  "tid": "B9",
+  "uasid": "24",
+  "description": "Monitoring for Excessive Boost",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "90",
+  "tid": "80",
+  "uasid": "39",
+  "description": "Nox Trap Efficiency Below Threshold Bank 1 of this document. 24 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description Bank 1",
+  "range": "-327.68 to +327.67% diagnostic data",
+  "resolution": "0.01% / bit GMLAN rev4 link",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "98",
+  "tid": "90",
+  "uasid": "84",
+  "description": "SCR NOx Efficiency -32.768",
+  "range": "to +32.767 unitless",
+  "resolution": "0.001 / bit"
+ },
+ {
+  "obdmid": "98",
+  "tid": "90",
+  "uasid": "84",
+  "description": "Nox/SCR Catalyst Monitor Bank1 (16) -32.768",
+  "range": "to +32.767 unitless",
+  "resolution": "0.001 / bit"
+ },
+ {
+  "obdmid": "98",
+  "tid": "91",
+  "uasid": "84",
+  "description": "Diesel Emission Fluid Quality -32.768",
+  "range": "to +32.767 unitless",
+  "resolution": "0.001 / bit"
+ },
+ {
+  "obdmid": "98",
+  "tid": "92",
+  "uasid": "03",
+  "description": "Closed loop Reductant Injection Control at Limit-Flow too low",
+  "range": "0 to 655.35 unitless",
+  "resolution": "0.01 / bit"
+ },
+ {
+  "obdmid": "98",
+  "tid": "93",
+  "uasid": "03",
+  "description": "Closed Loop Reductant Injection Control at Limit-Flow too High",
+  "range": "0 to 655.35 unitless",
+  "resolution": "0.01 / bit"
+ },
+ {
+  "obdmid": "98",
+  "tid": "94",
+  "uasid": "17",
+  "description": "Reductant Delivery Performance Monitoring",
+  "range": "0 to 655.35 kPa",
+  "resolution": "0.01 kPa / bit"
+ },
+ {
+  "obdmid": "98",
+  "tid": "94",
+  "uasid": "2F",
+  "description": "Reductant Delivery Performance Monitoring",
+  "range": "0 to 655.35%",
+  "resolution": "0.01% / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "98",
+  "tid": "94",
+  "uasid": "FC",
+  "description": "Reductant Delivery Performance Monitoring",
+  "range": "-327.68 to +327.67 kPa",
+  "resolution": "0.01 kPa / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "98",
+  "tid": "95",
+  "uasid": "84",
+  "description": "Nox/SCR Catalyst Monitor Banl 1 Catalyst 2 -32.768 Data EWMA (Exponential Weighted Moving Average)",
+  "range": "to +32.767 unitless",
+  "resolution": "0.001 / bit",
+  "footnote": "17"
+ },
+ {
+  "obdmid": "A2",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "misfire counts for the last 10 driving cycles",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "4"
+ },
+ {
+  "obdmid": "A2",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts for the last / current driving cycles EWMA (Exponential Weighted Moving Average)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "A2",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "misfire counts since the last restart after hybrid/electric autostop for the last 10 driving cycles",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "13"
+ },
+ {
+  "obdmid": "A2",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts since the last restart after hybrid/electric autostart Data EWMA (Exponential Weighted Moving Average)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "13"
+ },
+ {
+  "obdmid": "A3",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "misfire counts for the last 10 driving cycles EWMA (Exponential Weighted Moving Average)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "4"
+ },
+ {
+  "obdmid": "A3",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "misfire counts since the last restart after hybrid/electric autostop for the last 10 driving cycles EWMA (Exponential Weighted Moving Average) misfire counts for last 10 driving cycles (calculated), Calculation: 0.1 * (current",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "13"
+ },
+ {
+  "obdmid": "A3",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "counts) + 0.9 * (previous average), Initial value for (previous average) = 0 (16)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "16"
+ },
+ {
+  "obdmid": "A3",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts for the last / current driving cycles",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "7"
+ },
+ {
+  "obdmid": "A3",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts since the last restart after hybrid/electric autostart",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "13"
+ },
+ {
+  "obdmid": "A3",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts for last/current driving cycles (calculated) (16) of this document. 25 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description Data EWMA (Exponential Weighted Moving Average)",
+  "range": "0 to 65535 counts diagnostic data",
+  "resolution": "1 count / bit GMLAN rev4 link",
+  "uasid_footnote": "16"
+ },
+ {
+  "obdmid": "A4",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "misfire counts for the last 10 driving cycles EWMA (Exponential Weighted Moving Average)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "4"
+ },
+ {
+  "obdmid": "A4",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "misfire counts since the last restart after hybrid/electric autostop for the last 10 driving cycles EWMA (Exponential Weighted Moving Average) misfire counts for last 10 driving cycles (calculated), Calculation: 0.1 * (current",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "13"
+ },
+ {
+  "obdmid": "A4",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "counts) + 0.9 * (previous average), Initial value for (previous average) = 0 (16)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "16"
+ },
+ {
+  "obdmid": "A4",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts for the last / current driving cycles",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "7"
+ },
+ {
+  "obdmid": "A4",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts since the last restart after hybrid/electric autostart",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "13"
+ },
+ {
+  "obdmid": "A4",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts for last/current driving cycles (calculated) (16) Data EWMA (Exponential Weighted Moving Average)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "16"
+ },
+ {
+  "obdmid": "A5",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "misfire counts for the last 10 driving cycles EWMA (Exponential Weighted Moving Average)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "4"
+ },
+ {
+  "obdmid": "A5",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "misfire counts since the last restart after hybrid/electric autostop for the last 10 driving cycles EWMA (Exponential Weighted Moving Average) misfire counts for last 10 driving cycles (calculated), Calculation: 0.1 * (current",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "13"
+ },
+ {
+  "obdmid": "A5",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "counts) + 0.9 * (previous average), Initial value for (previous average) = 0 (16)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "16"
+ },
+ {
+  "obdmid": "A5",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts for the last / current driving cycles",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "7"
+ },
+ {
+  "obdmid": "A5",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts since the last restart after hybrid/electric autostart",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "13"
+ },
+ {
+  "obdmid": "A5",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts for last/current driving cycles (calculated) (16) EWMA (Exponentially Weighted Moving Average)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "16"
+ },
+ {
+  "obdmid": "A5",
+  "tid": "A5",
+  "uasid": "24",
+  "description": "misfire counts for the last 10 driving cycles Data EWMA (Exponential Weighted Moving Average)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "A6",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "misfire counts for the last 10 driving cycles EWMA (Exponential Weighted Moving Average)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "4"
+ },
+ {
+  "obdmid": "A6",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "misfire counts since the last restart after hybrid/electric autostop for the last 10 driving cycles of this document. 26 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description EWMA (Exponential Weighted Moving Average) misfire counts for last 10 driving cycles (calculated), Calculation: 0.1 * (current",
+  "range": "0 to 65535 counts diagnostic data",
+  "resolution": "1 count / bit GMLAN rev4 link",
+  "uasid_footnote": "13"
+ },
+ {
+  "obdmid": "A6",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "counts) + 0.9 * (previous average), Initial value for (previous average) = 0 (16)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "16"
+ },
+ {
+  "obdmid": "A6",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts for the last / current driving cycles",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "A6",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts since the last restart after hybrid/electric autostart",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "13"
+ },
+ {
+  "obdmid": "A6",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts for last/current driving cycles (calculated) (16) EWMA (Exponentially Weighted Moving Average)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "16"
+ },
+ {
+  "obdmid": "A6",
+  "tid": "A5",
+  "uasid": "24",
+  "description": "misfire counts for the last 10 driving cycles Data EWMA (Exponential Weighted Moving Average)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "A7",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "misfire counts for the last 10 driving cycles EWMA (Exponential Weighted Moving Average)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "4"
+ },
+ {
+  "obdmid": "A7",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "misfire counts since the last restart after hybrid/electric autostop for the last 10 driving cycles EWMA (Exponential Weighted Moving Average) misfire counts for last 10 driving cycles (calculated), Calculation: 0.1 * (current",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "13"
+ },
+ {
+  "obdmid": "A7",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "counts) + 0.9 * (previous average), Initial value for (previous average) = 0 (16)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "16"
+ },
+ {
+  "obdmid": "A7",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts for the last / current driving cycles",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "A7",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts since the last restart after hybrid/electric autostart",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "13"
+ },
+ {
+  "obdmid": "A7",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts for last/current driving cycles (calculated) (16) EWMA (Exponentially Weighted Moving Average)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "16"
+ },
+ {
+  "obdmid": "A7",
+  "tid": "A5",
+  "uasid": "24",
+  "description": "misfire counts for the last 10 driving cycles Data EWMA (Exponential Weighted Moving Average)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "A8",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "misfire counts for the last 10 driving cycles EWMA (Exponential Weighted Moving Average)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "A8",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "misfire counts since the last restart after hybrid/electric autostop for the last 10 driving cycles EWMA (Exponential Weighted Moving Average) misfire counts for last 10 driving cycles (calculated), Calculation: 0.1 * (current",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "13"
+ },
+ {
+  "obdmid": "A8",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "counts) + 0.9 * (previous average), Initial value for (previous average) = 0 (16)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "16"
+ },
+ {
+  "obdmid": "A8",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts for the last / current driving cycles of this document. 27 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description",
+  "range": "0 to 65535 counts diagnostic data",
+  "resolution": "1 count / bit GMLAN rev4 link"
+ },
+ {
+  "obdmid": "A8",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts since the last restart after hybrid/electric autostart",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "13"
+ },
+ {
+  "obdmid": "A8",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts for last/current driving cycles (calculated) (16) EWMA (Exponentially Weighted Moving Average)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "16"
+ },
+ {
+  "obdmid": "A8",
+  "tid": "A5",
+  "uasid": "24",
+  "description": "misfire counts for the last 10 driving cycles Data EWMA (Exponential Weighted Moving Average)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "A9",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "misfire counts for the last 10 driving cycles EWMA (Exponential Weighted Moving Average)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "A9",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "misfire counts since the last restart after hybrid/electric autostop for the last 10 driving cycles EWMA (Exponential Weighted Moving Average) misfire counts for last 10 driving cycles (calculated), Calculation: 0.1 * (current",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "13"
+ },
+ {
+  "obdmid": "A9",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "counts) + 0.9 * (previous average), Initial value for (previous average) = 0 (16)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "16"
+ },
+ {
+  "obdmid": "A9",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts for the last / current driving cycles",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "A9",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts since the last restart after hybrid/electric autostart",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "13"
+ },
+ {
+  "obdmid": "A9",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts for last/current driving cycles (calculated) (16) EWMA (Exponentially Weighted Moving Average)",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "uasid_footnote": "16"
+ },
+ {
+  "obdmid": "A9",
+  "tid": "A5",
+  "uasid": "24",
+  "description": "misfire counts for the last 10 driving cycles EWMA (Exponential Weighted Moving Average) misfire counts",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "AA",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "for last 10 driving cycles (calculated), Calculation: 0.1 * (current counts) + 0.9 * (previous average), Initial value for (previous average) = 0",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "AA",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts for last/current driving cycles (calculated) EWMA (Exponential Weighted Moving Average) misfire counts",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "AB",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "for last 10 driving cycles (calculated), Calculation: 0.1 * (current counts) + 0.9 * (previous average), Initial value for (previous average) = 0",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "AB",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts for last/current driving cycles (calculated) EWMA (Exponential Weighted Moving Average) misfire counts",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "AC",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "for last 10 driving cycles (calculated), Calculation: 0.1 * (current counts) + 0.9 * (previous average), Initial value for (previous average) = 0",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "AC",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts for last/current driving cycles (calculated) of this document. 28 of 29 definitions for GM vehicles using GMLAN Some items have footnotes, defined on the last pages. Description EWMA (Exponential Weighted Moving Average) misfire counts",
+  "range": "0 to 65535 counts diagnostic data",
+  "resolution": "1 count / bit GMLAN rev4 link",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "AD",
+  "tid": "0B",
+  "uasid": "24",
+  "description": "for last 10 driving cycles (calculated), Calculation: 0.1 * (current counts) + 0.9 * (previous average), Initial value for (previous average) = 0",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "AD",
+  "tid": "0C",
+  "uasid": "24",
+  "description": "Misfire counts for last/current driving cycles (calculated) Filter Monitor Bank 1",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "B2",
+  "tid": "E0",
+  "uasid": "24",
+  "description": "Post Injection Control Under Temperature Deviation Monitoring",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "B2",
+  "tid": "E1",
+  "uasid": "24",
+  "description": "Post Injection Control Over Temperature Deviation Monitoring",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "B2",
+  "tid": "E2",
+  "uasid": "24",
+  "description": "HCI Injection Control Under Temperature Deviation Monitoring",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "B2",
+  "tid": "E3",
+  "uasid": "24",
+  "description": "HCI Injection Control Over Temperature Deviation Monitoring",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "B2",
+  "tid": "E4",
+  "uasid": "24",
+  "description": "After Injection Control Under Temperature Deviation Monitoring",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "B2",
+  "tid": "E5",
+  "uasid": "24",
+  "description": "After Injection Control Over Temperature Deviation Monitoring",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "B2",
+  "tid": "F0",
+  "uasid": "04",
+  "description": "Diesel Particulate Filter Efficiency Bank 1",
+  "range": "0 to 65.535 unitless",
+  "resolution": "0.001 / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "B2",
+  "tid": "F0",
+  "uasid": "17",
+  "description": "Diesel Particulate Filter Efficiency",
+  "range": "0 to 655.35 kPa",
+  "resolution": "0.01 kPa / bit"
+ },
+ {
+  "obdmid": "B2",
+  "tid": "F0",
+  "uasid": "17",
+  "description": "Diesel Particulate Filter Efficiency Bank 1 (16)",
+  "range": "0 to 655.35 kPa",
+  "resolution": "0.01 kPa / bit"
+ },
+ {
+  "obdmid": "B2",
+  "tid": "F1",
+  "uasid": "20",
+  "description": "Diesel Particulate Filter Regeneration Frequency Bank 1",
+  "range": "0 to 255.993",
+  "resolution": "0.00390625 / bit",
+  "uasid_footnote": "15"
+ },
+ {
+  "obdmid": "B2",
+  "tid": "F1",
+  "uasid": "36",
+  "description": "Diesel Particulate Filter Regeneration Frequency Bank 1 Closed Loop Exhaust Fuel Injector DPF Regeneration Control At",
+  "range": "0 to 655.35 g",
+  "resolution": "0.01 g / bit",
+  "uasid_footnote": "14"
+ },
+ {
+  "obdmid": "B2",
+  "tid": "F2",
+  "uasid": "96",
+  "description": "Limit - Temperature Too Low Closed Loop Exhaust Fuel Injector DPF Regeneration Control At",
+  "range": "-3276.8 to +3276.7\u00b0C",
+  "resolution": "0.1\u00b0C / bit"
+ },
+ {
+  "obdmid": "B2",
+  "tid": "F3",
+  "uasid": "96",
+  "description": "Limit - Temperature Too High Closed Loop DPF Regeneration Control At Limit - Stage 1",
+  "range": "-3276.8 to +3276.7\u00b0C",
+  "resolution": "0.1\u00b0C / bit"
+ },
+ {
+  "obdmid": "B2",
+  "tid": "F4",
+  "uasid": "96",
+  "description": "Temperature Too Low Closed Loop DPF Regeneration Control At Limit - Stage 1",
+  "range": "-3276.8 to +3276.7\u00b0C",
+  "resolution": "0.1\u00b0C / bit"
+ },
+ {
+  "obdmid": "B2",
+  "tid": "F5",
+  "uasid": "96",
+  "description": "Temperature Too High",
+  "range": "-3276.8 to +3276.7\u00b0C",
+  "resolution": "0.1\u00b0C / bit"
+ },
+ {
+  "obdmid": "B2",
+  "tid": "F6",
+  "uasid": "06",
+  "description": "Diesel Particulate Filter Efficiency Monitoring",
+  "range": "0 to 19.988175 counts",
+  "resolution": "0.000305 count / bit",
+  "footnote": "16"
+ },
+ {
+  "obdmid": "B2",
+  "tid": "F6",
+  "uasid": "83",
+  "description": "Diesel Particulate Filter Efficiency Monitoring",
+  "range": "-327.68 to +327.67",
+  "resolution": ""
+ },
+ {
+  "obdmid": "B2",
+  "tid": "F7",
+  "uasid": "24",
+  "description": "Diesel Particulate Filter Total Not Functional Failure Monitoring",
+  "range": "0 to 65535 counts",
+  "resolution": "1 count / bit"
+ },
+ {
+  "obdmid": "B2",
+  "tid": "F8",
+  "uasid": "17",
+  "description": "Diesel Particulate Filter (DPF) High Differential Pressure of this document. 29 of 29",
+  "range": "0 to 655.35 kPa",
+  "resolution": "0.01 kPa / bit GMLAN rev4",
+  "footnote": "16"
+ }
+]

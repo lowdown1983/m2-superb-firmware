@@ -59,7 +59,8 @@ uint8_t mmTx(const uint8_t* svc, uint8_t svcLen,
              uint8_t* respLen, uint8_t* nResp);
 // mmCfg stages addressing/bus config (applied on next bus acquire; if the
 // bus is already up and bus/baud changed, it is dropped and re-acquired
-// lazily). tpMs: 0 = tester-present off, else keepalive interval.
+// lazily). tpMs: 0 = tester-present off, else keepalive interval
+// (100..4000 ms — Tier A M30, must stay below the 5000 ms S3 timeout).
 uint8_t mmCfg(uint8_t bus, uint32_t baud, uint32_t txId, uint32_t rxId,
               uint8_t func, uint16_t tpMs);
 void mmStatus(uint8_t& session, uint8_t& bus, uint32_t& baud,

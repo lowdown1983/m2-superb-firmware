@@ -65,6 +65,10 @@ CANRaw::CANRaw(Can* pCan, uint32_t En ) : CAN_COMMON(8){
  */
 uint32_t CANRaw::set_baudrate(uint32_t ul_baudrate)
 {
+	// N20: baud 0 is not a speed. Without this guard the checks below
+	// divide by (ul_baudrate * ...) == 0. All current callers validate
+	// before calling, so this is defence in depth only.
+	if (ul_baudrate == 0) return 0;
 	uint8_t uc_tq;
 	uint8_t uc_prescale;
 	uint32_t ul_mod;
@@ -242,7 +246,16 @@ uint32_t CANRaw::init(uint32_t ul_baudrate)
 {
 	uint32_t ul_flag;
 	uint32_t ul_tick;
-  
+
+    // Fork change #1 (SD Phase 3, vA8.0): the instance knows its own
+    // peripheral (set by the constructor), so the CRTD tap can tag
+    // frames with the right bus without a lookup. init() is the
+    // funnel — CAN_COMMON::begin() and beginAutoSpeed() both dispatch
+    // through it — so every begin path lands the right index.
+    // 1-based to match the documented CRTD bus map (1=CAN0, 2=CAN1,
+    // 3=SWCAN); the drain prints e.bus verbatim.
+    m_busIdx = (m_pCan == CAN0) ? 1 : 2;
+
     initializeBuffers();
     m_pCan->CAN_MR &= ~CAN_MR_CANEN; //immediately disable the CAN hardware if it had previously been enabled
 
@@ -251,6 +264,7 @@ uint32_t CANRaw::init(uint32_t ul_baudrate)
 	
 	numBusErrors = 0;
     numRxFrames = 0;
+    numRxRingDrops = 0;  // vA29.0 F4: see due_can.h
 
 	//initialize all function pointers to null
 	for (int i = 0; i < getNumMailBoxes()+1; i++) cbCANFrame[i] = 0;
@@ -307,6 +321,14 @@ uint32_t CANRaw::init(uint32_t ul_baudrate)
 
 	/* Timeout or the CAN module has been synchronized with the bus. */
 	if (CAN_TIMEOUT == ul_tick) {
+		// vA31.0 (vA27 Tier A M14 port): on WAKEUP timeout the old code
+		// returned 0 with the controller enabled and its NVIC IRQ on,
+		// leaving a live controller no begun-flag would ever disable
+		// (callers record begun=false, so no disable path runs).
+		// Tear it down before reporting failure.
+		disable_interrupt(CAN_DISABLE_ALL_INTERRUPT_MASK);
+		NVIC_DisableIRQ(nIRQ);
+		disable();
 		return 0;
 	} else {
 		busSpeed = ul_baudrate;
@@ -926,6 +948,12 @@ bool CANRaw::sendFrame(CAN_FRAME& txFrame)
    }
    irqRelease();
 
+   // Fork change #1 (SD Phase 3, vA8.0): CRTD tap. After irqRelease —
+   // main-loop context only, never with the CAN IRQ masked. The stamp
+   // is queue time, not bus arbitration time (INFERRED; the CRTD file
+   // header says so). The tap does NO SD I/O: ring push only.
+   if (result) sdlog::canTapNote(m_busIdx, true, &txFrame, micros());
+
    return result;
 }
 
@@ -959,7 +987,12 @@ bool CANRaw::sendFrame(CAN_FRAME& txFrame, uint8_t mbox)
 			result=true;
 	}
 	irqRelease();
-    
+
+   // Fork change #1 (SD Phase 3, vA8.0): CRTD tap (mailbox-specific
+   // overload). Same placement rule as the other overload: after
+   // irqRelease, main-loop context only.
+   if (result) sdlog::canTapNote(m_busIdx, true, &txFrame, micros());
+
 	return result;
 }
 
@@ -1277,6 +1310,14 @@ uint32_t CANRaw::get_rx_buff(CAN_FRAME& msg)
 	}
 	irqRelease();
 
+	// Fork change #1 (SD Phase 3, vA8.0): CRTD tap on the RX funnel.
+	// After irqRelease — main-loop context only. Every CAN0/CAN1
+	// frame any mode reads passes through here (CAN_COMMON::read()
+	// is an inline into this function). The stamp is funnel-drain
+	// time, not ISR mailbox time (INFERRED; the CRTD file header
+	// says so). The tap does NO SD I/O: ring push only.
+	if (result) sdlog::canTapNote(m_busIdx, false, &msg, micros());
+
 	return result;
 }
 
@@ -1357,7 +1398,11 @@ int CANRaw::_setFilter(uint32_t id, uint32_t mask, bool extended)
 */
 int CANRaw::_setFilterSpecific(uint8_t mailbox, uint32_t id, uint32_t mask, bool extended) 
 {
+	// vA32.0 (vA27 Tier A N24 port): filter programming assumed the
+	// default 1-TX-box layout and never checked that a mailbox is
+	// an RX box. A TX box must never be reprogrammed as RX.
 	if (mailbox >= getNumMailBoxes())  return -1 ;
+	if (mailbox >= getNumRxBoxes())  return -1 ;
 
 	mailbox_set_accept_mask(mailbox, mask, extended);
 	mailbox_set_id(mailbox, id, extended);
@@ -1435,7 +1480,10 @@ void CANRaw::mailbox_int_handler(uint8_t mb,  uint32_t /*ul_status*/)
 					}
 				}
 				// if none of the callback types caught this frame then queue it in the buffer
-				if (!caughtFrame)  addToRingBuffer(rxRing, tempFrame) ;
+				// vA29.0 F4: a full ring previously dropped the frame
+				// silently; count it so a lost CF is diagnosable.
+				if (!caughtFrame && !addToRingBuffer(rxRing, tempFrame))
+					numRxRingDrops++;
 				break;
 				
 			case 3: //transmit
