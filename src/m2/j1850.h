@@ -14,8 +14,11 @@
 //     vehicle-tested on a Chrysler Pacifica). TX: SOF 200us, short 64us,
 //     long 128us, EOD 200us, EOF 280us. RX windows: SOF 163-239us,
 //     short 34-96us, long 97-163us, EOD 164-239us, glitch filter <5us.
-//     Bit rule: active-long or passive-short = 1; active-short or
-//     passive-long = 0.
+//     Bit rule (C1 fix, 2026-10-29; AN1731 Fig.2 — the previous comment
+//     had all four cases inverted): active-long or passive-short = 0;
+//     active-short or passive-long = 1. Each data bit is ONE pulse,
+//     alternating active/passive after SOF — not a passive+active pair
+//     per bit (see vpwTransmit).
 //   PWM symbols: SparkFun "OBD II Getting Started" guide ('1' = 8us,
 //     '0' = 16us, SOF = 48us @ 41.6kbaud) + retrolib BAE 5030 (PWM =
 //     fixed bit time, long dominates short). EOD/EOF/IFS values are

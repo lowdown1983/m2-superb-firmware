@@ -286,6 +286,15 @@ void print(const Result& r)
     }
     SerialUSB.print(F("detail: "));
     SerialUSB.println(r.note);
+    // vA35.0 (N33): a NOT FOUND result must carry the stub
+    // limitation with it, or it reads as "nothing on the bus"
+    // when it may mean "the bus only answers to an init/wake
+    // this scan cannot send".
+    // (review N1: skip it for cancelled scans — the detail line
+    // already says "cancelled by user", and the stub note is noise
+    // on a scan that never finished.)
+    if (!r.found && strncmp(r.note, "cancelled", 9) != 0)
+        SerialUSB.println(F("note: TX consent enables no active probe — K-line probe is a stub, J1850/SWCAN stages are passive-only."));
 }
 
 } // namespace autodet

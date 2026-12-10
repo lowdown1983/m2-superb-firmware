@@ -7,6 +7,7 @@
 #include "kline.h"
 
 #ifndef SIM_M2
+#include <sam.h>  // PIO_Configure / PIO_PA11A_TXD0 / PIO_PA13A_TXD1 (C2 fix)
 #include "rail9141.h"
 #include "j1850.h"
 #include "busstat.h"
@@ -33,7 +34,7 @@ bool sendOnly(const uint8_t*, uint8_t) { return false; }
 bool transact(const uint8_t*, uint8_t, uint8_t*, uint8_t, uint8_t&, uint16_t)
 { return false; }
 bool initSlow(uint8_t, uint8_t, bool) { return false; }
-bool initFast(uint8_t) { return false; }
+bool initFast(uint8_t, uint8_t) { return false; }
 Init initDone() { return Init::NONE; }
 bool request9141(const uint8_t[3], const uint8_t*, uint8_t, uint8_t*, uint8_t, uint8_t&,
                  uint16_t)
@@ -45,6 +46,7 @@ bool readMemoryByAddress(uint32_t, uint8_t, uint8_t*, uint8_t&) { return false; 
 bool testerPresent() { return false; }
 void setTiming(const Timing&) {}
 void getTiming(Timing& t) { t = Timing(); }
+void setKwCheck(bool) {}  // sim: no init path, flag is a no-op
 void setAddrs(uint8_t, uint8_t) {}
 void getStatus(Status& s) { s = Status(); }
 void testerPresentStart(uint32_t) {}
@@ -62,6 +64,23 @@ namespace {
 bool isAcquired = false;
 Init curInit = Init::NONE;
 uint8_t kwpKb1 = 0, kwpKb2 = 0;
+// ATKW (Item 2.1): keyword verification flag, default ON (ELM default).
+// Pushed by ELM via setKwCheck() on ATKW, begin(), and cfgSet restore.
+bool kwCheckOn = true;
+// Known keyword pairs (Item 2.1). INFERRED / secondary-sourced from the
+// SAE J1699-4 OBD keyword pairs and K-line reference summaries — NOT
+// ISO normative text (ISO 14230-2:2016 final text is unconsulted here).
+// {08,08} = ISO 9141-2; {94,94}, {8F,E9}, {8F,6B}, {8F,6D}, {8F,EF} =
+// KWP2000 slow init; {EF,8F} = KWP2000 fast StartCommunication.
+bool keywordKnown(uint8_t kb1, uint8_t kb2)
+{
+    if (kb1 == 0x08 && kb2 == 0x08) return true;
+    if (kb1 == 0x94 && kb2 == 0x94) return true;
+    if (kb1 == 0x8F && (kb2 == 0xE9 || kb2 == 0x6B || kb2 == 0x6D ||
+                        kb2 == 0xEF)) return true;
+    if (kb1 == 0xEF && kb2 == 0x8F) return true;
+    return false;
+}
 uint8_t tgtAddr = 0x33;    // ECU target address (functional default)
 uint8_t tstAddr = 0xF1;    // tester address
 Timing tm;
@@ -83,6 +102,24 @@ uint8_t qHead = 0, qTail = 0;
 
 // tester-present scheduler slot (0xFF = none)
 uint8_t tpSlot = 0xFF;
+
+// ---- USART mux restore (C2 fix, 2026-10-29) ----
+// pinMode(K_TX/L_TX, OUTPUT) during bit-bang init moves PA11/PA13 from
+// USART peripheral to GPIO (PIO_Configure(PIO_OUTPUT_0) in the Arduino
+// core's wiring_digital.c). USARTClass::begin()/end() in
+// framework-arduino-sam contain NO PIO_Configure call, so Serial1/2
+// .begin() alone does NOT re-mux the pin back to the USART — TX stayed
+// GPIO-driven after any init until reboot. Restore PERIPH_A explicitly
+// before every post-bit-bang Serial begin, using the exact pin masks
+// from variants/m2/variant.cpp (PA11A_TXD0, PA13A_TXD1) and the
+// framework-arduino-sam PIO_Configure signature
+// (Pio*, EPioType, mask, attribute). RX pins (PA10/PA12) are never
+// moved to GPIO by this driver, so they need no restore.
+inline void restoreUsartMux(bool useL)
+{
+    PIO_Configure(PIOA, PIO_PERIPH_A, PIO_PA11A_TXD0, PIO_DEFAULT);
+    if (useL) PIO_Configure(PIOA, PIO_PERIPH_A, PIO_PA13A_TXD1, PIO_DEFAULT);
+}
 
 // ---- transceiver sleep control ----
 // SLP_N is active-LOW by naming convention (TJA1027 symbol, pack
@@ -305,7 +342,9 @@ bool transact(const uint8_t* req, uint8_t reqLen,
     for (uint8_t i = 0; i < n; i++) rx[i] = tmp[i];
     rxLen = n;
     busstat::noteRx(busstat::Bus::KLINE, (uint8_t)(n + 1));  // +checksum byte
-    if (dbg::enabled) dbg::hexBytes(F("[kline] RX"), srcAddr, rx, rxLen);
+    // No `dbg::enabled` guard (vA5.0): the SD mirror is independent of
+    // the USB flag — USB gating lives inside dbg::hexBytes.
+    dbg::hexBytes(F("[kline] RX"), srcAddr, rx, rxLen);
     return true;
 }
 
@@ -314,10 +353,8 @@ bool initSlow(uint8_t targetAddr, uint8_t retries, bool useL)
     if (!isAcquired) return false;
     if (j1850InUse()) return false;  // never fight the J1850 driver
     for (uint8_t attempt = 0; attempt < retries; attempt++) {
-        if (dbg::enabled) {
-            dbg::print(F("[kline] 5-baud init attempt "));
-            dbg::println((uint32_t)(attempt + 1));
-        }
+        dbg::print(F("[kline] 5-baud init attempt "));
+        dbg::println((uint32_t)(attempt + 1));
         // 1. Idle the bus (recessive/HIGH) for Tidle.
         Serial1.end();
         if (useL) Serial2.end();
@@ -329,9 +366,10 @@ bool initSlow(uint8_t targetAddr, uint8_t retries, bool useL)
         bitBang5(K_TX, targetAddr);
         if (useL) bitBang5(L_TX, targetAddr);
         // 3. Back to UART @10400 for the keyword handshake.
-        //    INFERRED: pinMode(OUTPUT)->Serial1.begin() re-muxes the pin
-        //    from GPIO back to USART0 peripheral (standard Due behavior,
-        //    untested here).
+        //    C2 fix: restore the USART mux explicitly first — see
+        //    restoreUsartMux() above. Serial1/2.begin() alone does NOT
+        //    re-mux a pin that pinMode() moved to GPIO.
+        restoreUsartMux(useL);
         Serial1.begin(KLINE_BAUD);
         if (useL) Serial2.begin(KLINE_BAUD);
         flushK();
@@ -340,6 +378,22 @@ bool initSlow(uint8_t targetAddr, uint8_t retries, bool useL)
         if (!readExact(&sync, 1, SYNC_TIMEOUT_MS) || sync != 0x55) continue;
         uint8_t kb[2];
         if (!readExact(kb, 2, KB_GAP_MS)) continue;
+        // Item 2.1 (ATKW): with keyword checking ON, an unknown pair
+        // fails this attempt — retry the full sequence (continue),
+        // do NOT accept the init and do NOT send inverted KB2 for a
+        // pair we have already rejected. With checking OFF, any
+        // present pair is accepted (presence was enforced by the
+        // reads above). Behaviour change: ECUs whose keyword pair is
+        // outside the known set and that previously initialised will
+        // now fail init until ATKW0 is sent (bench-only; the Bolt is
+        // CAN-only and the sim has no K-line init path).
+        if (kwCheckOn && !keywordKnown(kb[0], kb[1])) {
+            dbg::print(F("[kline] 5-baud init: unknown keyword pair KB="));
+            dbg::print((uint32_t)kb[0], HEX);
+            dbg::print(F(" "));
+            dbg::println((uint32_t)kb[1], HEX);
+            continue;
+        }
         // 5. Tester sends inverted KB2; ECU answers inverted address.
         uint8_t invKb2 = (uint8_t)~kb[1];
         uint8_t invAddr = 0;
@@ -350,51 +404,69 @@ bool initSlow(uint8_t targetAddr, uint8_t retries, bool useL)
         tgtAddr = targetAddr;
         curInit = Init::SLOW_5BAUD;
         busstat::noteRx(busstat::Bus::KLINE, 4);
-        if (dbg::enabled) {
-            dbg::print(F("[kline] 5-baud init OK, KB="));
-            dbg::print((uint32_t)kb[0], HEX);
-            dbg::print(F(" "));
-            dbg::println((uint32_t)kb[1], HEX);
-        }
+        dbg::print(F("[kline] 5-baud init OK, KB="));
+        dbg::print((uint32_t)kb[0], HEX);
+        dbg::print(F(" "));
+        dbg::println((uint32_t)kb[1], HEX);
         return true;
     }
     dbg::println(F("[kline] 5-baud init FAILED"));
     return false;
 }
 
-bool initFast(uint8_t retries)
+bool initFast(uint8_t targetAddr, uint8_t retries)
 {
+    // M31 fix: targetAddr == 0 means "use the current tgtAddr" (as set
+    // by setAddrs() or a previous init). 0 is not a usable KWP target
+    // address in this driver, so it is a safe sentinel, and it keeps
+    // existing no-argument call sites compiling while making them use
+    // the configured target instead of a hardcoded 0x33. Callers that
+    // know a fresh target (e.g. an ATIIA change) should pass it
+    // explicitly — see the header comment.
+    uint8_t addr = (targetAddr != 0) ? targetAddr : tgtAddr;
     if (!isAcquired) return false;
     if (j1850InUse()) return false;
     for (uint8_t attempt = 0; attempt < retries; attempt++) {
-        if (dbg::enabled) {
-            dbg::print(F("[kline] fast init attempt "));
-            dbg::println((uint32_t)(attempt + 1));
-        }
+        dbg::print(F("[kline] fast init attempt "));
+        dbg::println((uint32_t)(attempt + 1));
         // 1. Wake-up pattern: 25 ms dominant LOW, 25 ms recessive HIGH
         //    (ISO 14230 Twup, INFERRED) via GPIO bit-bang.
         Serial1.end();
         pinMode(K_TX, OUTPUT);
         digitalWrite(K_TX, LOW); delay(FAST_WAKE_MS);
         digitalWrite(K_TX, HIGH); delay(FAST_WAKE_MS);
-        // 2. Back to UART @10400 (mux switchback INFERRED, see initSlow).
+        // 2. Back to UART @10400. C2 fix: restore the USART mux
+        //    explicitly first — Serial1.begin() alone does NOT re-mux
+        //    a pin that pinMode() moved to GPIO (see restoreUsartMux).
+        restoreUsartMux(false);
         Serial1.begin(KLINE_BAUD);
         flushK();
-        // 3. StartCommunication: C1 33 F1 81 CS (ISO 14230-2, INFERRED).
-        uint8_t sc[4] = { 0xC1, 0x33, 0xF1, 0x81 };
+        // 3. StartCommunication: C1 <target> F1 81 CS (ISO 14230-2,
+        //    INFERRED). M31: the target byte is `addr`, not a hardcoded
+        //    0x33 — slow init already honoured its target argument.
+        uint8_t sc[4] = { 0xC1, addr, 0xF1, 0x81 };
         uint8_t rx[FRAME_MAX]; uint8_t rxLen = 0;
         if (!transact(sc, sizeof(sc), rx, sizeof(rx), rxLen, 500)) continue;
         // Positive response: [fmt tgt src C1 KB1 KB2] (checksum stripped).
         if (rxLen < 6 || rx[3] != 0xC1) continue;
-        kwpKb1 = rx[4]; kwpKb2 = rx[5];
-        tgtAddr = 0x33;
-        curInit = Init::FAST;
-        if (dbg::enabled) {
-            dbg::print(F("[kline] fast init OK, KB="));
-            dbg::print((uint32_t)kwpKb1, HEX);
+        // Item 2.1 (ATKW): same rule as initSlow — with checking ON,
+        // an unknown pair fails this attempt (retry via continue),
+        // it is not accepted as an init. With checking OFF, any
+        // present pair is accepted.
+        if (kwCheckOn && !keywordKnown(rx[4], rx[5])) {
+            dbg::print(F("[kline] fast init: unknown keyword pair KB="));
+            dbg::print((uint32_t)rx[4], HEX);
             dbg::print(F(" "));
-            dbg::println((uint32_t)kwpKb2, HEX);
+            dbg::println((uint32_t)rx[5], HEX);
+            continue;
         }
+        kwpKb1 = rx[4]; kwpKb2 = rx[5];
+        tgtAddr = addr;
+        curInit = Init::FAST;
+        dbg::print(F("[kline] fast init OK, KB="));
+        dbg::print((uint32_t)kwpKb1, HEX);
+        dbg::print(F(" "));
+        dbg::println((uint32_t)kwpKb2, HEX);
         return true;
     }
     dbg::println(F("[kline] fast init FAILED"));
@@ -467,6 +539,7 @@ bool testerPresent()
 void setTiming(const Timing& t) { tm = t; }
 void getTiming(Timing& t) { t = tm; }
 void setAddrs(uint8_t target, uint8_t tester) { tgtAddr = target; tstAddr = tester; }
+void setKwCheck(bool on) { kwCheckOn = on; }
 
 void getStatus(Status& s)
 {
@@ -488,11 +561,9 @@ void testerPresentStart(uint32_t periodMs)
     s.count = -1;
     s.onFire = tpFire;
     tpSlot = txsched::add(s);
-    if (dbg::enabled) {
-        dbg::print(F("[kline] tester-present every "));
-        dbg::print(periodMs);
-        dbg::println(F(" ms"));
-    }
+    dbg::print(F("[kline] tester-present every "));
+    dbg::print(periodMs);
+    dbg::println(F(" ms"));
 }
 
 void testerPresentStop()

@@ -11,6 +11,9 @@
 #include "capgate.h"
 #include "debug.h"
 #include "oem_gen.h"
+#ifndef SIM_M2
+#include <watchdog.h>
+#endif
 #include <due_can.h>
 
 namespace discover {
@@ -47,6 +50,13 @@ isotp::Endpoint funcEndpoint(uint8_t bus, bool ext)
     ep.extended = ext;
     ep.txId = ext ? 0x18DB33F1UL : 0x7DF;
     ep.rxAnyId = 0;
+    // vA17.0 (approved amendment): discovery is EXEMPT from the waitFrame
+    // RX-ID gate. Its job is hearing ECUs whose response IDs are not
+    // known in advance — gating the scan to the standard response set
+    // would make non-standard responders undiscoverable. Discovery is
+    // user-initiated and brief, so broadcast slot churn during a scan
+    // costs nothing.
+    ep.rxGateOff = true;
     return ep;
 }
 
@@ -169,9 +179,28 @@ bool run(uint8_t bus, Result& out)
                 out.bus = bus;
                 // Phase 2: one EcuInfo per responder.
                 for (uint8_t i = 0; i < n && out.nEcus < MAX_ECUS; i++) {
+                    // vA32.0 (vA27 Tier A N36 port): skip responders
+                    // whose computed TX ID is 0 or whose RX ID is
+                    // outside the diagnostic response range — txFor()
+                    // maps any 11-bit response ID below 8 to TX ID 0,
+                    // and Phase 3 probes to CAN ID 0 would hit the
+                    // highest-priority ID on the bus. Ranges match
+                    // the transport's own gated response set; the
+                    // functional probe itself is unchanged.
+                    uint32_t rxId = rs[i].senderId;
+                    uint32_t txId = txFor(rxId, ext);
+                    bool inRange = ext
+                        ? (rxId >= 0x18DAF100UL && rxId <= 0x18DAF1FFUL)
+                        : (rxId >= 0x7E8 && rxId <= 0x7EF);
+                    if (txId == 0 || !inRange) {
+                        dbg::print(F("[discover] Phase 2 skip responder rx=0x"));
+                        dbg::print(rxId, HEX);
+                        dbg::println(F(" (txId 0 or out of diagnostic range)"));
+                        continue;
+                    }
                     EcuInfo& ecu = out.ecus[out.nEcus++];
-                    ecu.rxId = rs[i].senderId;
-                    ecu.txId = txFor(ecu.rxId, ext);
+                    ecu.rxId = rxId;
+                    ecu.txId = txId;
                     ecu.nodeAddr = (uint8_t)(ecu.rxId & 0xFF);
                 }
             }
@@ -187,6 +216,14 @@ bool run(uint8_t bus, Result& out)
     }
 
     // Phase 3: per-ECU capability.
+#ifndef SIM_M2
+    // vA30.0 R3: Phase 1 alone is ~3.9 s, and a deferred autodet
+    // scan in the same loop pass is ~4.2 s, so the interval from
+    // the previous main-loop kick to the first per-ECU kick below
+    // would be ~16.8 s with the first ECU's ~8.7 s on top. Kick
+    // here, at the lock, so no interval exceeds ~8.7 s.
+    watchdogReset();
+#endif
     for (uint8_t i = 0; i < out.nEcus; i++) {
         EcuInfo& ecu = out.ecus[i];
         isotp::Endpoint ep = physEndpoint(bus, out.ext, ecu.txId, ecu.rxId);
@@ -194,6 +231,19 @@ bool run(uint8_t bus, Result& out)
         readPidSupport(ep, ecu);
         probeServices(ep, ecu);
         if (ecu.services & (1UL << 0x09)) readVin(ep, ecu);
+#ifndef SIM_M2
+        // vA30.0 watchdog fix F4 (R3 correction): Phase 3 is
+        // ~8.7 s per ECU worst case, not 4.2 s — readPidSupport
+        // 8 words x (400 ms + 100 ms quiet) = 4.0 s, probeServices
+        // 7 x 500 ms = 3.5 s, readVin 1,200 ms — so an 8-ECU scan
+        // is ~70 s total and cannot run under a 16 s timer
+        // without a kick. A completed ECU is genuine progress
+        // (its bounded probes all returned); a hang inside one
+        // ECU's probes never reaches this kick. Cancel is still
+        // only honoured between ECUs — a single ECU's probes
+        // cannot be cut short.
+        watchdogReset();
+#endif
         if (cancelFlag) break;
     }
     out.done = true;

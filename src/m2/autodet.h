@@ -12,16 +12,28 @@
 //    runs on boot, NEVER in the background, and NEVER from any other
 //    mode's normal operation.
 //  - CAN probing is LISTEN-ONLY (due_can setListenOnlyMode): zero
-//    transmit. K-line init and J1850/SWCAN active probing TRANSMIT BY
-//    CONSTRUCTION, so those stages additionally require the Phase 9
-//    capgate (ALLOW_TRANSMIT) AND a second explicit confirmation
-//    (`autodetect start tx` / mm flag byte = 1). Without it, the engine
-//    stops after the listen-only stages and reports what it heard.
+//    transmit. TX consent (`autodetect start tx` / mm flag byte = 1,
+//    plus the Phase 9 capgate ALLOW_TRANSMIT) currently enables NO
+//    active probe — vA35.0 (vA27 Tier A N33 port): the K-line probe
+//    is a stub, and the J1850/SWCAN stages are passive-only, so a
+//    bus that only answers to an init/wake reports NOT FOUND even
+//    with TX consent. Real active probing is a separate (Tier B)
+//    design, not a flag flip.
 //  - Passive stages first: J1850 and SWCAN are observed passively
-//    (live buses chatter); active probing is the last resort.
+//    (live buses chatter); active probing does not exist yet.
 //
 // Builds on the Phase 9 discover engine (CAN ECU find) — autodet adds
 // the baud/format sweep and the multi-protocol ordering around it.
+//
+// vA35.0 (vA27 Tier A N34 port, doc only): 29-bit CAN has a known-ID
+// blind spot — isKnownId() returns false for every extended frame,
+// so a 29-bit diagnostic bus can never earn a "known ID" hit and
+// caps at confidence 60/30, potentially losing selection to a stray
+// 11-bit hit. No 29-bit known set is invented here: a 29-bit known
+// set is OEM-specific (INFERRED). Distinguishing a cancelled scan
+// from a completed NOT FOUND over the mm path stays Tier B (it
+// needs a cancelled flag in the status wire format, a SuperB-side
+// coordination item, deliberately not changed unilaterally).
 //
 // Evidence: VERIFIED = compiles. INFERRED = every detection behavior
 // untested on hardware (no multi-protocol test vehicle here).
@@ -52,10 +64,12 @@ struct Result {
     char note[48];            // human-readable stage detail
 };
 
-// Start a detection run. allowTx = true enables the TRANSMITTING stages
-// (K-line init, J1850/SWCAN active probe) — requires capgate
-// ALLOW_TRANSMIT and is a separate explicit user decision from starting
-// the engine. Returns false when refused (gates) or already running.
+// Start a detection run. allowTx = true is a separate explicit user
+// decision from starting the engine and requires capgate
+// ALLOW_TRANSMIT — but today it enables NO active probe (see the
+// header note above: K-line probe is a stub, J1850/SWCAN are
+// passive-only), so TX consent changes nothing about what the scan
+// can find. Returns false when refused (gates) or already running.
 // Blocking; pumps the USB console for cancel ('q' + enter is NOT needed —
 // the run is short; use the mm cancel path for remote abort).
 bool start(bool allowTx);

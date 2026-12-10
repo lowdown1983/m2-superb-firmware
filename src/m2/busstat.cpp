@@ -33,6 +33,17 @@ void noteRx(Bus b, uint8_t nbytes)
     st.rxBytes += nbytes;
 }
 
+// Tier A N26 — MEANING OF rxOverflow (read before interpreting it):
+// this counter is incremented ONLY by software paths (ISO-TP N_Cr /
+// oversize / slot-full / SN-error, K-line queue overflow, and the
+// SWCAN driver's software checks). Native CAN mailbox/ring overflow
+// inside due_can is NEVER counted here. So a summary line reading
+// "ovf = 0" means "ovf = software reassembly overflow only" — it does
+// NOT prove zero CAN RX loss. Do not present it as controller-loss
+// evidence without that qualifier. (The OBD2 dbgBusstat display line
+// itself lives in mode_obd2.cpp, outside this patch's file set; if the
+// qualifier is wanted at the display site too, it is a one-string
+// change there.)
 void noteRxOverflow(Bus b)
 {
     if (!valid(b)) return;

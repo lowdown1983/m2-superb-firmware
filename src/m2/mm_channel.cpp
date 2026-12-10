@@ -2,7 +2,21 @@
 // See mm_channel.h for the framing contract and safety invariant.
 
 #include "mm_channel.h"
+#include "linklog.h"  // D9: link-health/event instrumentation hooks
 #include <string.h>  // Phase 12: memcpy for CMD_PROFILE_SAVE
+
+// Tier B B2: build identity for the GET_STATUS trailing blob. The
+// defines are injected at build time (scripts/git_sha.py + VERSION);
+// the fallbacks mirror mode_manager.cpp so a non-PlatformIO build
+// still compiles. Macro string-literal concatenation builds
+// "FW_VERSION-FW_GIT_SHA" at compile time.
+#ifndef FW_VERSION
+#define FW_VERSION "unknown"
+#endif
+#ifndef FW_GIT_SHA
+#define FW_GIT_SHA "unknown"
+#endif
+static const char kVerStr[] = FW_VERSION "-" FW_GIT_SHA;
 
 namespace mm {
 
@@ -47,8 +61,19 @@ uint16_t getU16(const uint8_t* p)
 
 // NOTE: replies always go to Serial (the Bee link). The SuperB's RX diverter
 // extracts F1 7E frames before app broadcast, so apps never see them.
+// D9: sendReply is the single choke point for every dispatch() reply
+// (verified: no callers outside this function exist in the tree), so the
+// linklog reply hook lives here — payload[0] is cmd|0x80, payload[1] the
+// status byte.
 void sendReply(const uint8_t* payload, uint8_t len)
 {
+    // vA33.0 (vA27 Tier A N40 port, drop-guard): an oversize
+    // length can never write past frame[] — drop it here, at the
+    // single choke point, instead of trusting every dispatch
+    // implementation's loop bounds.
+    if (len > MAX_PAYLOAD) { linklog::noteBadLen(); return; }
+    linklog::noteReply(len >= 1 ? (uint8_t)(payload[0] & 0x7F) : 0,
+                       len >= 2 ? payload[1] : 0xFF);
     // F1 (2026-10-08): was [3 + MAX_PAYLOAD] (51B) — a 48B payload needs
     // SYNC+CMD+LEN+48+XOR = 52B. One-byte stack overflow at max length.
     uint8_t frame[4 + MAX_PAYLOAD];
@@ -67,6 +92,7 @@ void dispatch()
         return;
     }
     uint8_t cmd = rxBuf[0];
+    linklog::noteFrame(cmd);  // D9: valid frame = link activity
     rep[0] = cmd | 0x80;
 
     switch (cmd) {
@@ -84,7 +110,29 @@ void dispatch()
             rep[1] = ST_OK; rep[2] = mode;
             putU32(rep + 3, c0); putU32(rep + 7, c1); putU32(rep + 11, sw);
             rep[15] = feat;
-            sendReply(rep, 16);
+            // Tier B B2: trailing version blob + pending byte. Bytes
+            // 0..15 are unchanged, so old parsers (rlen>=16 gate) keep
+            // working and ignore the tail. verLen is clamped to the
+            // frame cap: 18+N <= MAX_PAYLOAD (48) => N <= 30. The
+            // contract's "1..30" (vA35.0, vA27 Tier A N44 port: was
+            // "1..32", which cannot fit the cap) — 30 is the
+            // effective maximum; readers MUST use verLen, never
+            // assume a fixed length. Pending: 0xFF = none, else the
+            // queued pendingMode value (WARN-ONLY signal).
+            uint8_t verLen = (uint8_t)strlen(kVerStr);
+            if (verLen == 0) verLen = 1;  // cannot happen (fallbacks
+                                          // are "unknown"), defensive
+            if (verLen > 30) verLen = 30;
+            rep[16] = verLen;
+            for (uint8_t i = 0; i < verLen; i++) rep[17 + i] = (uint8_t)kVerStr[i];
+            uint8_t pend = 0xFF;
+            if (ops->getPending != nullptr) {
+                uint8_t hasPend = 0, pendMode = 0;
+                ops->getPending(hasPend, pendMode);
+                if (hasPend) pend = pendMode;
+            }
+            rep[17 + verLen] = pend;
+            sendReply(rep, (uint8_t)(18 + verLen));
             break;
         }
         case CMD_SET_CAN_BAUD: {
@@ -141,7 +189,16 @@ void dispatch()
             break;
         }
         case CMD_UDS_STATUS: {
-            if (ops->udsStatus == nullptr) { rep[1] = ST_ERR; sendReply(rep, 2); return; }
+            // vA33.0 (vA27 Tier A N42 port): status commands take
+            // no payload — rxLen != 1 is a framing error, not a
+            // valid-looking reply. TX strictness (svcLen == rxLen-2)
+            // is deliberately NOT applied here: it would reject
+            // trailing-byte frames that today execute, so it stays
+            // a separate decision.
+            if (rxLen != 1 || ops->udsStatus == nullptr) {
+                rep[1] = (ops->udsStatus == nullptr) ? ST_ERR : ST_BAD_ARG;
+                sendReply(rep, 2); return;
+            }
             uint8_t session, bus, func, tpOn; uint32_t baud, txId, rxId;
             ops->udsStatus(session, bus, baud, txId, rxId, func, tpOn);
             rep[1] = ST_OK; rep[2] = session; rep[3] = bus;
@@ -175,7 +232,10 @@ void dispatch()
             break;
         }
         case CMD_OBD2_STATUS: {
-            if (ops->obd2Status == nullptr) { rep[1] = ST_ERR; sendReply(rep, 2); return; }
+            if (rxLen != 1 || ops->obd2Status == nullptr) {
+                rep[1] = (ops->obd2Status == nullptr) ? ST_ERR : ST_BAD_ARG;
+                sendReply(rep, 2); return;
+            }
             uint8_t running, bus, nPids; uint16_t interval;
             ops->obd2Status(running, bus, interval, nPids);
             rep[1] = ST_OK; rep[2] = running; rep[3] = bus;
@@ -220,7 +280,10 @@ void dispatch()
             break;
         }
         case CMD_MITM_STATS: {
-            if (ops->mitmStats == nullptr) { rep[1] = ST_ERR; sendReply(rep, 2); return; }
+            if (rxLen != 1 || ops->mitmStats == nullptr) {
+                rep[1] = (ops->mitmStats == nullptr) ? ST_ERR : ST_BAD_ARG;
+                sendReply(rep, 2); return;
+            }
             rep[1] = ST_OK;
             ops->mitmStats(rep + 2);  // 37-byte blob
             sendReply(rep, 39);
@@ -316,8 +379,9 @@ void dispatch()
             break;
         }
         case CMD_PROG_STATUS: {
-            if (ops->progStatus == nullptr) {
-                rep[1] = ST_ERR; sendReply(rep, 2); return;
+            if (rxLen != 1 || ops->progStatus == nullptr) {
+                rep[1] = (ops->progStatus == nullptr) ? ST_ERR : ST_BAD_ARG;
+                sendReply(rep, 2); return;
             }
             rep[1] = ST_OK;
             ops->progStatus(rep + 2);  // 29-byte blob
@@ -531,6 +595,10 @@ void dispatch()
             uint8_t nTotal = 0, nRet = 0;
             rep[1] = ST_OK;
             ops->discoverList(rxBuf[1], rep + 4, nTotal, nRet);
+            // vA33.0 (N40): dispatch clamp mirroring the other list
+            // commands — the 48-byte cap is enforced here, not just
+            // by the implementation's loop bounds.
+            if (nRet > 4) nRet = 4;
             rep[2] = nTotal; rep[3] = nRet;
             sendReply(rep, 4 + (uint8_t)(nRet * 11));
             break;
@@ -572,6 +640,9 @@ void dispatch()
             uint8_t nTotal = 0, nRet = 0;
             uint16_t version = 0;
             rep[1] = ops->gwMapList(rxBuf[1], rep + 6, nTotal, nRet, version);
+            // vA33.0 (N40): one 22-byte entry fits the 48-byte cap
+            // (6 + 22 = 28); more would not, so clamp here.
+            if (nRet > 1) nRet = 1;
             rep[2] = nTotal; rep[3] = nRet;
             rep[4] = (uint8_t)(version & 0xFF);
             rep[5] = (uint8_t)((version >> 8) & 0xFF);
@@ -730,7 +801,72 @@ void dispatch()
             sendReply(rep, 3);
             break;
         }
+        case CMD_ELM_CFG: {
+            // WRITE: 29-byte config payload (vA7.0 ATSH). READ: empty payload.
+            if (rxLen == 1) {
+                if (ops->elmCfgGet == nullptr) {
+                    rep[1] = ST_ERR; sendReply(rep, 2); return;
+                }
+                rep[1] = ST_OK;
+                ops->elmCfgGet(rep + 2);  // 30-byte blob
+                sendReply(rep, 32);
+                break;
+            }
+            if (rxLen != 30 || ops->elmCfg == nullptr) {
+                rep[1] = (ops->elmCfg == nullptr) ? ST_ERR : ST_BAD_ARG;
+                sendReply(rep, 2);
+                return;
+            }
+            rep[1] = ops->elmCfg(rxBuf + 1);
+            sendReply(rep, 2);
+            break;
+        }
+        case CMD_SDLOG_CFG: {  // vA6.0: SD logging supervision (/log page).
+            // READ: empty payload -> 5-byte blob (D9 added linkLevel).
+            // WRITE: [ignoreCd] (len 1) or [ignoreCd, linkLevel] (len 2).
+            if (rxLen == 1) {
+                if (ops->sdlogCfgGet == nullptr) {
+                    rep[1] = ST_ERR; sendReply(rep, 2); return;
+                }
+                rep[1] = ST_OK;
+                ops->sdlogCfgGet(rep + 2);  // 5-byte blob
+                sendReply(rep, 7);
+                break;
+            }
+            if ((rxLen != 2 && rxLen != 3) || ops->sdlogCfg == nullptr) {
+                rep[1] = (ops->sdlogCfg == nullptr) ? ST_ERR : ST_BAD_ARG;
+                sendReply(rep, 2);
+                return;
+            }
+            rep[1] = ops->sdlogCfg(rxBuf + 1, (uint8_t)(rxLen - 1));
+            sendReply(rep, 2);
+            break;
+        }
+        case CMD_SDLOG_PERSIST: {  // vA6.0: persist ignore-CD bit (+ D9
+            // link level bits when the level byte is present).
+            if ((rxLen != 2 && rxLen != 3) || ops->sdlogPersist == nullptr) {
+                rep[1] = (ops->sdlogPersist == nullptr) ? ST_ERR : ST_BAD_ARG;
+                sendReply(rep, 2);
+                return;
+            }
+            rep[1] = ops->sdlogPersist(rxBuf + 1, (uint8_t)(rxLen - 1));
+            sendReply(rep, 2);
+            break;
+        }
+        case CMD_LINK_EVENT: {  // D9: SuperB link-state report.
+            // req: [kind 1=BT 2=TCP][state 0/1]. Fire-and-forget from the
+            // SuperB watcher; the reply exists so the transaction shape
+            // stays uniform.
+            if (rxLen != 3 || rxBuf[1] < 1 || rxBuf[1] > 2 || rxBuf[2] > 1) {
+                rep[1] = ST_BAD_ARG; sendReply(rep, 2); return;
+            }
+            linklog::noteLinkEvent(rxBuf[1], rxBuf[2]);
+            rep[1] = ST_OK;
+            sendReply(rep, 2);
+            break;
+        }
         default: {
+            linklog::noteUnknownCmd(cmd);  // D9: counted + anomaly line
             rep[1] = ST_UNKNOWN_CMD;
             sendReply(rep, 2);
             break;
@@ -748,13 +884,19 @@ bool divertByte(Divert& d, uint8_t b)
         if (feedByte(b)) d.binActive = false;
         return true;
     }
+    // vA27.0 (C02): expire a stale prefix before handling this byte, so
+    // a late 0x7E is ordinary data, not an mm prefix. The F1 F1 7E edge
+    // keeps its meaning: the second 0xF1 re-arms and refreshes the stamp.
+    if (d.sawF1 && (uint32_t)(millis() - d.sawF1At) > kSawF1TimeoutMs) {
+        d.sawF1 = false; d.sawF1At = 0;
+    }
     if (d.sawF1) {
         d.sawF1 = false;
         if (b == CMD_MULTIMODE) { reset(); d.binActive = true; return true; }
-        if (b == SYNC) { d.sawF1 = true; return true; }  // F1 F1 7E edge
+        if (b == SYNC) { d.sawF1 = true; d.sawF1At = millis(); return true; }
         return false;  // stray F1: dropped, b delivered to caller
     }
-    if (b == SYNC) { d.sawF1 = true; return true; }
+    if (b == SYNC) { d.sawF1 = true; d.sawF1At = millis(); return true; }
     return false;
 }
 
@@ -769,7 +911,11 @@ bool feedByte(uint8_t b)
     switch (rxState) {
         case RxState::LEN:
             rxLen = b;
-            if (rxLen == 0 || rxLen > MAX_PAYLOAD) { reset(); return true; }
+            if (rxLen == 0 || rxLen > MAX_PAYLOAD) {
+                linklog::noteBadLen();  // D9: was dropped silently
+                reset();
+                return true;
+            }
             rxPos = 0; rxXor = 0;
             rxState = RxState::PAYLOAD;
             return false;
@@ -781,8 +927,10 @@ bool feedByte(uint8_t b)
         case RxState::XOR: {
             bool ok = (b == rxXor);
             if (ok) dispatch();
-            // Bad checksum: drop silently (GVRET convention: bytes between
-            // checksum and 0xF1 are thrown away; M2RET.ino:691).
+            else linklog::noteBadXor();  // D9: counted, no longer silent
+            // Bad checksum: frame dropped without a reply (GVRET
+            // convention: bytes between checksum and 0xF1 are thrown
+            // away; M2RET.ino:691) — but counted/logged since D9.
             reset();
             return true;
         }

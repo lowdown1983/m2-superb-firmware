@@ -233,3 +233,36 @@ def test_v_vehicle_show(sims):
     out = con.expect(b"rpm=", timeout=5)
     assert b"speed=" in out or b"speed=" in con.buf
     print("PASS: vehicle show")
+
+
+def test_w_vehicle_set_hex_and_garbage(sims):
+    """Review fix: set accepts 0x-hex (strtol base 0) and rejects trailing garbage."""
+    m2 = sims["m2"]
+    con = PipeReader(m2.stdout)
+    con.drain(0.1)
+
+    out = _console(m2, con, b"vehicle set rpm 0x10", needle=b"OK rpm=16")
+    assert b"OK rpm=16" in out, "0x10 must parse as 16, got %r" % out[-200:]
+
+    out = _console(m2, con, b"vehicle set rpm 123abc", needle=b"ERR usage")
+    assert b"ERR usage" in out, "trailing garbage must be rejected, got %r" % out[-200:]
+
+    # Value must still be 16 (rejected write changed nothing).
+    m2.stdin.write(b"vehicle show\n")
+    m2.stdin.flush()
+    out = con.expect(b"rpm=16", timeout=5)
+    assert b"rpm=16" in out
+    print("PASS: set hex + trailing-garbage rejection")
+
+
+def test_x_vehicle_show_ramp_lines(sims):
+    """Review fix: vehicle show lists active ramps (restored)."""
+    m2 = sims["m2"]
+    con = PipeReader(m2.stdout)
+    con.drain(0.1)
+    _console(m2, con, b"vehicle ramp speed 0 30 3", needle=b"OK ramp")
+    m2.stdin.write(b"vehicle show\n")
+    m2.stdin.flush()
+    out = con.expect(b"ramp speed", timeout=5)
+    assert b"ramp speed" in out, "show must list the active ramp, got %r" % out[-300:]
+    print("PASS: show lists active ramp")

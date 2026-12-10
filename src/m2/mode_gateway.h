@@ -25,7 +25,7 @@
 // transfer. Minimum authority ALLOW_TRANSMIT (mode default); MODIFY
 // mappings (payload fabrication) need ALLOW_DIAGNOSTIC_WRITE +
 // arm-confirm (repeat-identical within 10 s, same mechanism as UDS
-// confirmGate). PROG entry auto-suspends (clears the table, never
+// confirmGate). PROG arm auto-suspends (clears the table, never
 // silently restored — re-adding mappings is the explicit re-enable).
 //
 // Resource claims: CAN0 (begun at entry, staged baud) + SWCAN via
@@ -92,11 +92,13 @@ uint8_t mmCfg(const uint8_t* p, uint8_t& applied);
 // [dropPolicy][drainPerLoop][active][suspended] (CMD_GW_CFG read path).
 void mmCfgGet(uint8_t* out);
 
-// PROG-entry auto-suspend (docs/SAFETY_REVIEW.md §2 brick vector): clears
-// the mapping table with an explicit notice. Returns the number of
-// mappings cleared. There is NO silent restore — re-adding mappings
+// PROG-arm auto-suspend (docs/SAFETY_REVIEW.md §2 brick vector, vA35.0
+// N38: was "PROG-entry" — suspension happens on arm, not entry):
+// clears the mapping table with an explicit notice. Returns the number
+// of mappings cleared. There is NO silent restore — re-adding mappings
 // (console or mm) is the explicit re-enable and clears the suspended
-// flag. Called from ModeManager::enterProg alongside mitm::suspendRules.
+// flag. Called from the PROG arm paths (console `prog arm`,
+// mmProgArmCb) alongside mitm::suspendRules.
 uint8_t suspend();
 
 // Explicit re-enable (console `gateway enable`); also cleared by any
