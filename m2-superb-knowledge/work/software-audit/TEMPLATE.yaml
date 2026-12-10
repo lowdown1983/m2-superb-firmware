@@ -1,0 +1,31 @@
+# Findings template — one file per audit area. Fill every section.
+# Evidence discipline: VERIFIED = read directly in the source file cited.
+# INFERRED = reasoned from code but not directly observed. Never guess.
+components:
+  - name: "library name"
+    kind: "library"            # library | application | firmware
+    source_path: "M2/.../lib"  # relative to Software_And_libraries_0_z3ls/
+    version: "as found: commit hash, library.properties version, or 'unmarked'"
+    overview: "2-4 sentences: what it does, which hardware it drives."
+    api:
+      - signature: "int begin(uint32_t baudrate)"
+        class: "CANRaw"
+        description: "What it does."
+        params: "baudrate: e.g. 500000"
+        returns: "1 on success"
+        notes: "Anything non-obvious."
+    init_sequence: |
+      Numbered steps for correct initialization, as verified in examples/source.
+      Include pinMode/digitalWrite calls that matter.
+    hardware_usage:
+      - resource: "CAN0 (SAM3X CAN0 peripheral)"
+        pins: ["62 (CANRX0)", "63 (CANTX0)"]
+        notes: "Which Arduino pins / SAM3X peripherals / Bee pins are touched."
+    quirks:
+      - title: "Short quirk name"
+        detail: "What happens and why it matters."
+        severity: "hazard"     # hazard | gotcha | note
+        status: "VERIFIED"     # VERIFIED | INFERRED
+        evidence: "due_can.cpp:123-145"
+    gaps:
+      - "Anything unclear or unverifiable from the source alone."

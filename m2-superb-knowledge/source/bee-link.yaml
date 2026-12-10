@@ -1,0 +1,470 @@
+pinout_note: Macchina's Bee socket pinout differs from the Digi XBee standard (e.g.
+  pin 4 = SPI0 MISO instead of DIO12, pin 11 = SPI0 MOSI, pin 14 = XB_Vref). This is Macchina's
+  own 'Bee' pinout — VERIFIED from rendered SCH-01005 sheet 6 + XBEE_PinNames.png photo.
+  Do not assume standard XBee pin functions on the M2 socket. v1.1.0 corrected pins
+  7/8/9/11/13/14 (v1.0.0 text-extraction misread).
+uart:
+  baud: 115200
+  throughput_note: 'At 115200 baud with 8-N-1 framing the theoretical raw ceiling is 11520 bytes/s, less after framing/command text/timestamps/ACKs. The M2 can observe CAN traffic faster than the Bee link can report it — the firmware needs explicit queue limits, backpressure or filtering, and a defined overflow policy, and must not block the CAN receive path on a lengthy text trace. (ChatGPT protocol reference section 10, 2026-10-19.)'
+  m2_tx_arduino_pin: 1
+  m2_rx_arduino_pin: 0
+  m2_side: 'SAM3X UART0: PA9 (UTXD0) TX, PA8 (URXD0) RX; Arduino Serial'
+  superb_tx_gpio: 1
+  superb_rx_gpio: 3
+  superb_side: 'ESP32 UART0: GPIO1 (TXD0), GPIO3 (RXD0)'
+  crossover: M2 PA9 -> Bee pin 3 -> SuperB RXD0 (GPIO3); SuperB TXD0 (GPIO1) -> Bee
+    pin 2 -> M2 PA8
+  at_firmware_note: 'DOC-AT default: UART0=download/log, UART1=AT commands (both 115200).
+    Only UART0 reaches the Bee socket. Which UART Macchina''s preloaded AT build listens
+    on = UNVERIFIED.'
+  evidence:
+  - source: S-WROOM
+    ref: Table 3 (GPIO1/GPIO3 TXD0/RXD0)
+    status: VERIFIED
+  - source: S-SB-SCH
+    ref: TXD/RXD nets -> XBee pins 2/3
+    status: VERIFIED
+  - source: S-SCH-P
+    ref: 'Sheet 6: XB_UART TX->PA9, XB_UART RX->PA8'
+    status: VERIFIED
+  - source: S-VARH
+    ref: extern UARTClass Serial; // XBEE_RX, XBEE_TX
+    status: VERIFIED
+  - source: S-VARCPP
+    ref: Arduino pins 0/1 -> PA8/PA9
+    status: VERIFIED
+  - source: S-AT
+    ref: UART0/UART1 both 115200; UART0=download/log, UART1=AT
+    status: VERIFIED
+  - source: S-SB-DOC
+    ref: flashing/serial-monitor steps use 115200; preloaded AT code
+    status: VERIFIED
+  status: VERIFIED
+mappings:
+- bee_pin: 1
+  superb_net: +3.3V
+  superb_gpio: null
+  superb_mod_pin: null
+  m2_net: +3.3V
+  m2_arduino_pin: null
+  signal: Power into SuperB from M2
+  evidence:
+  - source: S-SB-SCH
+    ref: JM1/JM2 pin 1 -> FB1
+    status: VERIFIED
+  - source: S-SCH-P
+    ref: J4/J5 pin 1 = +3.3V
+    status: VERIFIED
+  status: VERIFIED
+  notes: null
+- bee_pin: 2
+  superb_net: TXD
+  superb_gpio: 1
+  superb_mod_pin: 35
+  m2_net: XB_UART RX
+  m2_arduino_pin: 0
+  signal: SuperB TX -> M2 RX (PA8 = URXD0)
+  evidence:
+  - source: S-SB-SCH
+    ref: TXD net -> XBee pin 2
+    status: VERIFIED
+  - source: S-SCH-P
+    ref: XB_UART RX -> PA8
+    status: VERIFIED
+  - source: S-VARCPP
+    ref: Arduino pin 0 -> PA8
+    status: VERIFIED
+  status: VERIFIED
+  notes: null
+- bee_pin: 3
+  superb_net: RXD
+  superb_gpio: 3
+  superb_mod_pin: 34
+  m2_net: XB_UART TX
+  m2_arduino_pin: 1
+  signal: M2 TX -> SuperB RX (PA9 = UTXD0); crossover VERIFIED
+  evidence:
+  - source: S-SB-SCH
+    ref: RXD net -> XBee pin 3
+    status: VERIFIED
+  - source: S-SCH-P
+    ref: XB_UART TX -> PA9
+    status: VERIFIED
+  - source: S-VARCPP
+    ref: Arduino pin 1 -> PA9
+    status: VERIFIED
+  status: VERIFIED
+  notes: null
+- bee_pin: 4
+  superb_net: IO19
+  superb_gpio: 19
+  superb_mod_pin: 31
+  m2_net: SPI0 MISO (via R20 0ohm)
+  m2_arduino_pin: null
+  signal: M2 also offers SPI0 MISO here (non-standard Bee pinout)
+  evidence:
+  - source: S-SB-SCH
+    ref: IO19 -> XBee pin 4
+    status: VERIFIED
+  - source: S-SCH-P
+    ref: pin 4 = SPI0 MISO via R20 0ohm
+    status: VERIFIED
+  status: VERIFIED
+  notes: ESP32 GPIO19 = U0CTS on SuperB side.
+- bee_pin: 5
+  superb_net: EN
+  superb_gpio: null
+  superb_mod_pin: 3
+  m2_net: XB_nRST
+  m2_arduino_pin: 4
+  signal: M2 reset control of ESP32 (active-high module EN; pull low to reset)
+  evidence:
+  - source: S-SB-SCH
+    ref: EN -> XBee pin 5; R2 pullup
+    status: VERIFIED
+  - source: S-SCH-P
+    ref: XB_nRST -> pin 5
+    status: VERIFIED
+  - source: S-VARH
+    ref: XBEE_RST (PC11), Arduino pin 4
+    status: VERIFIED
+  status: VERIFIED
+  notes: null
+- bee_pin: 6
+  superb_net: IO21
+  superb_gpio: 21
+  superb_mod_pin: 33
+  m2_net: XB_RSSI_PWM
+  m2_arduino_pin: 7
+  signal: RSSI PWM output from M2
+  evidence:
+  - source: S-SB-SCH
+    ref: IO21 -> XBee pin 6
+    status: VERIFIED
+  - source: S-SCH-P
+    ref: XB_RSSI_PWM -> pin 6
+    status: VERIFIED
+  - source: S-VARH
+    ref: XBEE_PWM (PB3)
+    status: VERIFIED
+  - &id001
+    source: S-VARH
+    ref: variant.h:218-229 (#define XBEE_* Arduino pin numbers)
+    status: VERIFIED
+  status: VERIFIED
+  notes: M2 SAM3X PB3 (XBEE_PWM); Arduino pin number not stated in raw extraction.
+    M2 Arduino pin resolved from variant.h XBEE_* defines.
+- bee_pin: 7
+  superb_net: IO0
+  superb_gpio: 0
+  superb_mod_pin: 25
+  m2_net: XB_MULT4
+  m2_arduino_pin: 11
+  signal: "M2 XB_MULT4 (PD6) -> SuperB IO0 (boot strapping). DOC-SB Button2 procedure drives this LOW for ESP32 download boot — schematic-consistent (v1.1.0 rendered SCH-01005 sheet 6 + photo confirm XB_MULT4 on pin 7; v1.0.0 misread this pin as NC)."
+  evidence:
+  - source: S-SB-SCH
+    ref: IO0 -> XBee pin 7; R3 pullup
+    status: VERIFIED
+  - source: S-SCH-P
+    ref: 'Sheet 6 (rendered): J4 pin 7 = XB_MULT4'
+    status: VERIFIED
+  - source: S-PNG-XBEE
+    ref: photo right column, 4th from top = XB_MULT4
+    status: VERIFIED
+  - source: S-VARH
+    ref: XBEE_MULT4 (PD6), Arduino pin 11
+    status: VERIFIED
+  status: VERIFIED
+  notes: null
+- bee_pin: 8
+  superb_net: MTCK
+  superb_gpio: 13
+  superb_mod_pin: 16
+  m2_net: XB_MULT5
+  m2_arduino_pin: 12
+  signal: M2 XB_MULT5 (PD9) -> SuperB MTCK/GPIO13 (JTAG). v1.1.0 correction — v1.0.0 had XB_MULT4 here (misread).
+  evidence:
+  - source: S-SB-SCH
+    ref: MTCK -> XBee pin 8
+    status: VERIFIED
+  - source: S-SCH-P
+    ref: 'Sheet 6 (rendered): J4 pin 8 = XB_MULT5'
+    status: VERIFIED
+  - source: S-PNG-XBEE
+    ref: photo right column, 3rd from top = XB_MULT5
+    status: VERIFIED
+  - source: S-VARH
+    ref: XBEE_MULT5 (PD9), Arduino pin 12
+    status: VERIFIED
+  status: VERIFIED
+  notes: null
+- bee_pin: 9
+  superb_net: MTDO
+  superb_gpio: 15
+  superb_mod_pin: 23
+  m2_net: XB_MULT1
+  m2_arduino_pin: 8
+  signal: M2 XB_MULT1 (PC12) -> SuperB MTDO/GPIO15 (JTAG). v1.1.0 correction — v1.0.0 had XB_MULT5 here (misread); XB_MULT1 was missing from the Bee map entirely.
+  evidence:
+  - source: S-SB-SCH
+    ref: MTDO -> XBee pin 9
+    status: VERIFIED
+  - source: S-SCH-P
+    ref: 'Sheet 6 (rendered): J4 pin 9 = XB_MULT1'
+    status: VERIFIED
+  - source: S-PNG-XBEE
+    ref: photo right column, 2nd from top = XB_MULT1
+    status: VERIFIED
+  - source: S-VARH
+    ref: XBEE_MULT1 (PC12), Arduino pin 8
+    status: VERIFIED
+  status: VERIFIED
+  notes: null
+- bee_pin: 10
+  superb_net: GND
+  superb_gpio: null
+  superb_mod_pin: null
+  m2_net: DGND
+  m2_arduino_pin: null
+  signal: Ground
+  evidence:
+  - source: S-SB-SCH
+    ref: pin 10 -> GND
+    status: VERIFIED
+  - source: S-SCH-P
+    ref: pin 10 = DGND
+    status: VERIFIED
+  status: VERIFIED
+  notes: null
+- bee_pin: 11
+  superb_net: IO23
+  superb_gpio: 23
+  superb_mod_pin: 37
+  m2_net: SPI0 MOSI (via R40 0ohm)
+  m2_arduino_pin: null
+  signal: "M2 SPI0 MOSI -> SuperB IO23. v1.1.0: rendered SCH-01005 sheet 6 shows J5 pin 11 = SPI0 MOSI via R40 0R; photo confirms SPI0_MOSI on the socket (left column, top). Resolves G-SB-01."
+  evidence:
+  - source: S-SB-SCH
+    ref: IO23 -> XBee pin 11
+    status: VERIFIED
+  - source: S-SCH-P
+    ref: 'Sheet 6 (rendered): J5 pin 11 = SPI0 MOSI via R40 0R'
+    status: VERIFIED
+  - source: S-PNG-XBEE
+    ref: photo left column, top = SPI0_MOSI
+    status: VERIFIED
+  status: VERIFIED
+  notes: SPI0 MOSI is a bus net (no single Arduino pin number); SAM3X SPI0 MOSI = PA26 (Arduino pin 75) per variant.
+- bee_pin: 12
+  superb_net: IO22
+  superb_gpio: 22
+  superb_mod_pin: 36
+  m2_net: XB_nCTS
+  m2_arduino_pin: 3
+  signal: "M2 XB_nCTS (PB26, M2 output) -> SuperB IO22. v1.1.0 CONFIRMED (was UNVERIFIED): rendered SCH-01005 sheet 6 shows J5 pin 12 = XB_nCTS; photo corroborates."
+  evidence:
+  - source: S-SB-SCH
+    ref: IO22 -> XBee pin 12
+    status: VERIFIED
+  - source: S-SCH-P
+    ref: 'Sheet 6 (rendered): J5 pin 12 = XB_nCTS'
+    status: VERIFIED
+  - source: S-PNG-XBEE
+    ref: photo left column, 2nd from top = XB_nCTS
+    status: VERIFIED
+  - source: S-VARH
+    ref: XBEE_CTS (PB26), Arduino pin 3
+    status: VERIFIED
+  status: VERIFIED
+  notes: null
+- bee_pin: 13
+  superb_net: MTMS
+  superb_gpio: 14
+  superb_mod_pin: 13
+  m2_net: XB_STAT
+  m2_arduino_pin: 5
+  signal: M2 XB_STAT (PC13) -> SuperB MTMS/GPIO14 (JTAG). v1.1.0 correction — v1.0.0 had XB_Vref here (misread).
+  evidence:
+  - source: S-SB-SCH
+    ref: MTMS -> XBee pin 13
+    status: VERIFIED
+  - source: S-SCH-P
+    ref: 'Sheet 6 (rendered): J5 pin 13 = XB_STAT'
+    status: VERIFIED
+  - source: S-PNG-XBEE
+    ref: photo left column, 3rd from top = XB_STAT
+    status: VERIFIED
+  - source: S-VARH
+    ref: XBEE_STAT (PC13), Arduino pin 5
+    status: VERIFIED
+  status: VERIFIED
+  notes: null
+- bee_pin: 14
+  superb_net: IO27
+  superb_gpio: 27
+  superb_mod_pin: 12
+  m2_net: XB_Vref
+  m2_arduino_pin: 6
+  signal: M2 XB_Vref (PC14, M2 output) -> SuperB IO27. v1.1.0 correction — v1.0.0 had NC here (misread).
+  evidence:
+  - source: S-SB-SCH
+    ref: IO27 -> XBee pin 14
+    status: VERIFIED
+  - source: S-SCH-P
+    ref: 'Sheet 6 (rendered): J5 pin 14 = XB_Vref'
+    status: VERIFIED
+  - source: S-PNG-XBEE
+    ref: photo left column, 4th from top = XB_Vref
+    status: VERIFIED
+  - source: S-VARH
+    ref: XBEE_VREF (PC14, M2 output), Arduino pin 6
+    status: VERIFIED
+  status: VERIFIED
+  notes: null
+- bee_pin: 15
+  superb_net: IO26
+  superb_gpio: 26
+  superb_mod_pin: 11
+  m2_net: XB_MULT2
+  m2_arduino_pin: 9
+  signal: M2 multipurpose net; D1 LED also on IO26 (SuperB side)
+  evidence:
+  - source: S-SB-SCH
+    ref: IO26 -> XBee pin 15; R1/D1
+    status: VERIFIED
+  - source: S-SCH-P
+    ref: XB_MULT2 -> pin 15
+    status: VERIFIED
+  - source: S-VARH
+    ref: XBEE_MULT2 (PC15)
+    status: VERIFIED
+  - *id001
+  status: VERIFIED
+  notes: M2 SAM3X PC15 (XBEE_MULT2); Arduino pin number not stated in raw extraction.
+    M2 Arduino pin resolved from variant.h XBEE_* defines.
+- bee_pin: 16
+  superb_net: IO25
+  superb_gpio: 25
+  superb_mod_pin: 10
+  m2_net: XB_nRTS
+  m2_arduino_pin: 2
+  signal: M2 RTS output
+  evidence:
+  - source: S-SB-SCH
+    ref: IO25 -> XBee pin 16
+    status: VERIFIED
+  - source: S-SCH-P
+    ref: XB_nRTS -> pin 16
+    status: VERIFIED
+  - source: S-VARH
+    ref: XBEE_RTS (PB25)
+    status: VERIFIED
+  - *id001
+  status: VERIFIED
+  notes: M2 SAM3X PB25 (XBEE_RTS); Arduino pin number not stated in raw extraction.
+    M2 Arduino pin resolved from variant.h XBEE_* defines.
+- bee_pin: 17
+  superb_net: IO2
+  superb_gpio: 2
+  superb_mod_pin: 24
+  m2_net: SPI0 nCS0
+  m2_arduino_pin: null
+  signal: M2 SPI0 chip-select vs SuperB GPIO2 boot-strapping conflict note
+  evidence:
+  - source: S-SB-SCH
+    ref: IO2 -> XBee pin 17
+    status: VERIFIED
+  - source: S-SCH-P
+    ref: pin 17 = SPI0 nCS0
+    status: VERIFIED
+  status: VERIFIED
+  notes: GPIO2 is a boot strapping pin — strapping vs CS0 conflict.
+- bee_pin: 18
+  superb_net: IO18
+  superb_gpio: 18
+  superb_mod_pin: 30
+  m2_net: SPI0 CLK (via R16 0ohm)
+  m2_arduino_pin: null
+  signal: M2 SPI0 clock
+  evidence:
+  - source: S-SB-SCH
+    ref: IO18 -> XBee pin 18
+    status: VERIFIED
+  - source: S-SCH-P
+    ref: pin 18 = SPI0 CLK via R16 0ohm
+    status: VERIFIED
+  status: VERIFIED
+  notes: null
+- bee_pin: 19
+  superb_net: IO33
+  superb_gpio: 33
+  superb_mod_pin: 9
+  m2_net: XB_MULT3
+  m2_arduino_pin: 10
+  signal: M2 multipurpose net
+  evidence:
+  - source: S-SB-SCH
+    ref: IO33 -> XBee pin 19
+    status: VERIFIED
+  - source: S-SCH-P
+    ref: XB_MULT3 -> pin 19
+    status: VERIFIED
+  - source: S-VARH
+    ref: XBEE_MULT3 (PC17)
+    status: VERIFIED
+  - *id001
+  status: VERIFIED
+  notes: M2 SAM3X PC17 (XBEE_MULT3); Arduino pin number not stated in raw extraction.
+    M2 Arduino pin resolved from variant.h XBEE_* defines.
+- bee_pin: 20
+  superb_net: IO32
+  superb_gpio: 32
+  superb_mod_pin: 8
+  m2_net: XB_MULT6
+  m2_arduino_pin: 13
+  signal: M2 multipurpose net
+  evidence:
+  - source: S-SB-SCH
+    ref: IO32 -> XBee pin 20
+    status: VERIFIED
+  - source: S-SCH-P
+    ref: XB_MULT6 -> pin 20
+    status: VERIFIED
+  - source: S-VARH
+    ref: XBEE_MULT6 (PA7)
+    status: VERIFIED
+  - *id001
+  status: VERIFIED
+  notes: M2 SAM3X PA7 (XBEE_MULT6); Arduino pin number not stated in raw extraction.
+    M2 Arduino pin resolved from variant.h XBEE_* defines.
+flashing:
+  usb_adapter_procedure: XBee USB adapter with VREF+DIO11 bridged; RESET->EN (XBee
+    pin 5), BOOT->IO0 (XBee pin 7); hold BOOT, press/release RESET, release BOOT.
+    Schematic-consistent.
+  m2_passthrough_procedure: 'DOC-SB: passthrough sketch on M2 (SerialUSB<->Serial bridge);
+    Button1 press -> XBEE_RST LOW (Bee pin 5 -> SuperB EN, resets SuperB);
+    Button2 press -> XBEE_MULT4 LOW (Bee pin 7 -> SuperB IO0). Hold Button2, tap Button1,
+    release Button2 => SuperB enters download boot. Schematic-consistent (v1.1.0).'
+  discrepancy: null
+  discrepancy_resolved_v110: 'v1.0.0 flagged this procedure as not working (XBEE_MULT4
+    misread as Bee pin 8 -> SuperB MTCK). v1.1.0: rendered SCH-01005 sheet 6 shows
+    XB_MULT4 = J4 pin 7, and SCH-01012 shows Bee pin 7 = SuperB IO0 — so Button2 DOES
+    pull IO0 low at reset. Procedure is schematic-consistent; kept as a resolved note,
+    not a gap.'
+  evidence:
+  - source: S-SB-DOC
+    ref: XBee USB adapter procedure (VREF+DIO11 bridged; RESET->EN, BOOT->IO0)
+    status: VERIFIED
+  - source: S-SB-DOC
+    ref: M2 passthrough sketch (Button1->XBEE_RST, Button2->XBEE_MULT4; SerialUSB<->Serial bridge)
+    status: VERIFIED
+  - source: S-SB-SCH
+    ref: EN->pin 5, IO0->pin 7
+    status: VERIFIED
+  - source: S-SCH-P
+    ref: 'Sheet 6 (rendered): J4 pin 5 = XB_nRST, J4 pin 7 = XB_MULT4'
+    status: VERIFIED
+  - source: S-VARH
+    ref: XBEE_RST = Arduino pin 4 (PC11); XBEE_MULT4 = Arduino pin 11 (PD6)
+    status: VERIFIED
+  status: VERIFIED

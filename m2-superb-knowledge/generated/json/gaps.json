@@ -1,0 +1,12 @@
+{
+  "gaps": [
+    {
+      "id": "G-SB-06",
+      "title": "SuperBx (WROOM-32U) board-level schematic",
+      "detail": "Not in the source set \u2014 only the module datasheet covers the -32U. The SuperBx variant (U.FL connector for external antenna) is VERIFIED as a product option in the docs (S-WEB-01/S-WEB-02), but no board schematic exists. Searched 2026-10-05: macchina GitHub org repos (only A0 hardware surfaced), macchina.cc, general web for 'SuperBx schematic' / 'SCH-01012'. The only SCH-01012 hit is the R0 schematic PNG inside the macchina/docs git assets \u2014 image-only, not CAD, and not SuperBx-specific. OUT OF SCOPE for Marcus's hardware (retail M2 + WROOM-32D SuperB, confirmed 2026-10-05); retained for completeness.",
+      "status": "UNVERIFIED",
+      "verification": "What would verify it: obtain a SuperBx board-level schematic from Macchina. The docs PNG (sch-01012_r0_schem_final-1.png) could serve as a visual cross-check, secondary to the v1.1.0 PNG-verified mapping.",
+      "source_file": "superb-pins-raw.md"
+    }
+  ]
+}

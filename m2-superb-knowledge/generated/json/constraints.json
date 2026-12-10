@@ -1,0 +1,1197 @@
+{
+  "constraints": [
+    {
+      "id": "bee-uart-baud",
+      "name": "Bee UART baud rate",
+      "value": 115200,
+      "unit": "baud",
+      "immutable": true,
+      "evidence": [
+        {
+          "source": "S-DOCS",
+          "ref": "example sketches use Serial.begin(115200)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARH",
+          "ref": "variant.h (XBEE_RX 0 = PA8 URXD, XBEE_TX 1 = PA9 UTXD, PINS_UART 98)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "Immutability is a project design decision (M2<->SuperB link contract), not a silicon requirement."
+    },
+    {
+      "id": "usb-cdc-baud",
+      "name": "USB CDC (SerialUSB) baud rate",
+      "value": 115200,
+      "unit": "baud",
+      "immutable": false,
+      "evidence": [
+        {
+          "source": "S-DOCS",
+          "ref": "examples (SerialUSB.begin(115200))",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "As used in examples; not immutable."
+    },
+    {
+      "id": "lin-uart3-baud",
+      "name": "LIN1 / LIN2 / UART3 baud rates",
+      "value": "application-defined",
+      "unit": "baud",
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "variant.h (PINS_USART0/1/3): Serial1 = USART0 (LIN1, PA11/PA10), Serial2 = USART1 (LIN2, PA13/PA12), Serial3 = USART3 (UART3, PD4/PD5)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "Baud set by application."
+    },
+    {
+      "id": "hs-can-max-bitrate",
+      "name": "HS CAN (CAN0, SAM3X internal + TJA1051) max bitrate",
+      "value": 1000000,
+      "unit": "bps",
+      "immutable": true,
+      "evidence": [
+        {
+          "source": "S-SAM3X",
+          "ref": "Atmel-11057 CAN section: 'achieves a bitrate of 1 Mbit/sec', 'Bit Rates up to 1Mbit/s'",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    {
+      "id": "ms-can-max-bitrate",
+      "name": "MS CAN (CAN1, SAM3X internal + TJA1051) max bitrate",
+      "value": 1000000,
+      "unit": "bps",
+      "immutable": true,
+      "evidence": [
+        {
+          "source": "S-SAM3X",
+          "ref": "Atmel-11057 CAN section (identical controller)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    {
+      "id": "obd2-typical-bitrates",
+      "name": "Typical OBD2 vehicle bitrates",
+      "value": "500 kbps (HS), 250/500 kbps (MS)",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-DOCS",
+          "ref": "Macchina Docs examples reference CAN0SPEED=500000",
+          "status": "UNVERIFIED"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "notes": "Vehicle-dependent; UNVERIFIED per vehicle."
+    },
+    {
+      "id": "tja1051-silent-mode",
+      "name": "TJA1051 silent mode",
+      "value": "S pin HIGH = silent (transmitter disabled), LOW = normal",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-TJA1051",
+          "ref": "datasheet section 7.1.2",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    {
+      "id": "swcan-normal-bitrate",
+      "name": "SWCAN normal mode bitrate",
+      "value": 33333,
+      "unit": "bps",
+      "immutable": true,
+      "evidence": [
+        {
+          "source": "S-TH8056",
+          "ref": "TH8056 datasheet: 'The bit rate for normal communications is typically 33.33kbit/s'",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    {
+      "id": "swcan-highspeed-bitrate",
+      "name": "SWCAN high-speed mode bitrate",
+      "value": 83333,
+      "unit": "bps",
+      "immutable": true,
+      "evidence": [
+        {
+          "source": "S-TH8056",
+          "ref": "TH8056 datasheet: 'for high-speed transmissions ... a typical bit rate of 83.33kbit/s is recommended'",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    {
+      "id": "swcan-mode-table",
+      "name": "SWCAN transceiver modes (MODE0/MODE1 -> SWC_M0 pin 64 / SWC_M1 pin 65)",
+      "value": "Sleep: MODE0=L, MODE1=L (weak-pulldown default); High-speed: MODE0=H, MODE1=L (<=100 kbit/s, waveshaping disabled, tool resistance only); HVWU: MODE0=L, MODE1=H; Normal: MODE0=H, MODE1=H (33.333 kbit/s, controlled waveshape)",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-TH8056",
+          "ref": "TH8056 datasheet electrical table (IBATN/IBATH/IBATW rows with MODE0/MODE1 conditions)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-TH8056",
+          "ref": "TH8056 datasheet \u00a73.2 Figure 5 truth table (p.15): M0=L,M1=L sleep; M0=H,M1=L high-speed; M0=L,M1=H HVWU; M0=H,M1=H normal; weak internal pull-downs -> undriven = sleep",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-TH8056",
+          "ref": "TH8056 datasheet \u00a72.5 AC table: Normal <-> High-speed/HVWU <= 30 ms; Normal -> Standby <= 500 us; Standby -> Sleep 100-500 ms; Sleep -> Normal <= 50 ms; wake-up filter tWUF 10-70 us; TxD dominant clamp 10-30 ms; Tx tTr 2-6.3 us / tTf 1.8-10 us (normal), tTHSr 0.1-1.5 us / tTHSf 0.04-3 us (high-speed); Rx delay 0.2-1 us",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "Single Wire CAN sheet (title block Sheet 16): pin 64 = SWC_M0 -> TH8056 U11 MODE0 (pin 2); pin 65 = SWC_M1 -> MODE1 (pin 3)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "v1.2.0: sleep-mode combo added (M0=L,M1=L = sleep, the undriven default); was 'sleep UNVERIFIED'. Mode-transition timings now included; see also INV-SWC-MODE / INV-SWC-MODE-TIMING."
+    },
+    {
+      "id": "swcan-controller",
+      "name": "SWCAN controller",
+      "value": "MCP2515, 16 MHz crystal, SPI0 NPCS3",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-SCH-I",
+          "ref": "sheet 16 (U12 = MCP2515, X1 16 MHz, CS <- SPI0_nCS3)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    {
+      "id": "swcan-mcp2515",
+      "name": "SWCAN MCP2515 CLKOUT/SOF configuration",
+      "value": "Pin 3 = CLKOUT/SOF; after reset CLKOUT active at FOSC/8 (2 MHz). SOF pulses require CANCTRL.CLKEN=1 + CNF3 bit 7 (SOF)=1; CLKEN=0 -> Hi-Z. CLKPRE prescaler: FOSC/1/2/4/8.",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-MCP2515",
+          "ref": "MCP2515.PDF DS21801D: pin 3 CLKOUT/SOF; CNF3 bit 7 SOF with CANCTRL.CLKEN=1; SOF=0 -> clockout; CLKEN=0 -> Hi-Z; CLKPRE FOSC/1/2/4/8; after reset CLKOUT active at /8",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-MCP2515",
+          "ref": "\u00a74.3 Fig 4-1: SOF = Start-of-Frame pulse at the beginning of each CAN message detected on RXCAN, glitch-filtered at the sample point",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-MCP2515",
+          "ref": "Register 10-1 CANCTRL REQOP<2:0>: 000 Normal, 001 Sleep, 010 Loopback, 011 Listen-only, 100 Configuration",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "Single Wire CAN sheet: U12 pin 3 CLKOUT/SOF -> SWC_SOF (Arduino pin 68); INT -> SWC nINT; RX0BF/RX1BF -> SWC nRX0BF/nRX1BF",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "Firmware must set CANCTRL.CLKEN=1 + CNF3.SOF=1 to get SOF pulses on SWC_SOF (pin 68); reset default is /8 clockout (2 MHz). Relevant to the SWCAN SOF-capture design (TC7_B)."
+    },
+    {
+      "id": "tja1027-specs",
+      "name": "TJA1027 LIN transceiver specs (U7 K-line, U8 L-line)",
+      "value": "Max baud 20 kBd (LIN 2.0/2.1/2.2, SAE J2602). Receiver propagation delay trx_pd <= 6 us (symmetry +-2 us, CRXD=20pF, RRXD=2.4k). LIN dominant wake-up twake(dom)LIN 30/80/150 us (min/typ/max). Mode changes: go-to-normal 2/6/10 us, normal-mode init 7-20 us, go-to-sleep 2/6/10 us.",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-TJA1027",
+          "ref": "TJA1027.pdf (NXP Rev. 3, 18 Dec 2018): p.1 'Max baud rate: 20 kBd' (LIN 2.0/2.1/2.2, SAE J2602 compliant)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-TJA1027",
+          "ref": "\u00a711 Table 8 Dynamic characteristics (p.13): duty cycles d1 >= 0.396 (tbit 50us), d2 <= 0.581, d3 >= 0.417 (tbit 96us), d4 <= 0.590; trx_pd <= 6 us, symmetry +-2 us",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-TJA1027",
+          "ref": "twake(dom)LIN 30/80/150 us; tgotonorm 2/6/10 us; tinit(norm) 7-20 us; tgotosleep 2/6/10 us; VBAT 5-18V, Tvj -40...+150 C",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-ISO17987-4-2016",
+          "ref": "ISO 17987-4:2016 5.3.4.2 Tables 12-13 (12 V) + 5.3.5.2 Tables 17-19 (24 V): D1-D4 12 V values confirmed with threshold/VSUP conditions; 24 V D1-D4 differ; trx_pd/trx_sym identical in both",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "Resolves G-C-03. Applies to both K-line (U7) and L-line (U8) TJA1027 transceivers. UPDATE v1.5.63 (ISO 17987-4:2016, VERIFIED-against-ISO-17987-4:2016): the 12 V duty cycles d1-d4 carry threshold/VSUP conditions (D1 THRec(max) 0.744xVSUP, THDom(max) 0.581xVSUP, VSUP 7.0-18 V, tBIT 50 us; D2 THRec(min) 0.422xVSUP, THDom(min) 0.284xVSUP, VSUP 7.6-18 V; D3 THRec(max) 0.778xVSUP, THDom(max) 0.616xVSUP, VSUP 7.0-18 V, tBIT 96 us; D4 THRec(min) 0.389xVSUP, THDom(min) 0.251xVSUP, VSUP 7.6-18 V); trx_pd <= 6 us / trx_sym +-2 us are identical for 24 V systems (Params 76-77); the 24 V duty cycles DIFFER (D1 >= 0.330, D2 <= 0.642, D3 >= 0.386, D4 <= 0.591) and must not be conflated with these 12 V values. Draft rows N-55-N-58, N-61, N-62, N-91, N-92."
+    },
+    {
+      "id": "j1850-pwm-bitrate",
+      "name": "J1850 PWM bitrate (Ford)",
+      "value": 41600,
+      "unit": "bps",
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-DOCS",
+          "ref": "Macchina Docs J1850 section: PWM 41.6 kbps, bus active J1850+ HIGH->5V / J1850- LOW->0V",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    {
+      "id": "j1850-vpw-bitrate",
+      "name": "J1850 VPW bitrate (GM)",
+      "value": 10400,
+      "unit": "bps",
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-DOCS",
+          "ref": "Macchina Docs J1850 section: VPW 10.4 kbps, 0-7V signaling",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    {
+      "id": "lin-kline-max-bitrate",
+      "name": "LIN/K-line (TJA1027 x2) max bitrate",
+      "value": 20000,
+      "unit": "bps",
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-TJA1027",
+          "ref": "TJA1027.pdf p.1: 'Max baud rate: 20 kBd' (LIN 2.0/2.1/2.2, SAE J2602 compliant)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "v1.2.0: was 'unknown'/UNVERIFIED; resolved via S-TJA1027 (G-C-03). Applies to both K (U7) and L (U8) transceivers."
+    },
+    {
+      "id": "vin-range",
+      "name": "VIN (vehicle +12V input)",
+      "value": "Nominal 12V; buck input range 4.5-18V",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-SCH-I",
+          "ref": "schematic net VIN",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PSU",
+          "ref": "TPS54328 datasheet: '4.5-V to 18-V Input'",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    {
+      "id": "rail-5v",
+      "name": "+5V rail",
+      "value": 5,
+      "unit": "V",
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-PSU",
+          "ref": "TPS54328 datasheet: '3-A Synchronous Step-Down Converter'",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "sheet P6 (TPS54328, EN <- BUCK_nDIS, output +5V)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "TPS54328 synchronous buck, 3A max total."
+    },
+    {
+      "id": "rail-3v3",
+      "name": "+3.3V rail",
+      "value": 3.3,
+      "unit": "V",
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-PSU",
+          "ref": "DS_ld39200.pdf: '2 A high PSRR ultra low drop linear regulator'",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-P",
+          "ref": "sheet P4 (+3.3V LDO Regulator Circuit)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "LD39200 LDO, 2A max total, fed from +5V."
+    },
+    {
+      "id": "rails-switched",
+      "name": "+5V_SW / +12V_SW",
+      "value": "Switched rails feeding J1850 interface (Q3 IRLML5203 sources +12V_SW from +12V; Q4 IRLML5203 sources +5V_SW from +5V). Control: pin 49 PS_J1850_9141 (PB5) HIGH -> Q5 (2N7002W) ON -> gates driven low (R17 100K) -> rails ON. Gates pulled to +3.3V via R15 100K (off default).",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-SCH-I",
+          "ref": "sheet P16 (gated by 'J1850 9141 ON')",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "Low Power sheet (title block Sheet 4): Q3/Q4 IRLML5203 switches, R15 100K gate pullup to +3.3V (off default), Q5 2N7002W driven by J1850_9141_ON (pin 49) via R16 470; R13/R14 DNI (not populated); upstream F1 PTC 2.6A hold / 5.2A trip on VIN (Sheet 3)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "J1850 sheet (title block Sheet 13): +12V_SW feeds U5 LM317L (~7.7V bus supply, R104 240 / R106 866 / R109 374) and comparator pullups; +5V_SW feeds RX threshold divider (R117 2.00K / R118 8.06K, C26 0.1uF) and J1850- pullup (D9/R121); J1850 bus lines fused F8/F9 = 36 mA",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARH",
+          "ref": "variant.h:212 (pin 49)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "v1.2.0 (resolves G-C-04): NO per-rail current limit \u2014 R13/R14 are DNI; only upstream protection is F1 PTC (2.6A hold / 5.2A trip). The J1850 bus lines themselves are fused 36 mA (F8/F9); the 7.7V bus supply is LM317L-derived."
+    },
+    {
+      "id": "rail-12vio",
+      "name": "+12Vio",
+      "value": "GPIO driver rail",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-SCH-I",
+          "ref": "sheet P6/P8 (+12Vio, 12Vio_EN)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    {
+      "id": "gpio-12v-drivers",
+      "name": "12VIO GPIO drivers (GPIO1-6)",
+      "value": "Ch1-3 = HIGH-side SOURCE (IRLML5203), active-HIGH (GPIO HIGH = sourcing ON); ch4-6 = LOW-side SINK (IRLML0060), active-LOW (GPIO LOW = sinking ON). Per-channel fuses F2-F7 = 0.75A (as-built). No flyback diodes on any channel. Overcurrent sensing: I_SENSE (PB17/ADC10), threshold DAC1 (PB16), interrupt OVER_CURRENT -> PD1 (no hardware pullup \u2014 firmware must enable internal pullup).",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-DOCS",
+          "ref": "'6 general purpose driver circuits, which can source and sink up to 1 amp of current at 12 volts'",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARH",
+          "ref": "variant.h (I_SENSE_EN 75, I_SENSE_INT 76, I_SENSE 93, I_SENSE_DAC 95 = PB16 DAC1)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "12V IO Channel sheets (title block Sheets 6-11): ch1-3 high-side source IRLML5203 (Q8/Q12/Q16) with F2/F3/F4 0.75A; ch4-6 low-side sink IRLML0060 (Q22/Q26/Q30) with F5/F6/F7 0.75A; no flyback diodes on any channel",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-12VIO",
+          "ref": "M2_12VIO.cpp:836/838: ch1-3 ON at HIGH, ch4-6 ON at LOW",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "v1.2.0: S-DOCS says 'around 1 amp' per channel but as-built fuses are 0.75A \u2014 treat 0.75A as the as-built value. SINK polarity is active-LOW (correction vs no-polarity-recorded state). See also vio12-drivers."
+    },
+    {
+      "id": "buck-default-on",
+      "name": "+5V buck default-ON bias (and why init() never disturbs it)",
+      "value": "R6 27.0K (from +12V) / R8 8.87K (to DGND) divider holds TPS54328 EN ~2.97V with +12V present \u2014 the +5V buck runs with no firmware involvement. No inverter: BUCK_nDIS -> R7 0.0R -> U1 EN (pin 1). CRITICAL v1.3.1 correction: Arduino init() does NOT drive pin 48 (PC10) LOW \u2014 its digitalWrite(i, LOW) loop only disables pull-ups (see init-gpio-pullup-semantics), PC10 is never pinMode'd, so it stays high-Z and the divider is never fought. PS_BUCK takes effect ONLY on explicit pinMode(48, OUTPUT): driven LOW then pulls EN to ~0.02-0.1V (< VENL 0.45V max) and shuts the buck OFF.",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-SCH-I",
+          "ref": "power-supply sheet (title block Sheet 3): BUCK_nDIS -> R7 0.0R -> U1 (TPS54328) pin 1 (EN); default-ON divider R6 27.0K / R8 8.87K -> EN ~ 12 x 8.87/(27+8.87) ~ 2.97V",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PSU",
+          "ref": "tps54328.pdf p.4: EN active-high; p.7: VENH 1.6V min, VENL 0.45V max",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-VARCPP",
+          "ref": "init(): no pinMode(48, OUTPUT), no PIO_Configure of PC10 \u2014 pin stays high-Z input",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-WDIG",
+          "ref": "wiring_digital.c: digitalWrite on non-output pin only toggles pull-up",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "v1.3.1 RESOLVES G-C-09: the v1.2.0 'pin-48-LOW -> buck-shutdown' premise was wrong \u2014 init() never drives the pin. Sink current to hold OFF ~0.44 mA IF firmware explicitly configures the pin as output LOW. On 12V-only power that collapses +5V and the downstream 3.3V (SAM3X dies); with USB present D1 keeps rails alive. No Macchina doc/forum/firmware found driving pin 48 \u2014 vestigial hook."
+    },
+    {
+      "id": "tps54328-en-thresholds",
+      "name": "TPS54328 EN thresholds (VENH/VENL)",
+      "value": "VENH 1.6V min, VENL 0.45V max (EN active-high)",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-PSU",
+          "ref": "tps54328.pdf p.4 pin table: 'EN 1 1 I \u2014 Enable input control. Active high.'; p.7 electrical table: VENH/VENL rows",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "G-C-09 RESOLVED v1.3.1 (was INFERRED): net routing + EN polarity VERIFIED and the causality question is settled \u2014 init() never drives pin 48 (see buck-default-on), so no hardware probe is needed for the boot case. Only an explicit pinMode(48, OUTPUT)+LOW would collapse the rail."
+    },
+    {
+      "id": "init-gpio-pullup-semantics",
+      "name": "Arduino init() digitalWrite(i, LOW) loop only disables pull-ups",
+      "value": "M2 variant init() runs digitalWrite(i, LOW) for every pin with the comment 'Disable pull-up on every pin'. ArduinoCore-sam digitalWrite() checks PIO_GetOutputDataStatus(): for a pin NOT already configured as an output it calls PIO_PullUp(port, pin, ulVal) instead of PIO_SetOutput(). Consequence: NO pin is driven by init() except those later PIO_Configured (UART/USART/USB/CAN). Every other GPIO (including pin 48/PC10) is left as a high-Z input with pull-up disabled.",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-VARCPP",
+          "ref": "init(): 'Disable pull-up on every pin' for-loop digitalWrite(i, LOW); only UART/USART0/USART1/USART3/USB/CAN0/CAN1 get PIO_Configure afterwards",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-WDIG",
+          "ref": "wiring_digital.c digitalWrite(): PIO_GetOutputDataStatus()==0 -> PIO_PullUp(port, pin, ulVal); else PIO_SetOutput(...)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "v1.3.1: firmware-relevant \u2014 the single most misunderstood init() behavior on the M2. Any code that assumes a pin is driven LOW after boot without an explicit pinMode(pin, OUTPUT) is wrong."
+    },
+    {
+      "id": "m2-power-rail-architecture",
+      "name": "M2 power rail architecture (12V vs USB)",
+      "value": "Vehicle 12V (OBD VIN, F1 2.6A polyfuse + reverse-polarity/TVS protection) -> TPS54328 buck -> +5V rail -> U3 3.3V LDO (Vin = +5V) -> SAM3X 3.3V. The 3.3V rail is DOWNSTREAM of the 5V buck. U3 = STMicroelectronics LD39200PU33R (3.3V, 2A, VDFN-6-EP 3x3mm) per the PCB-01015 BOM. USB path: micro-USB USBVCC -> 0.5A fuse -> ferrite -> +5V net via D1 PD3S130L Schottky (device mode); board can source USBVCC via Q1 FDN340P P-FET (OTG host mode). On USB power alone the +5V rail is held via D1 and the buck state is IRRELEVANT; on 12V-only power the buck must be ON.",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-SCH-I",
+          "ref": "power-supply sheet (title block Sheet 3): VIN protection, TPS54328 -> +5V",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-P",
+          "ref": "processor board sheet 4/6 'USB, OTG and LDO Circuits': U3 3.3V LDO Vin = +5V net; USBVCC -> D1 PD3S130L -> +5V; Q1 FDN340P OTG source",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-BOM-01015",
+          "ref": "row 29: U3 = LD39200, STMicroelectronics LD39200PU33R, 'IC REG LINEAR 3.3V 2A 6DFN', VDFN-6-EP_(3x3)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-WEB-19",
+          "ref": "forum.macchina.cc/t/help-wanted-how-low-can-you-go/130: retail M2 uses TPS54328 (Eco-mode); low-power strategy drives J1850_9141_ON LOW, never PS_BUCK",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "v1.3.2: U3 part identity confirmed via BOM (was 'marking not legible' in the v1.3.1 web-research notes). Explains why USB-powered M2RET never cares about the buck. Retail = TPS54328 (M2-B beta used TPS54327)."
+    },
+    {
+      "id": "j1850-settling",
+      "name": "J1850 interface power-up settling (no transceiver IC)",
+      "value": "The M2 has NO J1850 transceiver IC \u2014 the interface is discrete: LM317L (U5) generates the switched bus voltage (~5.9V PWM / ~7.9V VPW, selected by J1850_PWM_nVPW via Q32), BSS138PW MOSFETs for TX/level-shifting, LM393 dual comparator for RX, BAT54 clamps, 36mA polyfuses F8/F9. Powered from +12V_SW/+5V_SW switched by pin 49 (PS_J1850_9141). No POR/settling datasheet spec applies to a discrete circuit; it settles in ~tens of us after the _SW rails rise (analysis). No M2 firmware inserts any delay between PS_J1850_9141 HIGH and communication: redheadedrod/j1850 init() and the Macchina docs J1850 example both drive pin 49 HIGH with zero delay; M2RET has no J1850 support.",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-SCH-I",
+          "ref": "J1850 PWM/VPW Interface sheet (title block Sheet 13): LM317L U5, BSS138PW TX, LM393 RX, BAT54 clamps, F8/F9 36mA; powered from +12V_SW/+5V_SW",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-WEB-22",
+          "ref": "github.com/redheadedrod/j1850 M2_J1850_VPW.cpp init(): pinMode(PS_J1850_9141, OUTPUT); digitalWrite(PS_J1850_9141, HIGH); no delay before use",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-WEB-24",
+          "ref": "Macchina docs interfaces.md J1850 example: pin 49 HIGH with no delay; describes discrete signals, no transceiver IC mentioned",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-WEB-23",
+          "ref": "Intel J1850 whitepaper (quoting SAE J1850 MAY94): bus symbol/DC timing only \u2014 nothing on transceiver power-up; full SAE J1850 text is paywalled",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "v1.3.1 RESOLVES G-C-12: the question assumed a transceiver chip with a POR spec \u2014 there is none. Firmware needs no settling delay after enabling pin 49."
+    },
+    {
+      "id": "vsense-divider",
+      "name": "V_SENSE divider (vehicle volts -> PA6/AD3)",
+      "value": "VIN -> R34 10.0K -> R48 2.20K -> DGND; tap -> PA6 (Arduino pin 92, AD3). Ratio 0.18033 (x5.5455). 12.0V -> 2.164V; 14.4V -> 2.597V; 3.3V full-scale <=> 18.3V input. C47 0.1uF + D2 3.3V zener protection.",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-SCH-I",
+          "ref": "SCH-01005 'Processor Board - Processor' sheet (title block Sheet 3), 'Power Source V Monitor' circuit",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-12VIO",
+          "ref": "M2_12VIO.h:217 (R34/R48 divider to pin 92); :204 (18.3V x 0.18033 = 3.30V exact match)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "Resolves G-M2-06/G-C-05. Used for voltage-attestation math: VIN = Vadc x 5.5455."
+    },
+    {
+      "id": "isense-topology",
+      "name": "I_SENSE current-sense topology",
+      "value": "Sense element R18 0.010R, high-side in VIN2 -> +12Vio path (after Q6 switch). ZXCT1109 high-side monitor (S+ = VIN2 side, S- = +12Vio side; C20 22pF differential filter); current output -> R25 22.1K to DGND = 'I Sense 12Va' -> R22 10.0K -> 'I SENSE 12V' -> PB17/ADC10 (pin 93), D4 3.3V zener clamp. Comparator U3A LM393: IN- = 'I Sense 12Va', IN+ = DAC1 (PB16, pin 95 = over-current threshold); open-collector out = OVER_CURRENT -> J1 pin 17 -> PD1 (pin 76). NO hardware pullup on OVER_CURRENT.",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-SCH-I",
+          "ref": "Low Power Control, Current Sense sheet (title block Sheet 4): full circuit as above; TP9 on +12Vio; U3B unused",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "Partially resolves G-C-06 (topology VERIFIED; absolute current scaling STAYS: ZXCT1109 gain is not in any local source \u2014 its datasheet is absent \u2014 and M2_12VIO calibrates empirically). Firmware MUST enable PD1's internal pullup (no hardware pullup on OVER_CURRENT) and set DAC1 as the trip threshold."
+    },
+    {
+      "id": "isense-scaling",
+      "name": "I_SENSE absolute current scaling (volts-per-amp)",
+      "value": "0.884 V/A nominal at 'I Sense 12Va' (typ, 25C) = I x 0.010R x 4mA/V x 22.1K; 0.911 mA per ADC LSB (12-bit, ADVREF=3.3V); full-scale 4095 = 3.73 A (coincides with D4 3.3V clamp); comparator trip I(A) = 1.131 x V_DAC1, hardware trip window 0.62-3.11 A (DAC1 range 0.55-2.75V)",
+      "unit": null,
+      "immutable": false,
+      "evidence": [
+        {
+          "source": "S-WEB-ZXCT1109",
+          "ref": "DS35033 Rev. 3-2 (Jul 2011) p.3: I_OUT 394/408/422 uA @ Vsense=100mV (ZXCT1107/1109); p.4: GT 3.928/4/4.072 mA/V @25C, Vsense 10-150mV, GE +/-1.8%; p.2: Vsense range 0-0.5V; ZXCT1107Q/1109Q/1110Q datasheet (Mar 2014): GT typ 4 mA/V for the 1109Q family; I_OO 0 +/-4 uA @ Vsense=10mV",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "current-sense sheet values: R18 0.010R, R25 22.1K, R22 10.0K, D4 3.3V clamp, C20 22pF, LM393 IN- on 'I Sense 12Va' node",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-P",
+          "ref": "SCH-01005 R3 Sheet 3: ADVREF (pin 75) = +3.3V rail via L3 30R ferrite + C6/C2 decoupling",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SAM3X",
+          "ref": "Atmel-11057C Table 45-38: ADC Ilkg +/-0.5uA max; Table 45-37: ZSOURCE 135k @2MHz 12-bit (10K series OK); Table 45-44: DAC VOR = 1/6..5/6 x VADVREF",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "Resolves G-C-06 (theoretical scaling). Tolerance stack @25C: GT +/-1.8% + R18/R25 +/-1% (BOM-PCB-01016 R1) + Vref +/-1% (LD39200) = +/-4.8% worst-case, +/-2.5% RSS. Below ~1.0A bus (Vsense<10mV) the V-I converter is not guaranteed linear: add I_OO +/-4uA x 22.1K = +/-88mV (~+/-100mA) offset uncertainty. R22 10K causes no sampling error (source Z ~6.9K << 135K allowed); DC drop is ADC leakage only (+/-5mV max, typ negligible). D4 clamp and ADC full-scale coincide at ~3.73A: readings saturate at 4095 above that; overload magnitude not resolvable. Comparator sees the pre-R22 node, so trip math is independent of R22/ADC. Per-unit empirical calibration (as M2_12VIO does) still recommended to absorb unit spread."
+    },
+    {
+      "id": "vio12-drivers",
+      "name": "12VIO driver channel topology and fuses",
+      "value": "Ch1-3: HIGH-side SOURCE, active-HIGH \u2014 +12Vio -> IRLML5203 (Q8/Q12/Q16) -> F2/F3/F4 0.75A -> HSDn; gate R28 100K pullup to +12Vio (off default), MMBT3904 (Q9/Q13/Q17) pulls gate low when GPIO HIGH (R29 470, R30 1.00K base drive, R31 10.0K pulldown); output pulldown R34 100K to DGND. Ch4-6: LOW-side SINK, active-LOW \u2014 LSDn -> F5/F6/F7 0.75A -> IRLML0060 (Q22/Q26/Q30) drain, source DGND; output idles at +12Vio via R67 100K weak pullup when off; gate R76 100K pulldown (off default), MMBT3904 stage (Q23/Q27/Q31): GPIO HIGH -> Q23 ON -> gate LOW -> FET OFF; GPIO LOW -> Q23 OFF -> gate to +12Vio via R74 10.0K -> FET ON (R73 100K base pullup keeps stage safe with GPIO floating/at reset). No flyback diodes on any channel.",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-SCH-I",
+          "ref": "12V IO Channel sheets (title block Sheets 6-11, ch.1 and ch.4 visually verified; ch.2/3/5/6 same pattern in text extraction)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-12VIO",
+          "ref": "M2_12VIO.cpp:836 (ch1-3 ON at HIGH); :838 (ch4-6 ON at LOW)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "\u00a712V IO: 'around 1 amp of current at 12 volts before the protection fuses opens'",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "Resolves G-M2-05. MISMATCH: S-DOCS says '~1A' per channel; as-built fuses F2-F7 are 0.75A \u2014 treat 0.75A as the as-built value. Ch4-6 sink polarity = active-LOW (correction)."
+    },
+    {
+      "id": "switched-rails",
+      "name": "+12V_SW / +5V_SW switch topology and protection",
+      "value": "Q3 (IRLML5203) sources +12V_SW from +12V; Q4 (IRLML5203) sources +5V_SW from +5V. Gates pulled to +3.3V via R15 100K (off default), driven low through R16 470 by Q5 (2N7002W, S->DGND); control = pin 49 (J1850_9141_ON) HIGH (R17 100K gate drive). NO per-rail current limit: R13/R14 DNI. Upstream protection only: F1 PTC 2.6A hold / 5.2A trip on VIN. +12V_SW feeds LM317L U5 (~7.7V bus supply: R104 240 / R106 866 / R109 374) and comparator pullups; +5V_SW feeds RX threshold divider (R117 2.00K / R118 8.06K, C26 0.1uF) and J1850- pullup (D9/R121). J1850 bus lines fused F8/F9 = 36 mA.",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-SCH-I",
+          "ref": "Low Power sheet (title block Sheet 4): Q3/Q4, R13/R14 DNI, F1 PTC, R15/R16/R17, Q5",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "J1850 PWM/VPW Interface sheet (title block Sheet 13): LM317L U5 circuit, dividers, F8/F9 36mA",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "Resolves G-C-04. Not found online either: no per-rail current rating for +12V_SW/+5V_SW in the Macchina docs (S-WEB-03/04) \u2014 recorded as a sub-note."
+    },
+    {
+      "id": "wroom-pin39",
+      "name": "WROOM-32D pin 39 (P_GND)",
+      "value": "Thermal/ground pad under the module, to be tied to GND. The module has 38 signal pins only.",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-WROOM",
+          "ref": "\u00a73: 'The module has 38 pins. See pin definitions in Table 3'; pinout diagram shows '39 GND' separately; \u00a78 Peripheral Schematics reference design: pad labeled P_GND (Pad-GND), pin 39, tied to GND; \u00a79 physical dimensions: 'Via for thermal pad'",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "Resolves G-SB-04. Datasheet changelog v2.6 (2025-08-05): 'Added a note about UART and pin 39 in Section 8: Peripheral Schematics'."
+    },
+    {
+      "id": "xbee-default-baud",
+      "name": "XBee factory default baud rate (side note)",
+      "value": 9600,
+      "unit": "baud",
+      "immutable": false,
+      "evidence": [
+        {
+          "source": "S-WEB-12",
+          "ref": "Digi BD (Baud Rate) command reference (XBee 3 802.15.4): 'Default: 3 (9600 baud)'; same 0x03=9600 default on XBee/XBee-PRO S2C DigiMesh and XBee 3 Cellular pages",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "Side note only (resolves G-C-08): this concerns genuine Digi XBee modules; the 115200 Bee link stays a project design decision, not a Digi default."
+    },
+    {
+      "id": "can1-transceiver",
+      "name": "CAN1 (MSC) transceiver part",
+      "value": "U10 = TJA1051 \u2014 the same part as CAN0's U9, with an identical application circuit (split termination 2x60.4R R132/R133 + 4.7nF C42, SP1002-02 ESD D12, CMC L3 DNI on the MSC side, SB jumpers J8/J9)",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-SCH-I",
+          "ref": "CAN Interfaces sheet (title block Sheet 15): 'MSC_S ... U10 ... TJA1051', identical application circuit to U9",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "Resolves G-M2-04. A TJA1051 has no SPI interface, so 'chip select' was never plausible for the MSC_S net."
+    },
+    {
+      "id": "th8056-supply-current",
+      "name": "TH8056 supply current (dominant)",
+      "value": "Normal 35 mA max; high-speed 75 mA max; sleep 60 uA max",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-TH8056",
+          "ref": "TH8056 datasheet electrical table",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    {
+      "id": "sam3x-memory",
+      "name": "SAM3X8E flash / SRAM",
+      "value": "512 KB flash, 96 KB SRAM (8E variant)",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-SAM3X",
+          "ref": "Atmel-11057: '512 Kbytes of Flash and up to 100 Kbytes of SRAM'",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    {
+      "id": "tc-channels",
+      "name": "TC channels",
+      "value": 9,
+      "unit": "channels",
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-VARCPP",
+          "ref": "variant.cpp TC mappings",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SAM3X",
+          "ref": "peripheral map (TC0: 0-2, TC1: 3-5, TC2: 6-8)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "Conflicts consume TC2_CH6/CH7/CH8 (see C1, C2, C6)."
+    },
+    {
+      "id": "pwm-channels",
+      "name": "PWM channels",
+      "value": 8,
+      "unit": "channels",
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-VARCPP",
+          "ref": "variant.cpp:238 (PWM_CH6); pin-75 entry (PIO_PC24B_PWML7)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "Channel 6 owned by J1850N_TX; channel 7 routed to PC24 (I_SENSE_EN, pin 75 = PWML7)."
+    },
+    {
+      "id": "spi0-npcs",
+      "name": "SPI0 chip selects",
+      "value": 4,
+      "unit": "NPCS lines (NPCS0-3)",
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-VARH",
+          "ref": "variant.h (PIN_SPI_SS0/1/2/3)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-I",
+          "ref": "sheet 16 (only NPCS3 used on-board, SWCAN)",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": null
+    },
+    {
+      "id": "sd-card-bus",
+      "name": "SD card",
+      "value": "HSMCI peripheral (MCCK/MCCDA/MCDA0-3), NOT SPI",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-VARCPP",
+          "ref": "variant.cpp:215-220 (PA19-PA24 MCCK/MCCDA/MCDAx)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PNG-SD",
+          "ref": "J3 19850; R25/R30/R31/R26 DNI select HSMCI vs SPI0",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "Default = HSMCI (jumpers DNI). SPI0 mode selectable via R25/R30/R31/R26; see sd-spi-mode."
+    },
+    {
+      "id": "can-termination",
+      "name": "HS CAN bus termination and protection",
+      "value": "Split termination 2x 60.4R (R128/R129) + 4.7nF (C36) to DGND; 100pF (C31/C32) to DGND",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-PNG-CAN",
+          "ref": "R128/R129 60.4, C36 4.7nF, C31/C32 100pF",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "Common-mode choke L2 is DNI (footprint accepts 0R R126/R127 or choke, 90R @ 100MHz). J6/J7 solder-bridge options (note: 'Jumpers? Solder Bridge? Larger PKG?'). ESD: D11 SP1002-02 on HSC_BUS+/HSC_BUS-."
+    },
+    {
+      "id": "tja1051-supply",
+      "name": "TJA1051 (U9) supply and pinout",
+      "value": "Vio=+3.3V (pin 5), Vcc=+5V (pin 3); TXD=CANTX0 (pin 1), RXD=CANRX0 (pin 4), S=HSC_S (pin 8), CANH=CANH0 (pin 7), CANL=CANL0 (pin 6)",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-PNG-CAN",
+          "ref": "U9 TJA1051; pin labels TXD/RXD/S/Vio/Vcc/CANH/CANL; C33 0.1uF on Vio; C34 0.1uF + C35 10uF on Vcc",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "Confirms silent-control finding: S = HSC_S (HIGH = silent). 3.3V logic via Vio; 5V bus drive via Vcc."
+    },
+    {
+      "id": "tja1027-kline",
+      "name": "TJA1027 (U7/U8) K-line transceiver pinout",
+      "value": "RXD=9141 K RX (pin 1), SLP_N=9141 K SLP (pin 2), pin 3 = NC on symbol (WAKE_N function per TJA1027 datasheet; R124 DNI to +12V, unpopulated), TXD=9141 K TX (pin 4), LIN=9141_K_BUS (pin 6) + C28 220pF, Vbat=+12V (pin 7) + C27 0.1uF, INH->TP7 test point (pin 8)",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-RENDER-01006",
+          "ref": "SCH-01006 sheet 14 rendered @175DPI: U7/U8 symbols read 'TJA1027' (zoom-verified); all pin labels; pin 3 labeled NC; R124 DNI to +12V with no value printed",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-PNG-ISO9141",
+          "ref": "U7 TJA1027; all pin labels; R124 DNI to +12V; TP7 TP_SMT",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "v1.3.0 correction: pack previously named TJA1021; rendered schematic symbols read TJA1027 (U7/U8). TJA1027 is pin-compatible with TJA1021; no circuit conclusion changes. R124 value not printed on schematic and part is DNI + absent from BOM \u2014 value intentionally not asserted."
+    },
+    {
+      "id": "led-resistors",
+      "name": "LED series resistors and topology",
+      "value": "DS2 RED R35 374R; DS3/DS4/DS5 YEL R36/R37/R38 1.00K; DS6 GRN R44 470R; DS7 RGB R45/R46/R47 1.00K",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-PNG-LED",
+          "ref": "R35 374, R36/R37/R38 1.00K, R44 470, R45/R46/R47 1.00K; all anodes to +3.3V",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "All LEDs active-LOW (cathode switched via DSxK nets). DS7 RGB is common-anode: pin 2 = +3.3V; G=pin 3 (R45), B=pin 4 (R46), R=pin 1 (R47)."
+    },
+    {
+      "id": "eeprom-strapping",
+      "name": "24LC32A EEPROM address strapping",
+      "value": "0x50 as-built",
+      "unit": "I2C address",
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-PNG-EEPROM",
+          "ref": "U2 24LC32A; A0/A1/A2 -> +3.3V via R13/R14/R15 10.0K; R18/R19/R21 0R to DGND; WP->DGND via R27 10.0K (rendered sheet 6)",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-M2RET",
+          "ref": "config.h:52 #define EEPROM_ADDR 0x50; Logger.cpp/M2RET.ino read/write",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-DOCS",
+          "ref": "EEPROM 32Kbits controlled via I2C @ address 0x50 Hex",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "Schematic pullups alone would give 0x57, but as-built R18/R19/R21 0R to DGND win (0R < 10K) => 0x50. Removing R18/R19/R21 would strap 0x57. WP tied low = writes enabled. C22 0.1uF decoupling."
+    },
+    {
+      "id": "sd-spi-mode",
+      "name": "SD card SPI0 mode selection",
+      "value": "R25/R30/R31/R26 DNI jumpers select HSMCI vs SPI0; SPI0_nCS1 = SD chip select in SPI mode",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-PNG-SD",
+          "ref": "J3 19850; R25/R30/R31/R26 marked DNI; purple nets SPI0_nCS1/SPI0 MOSI/SPI0 CLK/SPI0 MISO; R39 1.0M + C24 0.1uF on SD_SW",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "Default (DNI) = HSMCI mode (MCDA2/MCDA3/MCCDA/MCCK/MCDA0/MCDA1). Populating the jumpers selects SPI0 mode. SD_SW = card-detect. Resolves G-M2-07."
+    },
+    {
+      "id": "bee-spi0",
+      "name": "SPI0 signals on the Bee socket",
+      "value": "MOSI=pin 11 (R40 0R), MISO=pin 4 (R20 0R), CLK=pin 18 (R16 0R), nCS0=pin 17",
+      "unit": null,
+      "immutable": null,
+      "evidence": [
+        {
+          "source": "S-PNG-XBEE",
+          "ref": "photo labels: SPI0_MOSI, SPI0_MISO, SPI0 CLK, SPI0_nCS0 on socket",
+          "status": "VERIFIED"
+        },
+        {
+          "source": "S-SCH-P",
+          "ref": "Sheet 6 (rendered): J4 pin 4 = SPI0 MISO via R20; J5 pin 11 = SPI0 MOSI via R40, pin 17 = SPI0 nCS0, pin 18 = SPI0 CLK via R16",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED",
+      "notes": "Full SPI0 master available on the Bee socket \u2014 relevant for Bee add-on boards."
+    }
+  ],
+  "obd2_connector": [
+    {
+      "pin": 1,
+      "net": "SWC_BUS",
+      "function": "Single Wire CAN",
+      "evidence": [
+        {
+          "source": "S-DOCS",
+          "ref": "Installation section",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED"
+    },
+    {
+      "pin": 2,
+      "net": "J1850+_BUS",
+      "function": "J1850 + (PWM and VPW)",
+      "evidence": [
+        {
+          "source": "S-DOCS",
+          "ref": "Installation section",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED"
+    },
+    {
+      "pin": 3,
+      "net": "MSC_BUS+",
+      "function": "CAN1 HIGH",
+      "evidence": [
+        {
+          "source": "S-DOCS",
+          "ref": "Installation section",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED"
+    },
+    {
+      "pin": 4,
+      "net": "CHASSIS",
+      "function": "chassis GND",
+      "evidence": [
+        {
+          "source": "S-DOCS",
+          "ref": "Installation section",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED"
+    },
+    {
+      "pin": 5,
+      "net": "DGND",
+      "function": "digital GND",
+      "evidence": [
+        {
+          "source": "S-DOCS",
+          "ref": "Installation section",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED"
+    },
+    {
+      "pin": 6,
+      "net": "HSC_BUS+",
+      "function": "CAN0 HIGH",
+      "evidence": [
+        {
+          "source": "S-DOCS",
+          "ref": "Installation section",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED"
+    },
+    {
+      "pin": 7,
+      "net": "9141_K_BUS",
+      "function": "K-LINE / LIN ch1",
+      "evidence": [
+        {
+          "source": "S-DOCS",
+          "ref": "Installation section",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED"
+    },
+    {
+      "pin": 8,
+      "net": "TP2_NET",
+      "function": "test point",
+      "evidence": [
+        {
+          "source": "S-DOCS",
+          "ref": "Installation section",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED"
+    },
+    {
+      "pin": 9,
+      "net": "TP1_NET",
+      "function": "test point",
+      "evidence": [
+        {
+          "source": "S-DOCS",
+          "ref": "Installation section",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED"
+    },
+    {
+      "pin": 10,
+      "net": "J1850-_BUS",
+      "function": "J1850 - (PWM only)",
+      "evidence": [
+        {
+          "source": "S-DOCS",
+          "ref": "Installation section",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED"
+    },
+    {
+      "pin": 11,
+      "net": "MSC_BUS-",
+      "function": "CAN1 LOW",
+      "evidence": [
+        {
+          "source": "S-DOCS",
+          "ref": "Installation section",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED"
+    },
+    {
+      "pin": 12,
+      "net": "TP3_NET",
+      "function": "test point",
+      "evidence": [
+        {
+          "source": "S-DOCS",
+          "ref": "Installation section",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED"
+    },
+    {
+      "pin": 13,
+      "net": "TP4_NET",
+      "function": "test point",
+      "evidence": [
+        {
+          "source": "S-DOCS",
+          "ref": "Installation section",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED"
+    },
+    {
+      "pin": 14,
+      "net": "HSC_BUS-",
+      "function": "CAN0 LOW",
+      "evidence": [
+        {
+          "source": "S-DOCS",
+          "ref": "Installation section",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED"
+    },
+    {
+      "pin": 15,
+      "net": "9141_L_BUS",
+      "function": "L-LINE / LIN ch2",
+      "evidence": [
+        {
+          "source": "S-DOCS",
+          "ref": "Installation section",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED"
+    },
+    {
+      "pin": 16,
+      "net": "VIN",
+      "function": "+12V input",
+      "evidence": [
+        {
+          "source": "S-DOCS",
+          "ref": "Installation section",
+          "status": "VERIFIED"
+        }
+      ],
+      "status": "VERIFIED"
+    }
+  ]
+}
