@@ -50,6 +50,10 @@ you flash one device, flash the other from the same kit before changing
 settings; on a temporarily mixed pair, defer settings changes until both
 sides match again.
 
+## Knowledge Wiki
+
+The m2-superb-knowledge folder has knowledge wiki for the human and RAG files for the LLM
+
 ## Safety
 
 - Every mode switch quiesces all buses first (CAN controllers silent, SWCAN
