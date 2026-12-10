@@ -228,6 +228,15 @@ the Bee UART, so you won't see it on USB yet — that's expected.)
 
 ## 4. Flash the SuperB (read carefully — it's the fiddly one)
 
+> **DEPRECATED / UNVERIFIED FOR PLATFORMIO — DO NOT RELY ON THIS SECTION
+> AS THE OTA RECOVERY PATH.** This procedure was transcribed 2026-10-04
+> from Macchina's documentation for the Arduino IDE route (flashing
+> through the M2, or via a USB adapter board). It is old and unverified
+> for PlatformIO, and must not be relied on as the OTA-failure recovery
+> path until a PlatformIO SuperB-flash procedure has been verified on
+> hardware. The procedure text below is left unchanged, pending that
+> verification — it is not a verified recovery procedure.
+
 The SuperB has no USB port of its own. It is programmed **through the M2's
 USB/serial connection**, with the SuperB seated in the M2's Bee socket. This
 section is transcribed from Macchina's own documentation ("How to flash your
@@ -404,7 +413,9 @@ immutable) — this is what the SuperB bridges. The M2's USB port is the human
 console only; it does not carry GVRET.
 
 **SuperB bridge:** after boot it brings up Bluetooth SPP as `M2-SuperB`,
-an open WiFi AP `M2-SuperB`, and a TCP server on port 23. Bytes flow
+a WPA2 WiFi AP `M2-SuperB` (factory password `M2SuperB!` — first admin
+setup refuses to complete until a new AP password is set), and a TCP
+server on port 23. Bytes flow
 M2 ↔ SuperB ↔ app untouched (raw pipe).
 
 **Connecting SavvyCAN (INFERRED — needs hardware to confirm):**

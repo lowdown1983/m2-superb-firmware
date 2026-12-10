@@ -186,10 +186,11 @@ measured against a real OBDLink MX+).
 | `STMR hh` / `STMT hh` | Monitor with ID filter (STN-spelled ATMR/ATMT behavior) | FRPM §8.9 |
 | `STCMM 0/1/2` | CAN monitoring mode: **0 = receive-only, no CAN ACKs (default)**; 1 = normal node; 2 = also receive error frames (answered OK, not supported on SAM3X/due_can). **This is the genuine STN "silent" control** | FRPM §8.8 |
 | `STCFCPA txadd,rxadd` / `STCFCPC` | Flow-control address pairs (up to 4, used as the STPX response filter); clear | FRPM §8.8 |
-| `STCAF fmt[,tt]` | Addressing format 0/1/2 (stored; format 0 wired through ISO-TP as before) | FRPM §8.8 |
-| `STCSEGR 0/1`, `STCSEGT 0/1` | Segmentation toggles (stored; STPX segments per FRPM regardless) | FRPM §8.8 |
-| `STCSTM ms` | STmin offset (stored, decimal ms) | FRPM §8.8 |
-| `STCTOR fc,cf` | FC/CF timeouts in ms (stored; defaults 75/150 per FRPM) | FRPM §8.8 |
+| `STCAF fmt[,tt]` | Addressing format 0/1/2 (wired into `stpxExec`; previously stored-only) | FRPM §8.8 |
+| `STCSEGR 0/1`, `STCSEGT 0/1` | Segmentation toggles: STCSEGT is wired (an explicit STCSEGT 0 makes `stpxExec` refuse multi-frame payloads); STCSEGR remains stored-only — the STPX RX loop prints raw frames and never reassembles, so STCSEGR 1 does not yield reassembled multi-frame responses (previously both stored-only; full RX reassembly, if pursued, is Tier B, not this note) | FRPM §8.8 |
+| `STCSTM ms` | STmin offset, decimal ms (wired into `stpxExec`'s Config.stMin; previously stored-only) | FRPM §8.8 |
+| `STCTOR fc,cf` | FC/CF timeouts in ms (wired into `stpxExec`; previously stored-only, defaults 75/150 per FRPM) | FRPM §8.8 |
+| `STFA` / `STFAC` / `STFBA pat,mask` / `STFBC` / `STFPA pat,mask` / `STFPC` / `STFFCA pat,mask` / `STFFCC` (vA22.0) | Filtering family: pass/block/flow-control pattern,mask tables, 8 per type, RAM-only. Pattern/mask are hex, 1–5 bytes each, same byte length after odd-length leading-zero padding; mask byte 00 = ignore that byte. CAN monitor: FC match classifies a frame as ISO 15765 (pass bypass, block only); otherwise pass (when any pass filter exists) then block. CAN OBD: block only, display-layer, ISO-TP gate untouched; all ST-blocked → `NO DATA` (ATCRA-only filtering keeps its empty-prompt behaviour). Non-CAN: pass then block over header+data bytes (INFERRED layout). Empty/malformed filter → `?`; empty pass = pass-all; over-cap add → `OUT OF MEMORY`; duplicate add → `OK` without a slot; clearing an empty list → `OK`. STMA suspends ST filters + ATCRA for the session (tables never mutated, so no explicit restore is needed; count and break exits both preserve the tables — timeout is ATRD-only, which does not suspend); node sessions (STMR/STMT) suspend ST checks, keep node + ATCRA; ATMA in STN mode is pass-all like STMA, in ELM mode it is unchanged. STFA clears custom filters, sets auto on, installs defaults (CAN 11-bit FC `07E8/07F8`; CAN 29-bit FC `18DAF100/1FFFFF00`; J1850 pass `006B00/14FF00`; KWP pass `80F100/C0FF00`; ISO 9141-2 pass-all), recomputed on ATSH / protocol activation; auto-off simplification: any STF add/clear or ATCRA/ATCF/ATCM set in STN mode switches auto off. STPX, STCFCPA pairs, ATAR0/1, and the `cfgGet/cfgSet` blob are unchanged; STFFCC does not clear pairs and STFAC does not clear pairs. | FRPM Rev F §8.10/§11 (summarized); defaults verified against the FRPM PDF text layer; sim tests in `sim/tests/test_stn_filters.py` |
 
 **INFERRED choices inside STPX:** `t:` units are ms; header ≤3 hex digits →
 11-bit ID else 29-bit; unset `r:` collects until timeout with a 200 ms
@@ -197,8 +198,9 @@ quiet-exit (mirrors the ISO-TP path); default TX ID 0x7DF.
 
 **Deliberate limitations (documented in code):** STPX is **CAN-only** in
 Phase 4 (J1850 protocols answer `?`); `x:`/`f:` are accepted and parsed but
-the extended-address byte is not wired into the ISO-TP path; `STCSEGR/T`,
-`STCSTM`, `STCTOR` are stored, not wired into timing; STCMM 2 answers OK but
+the extended-address byte is not wired into the ISO-TP path; STCSEGT,
+STCSTM and STCTOR are now wired into `stpxExec` (previously stored-only);
+STCSEGR remains stored-only (no RX reassembly); STCMM 2 answers OK but
 error-frame RX is not supported by due_can/SAM3X.
 
 ### 2.3 Honest subset boundary — what answers `?`

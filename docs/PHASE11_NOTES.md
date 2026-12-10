@@ -96,8 +96,12 @@ pairing button path, sleep/wake, and OTA are untested on live silicon).
     `~/.ota-keys/superb_ota_priv.pem` (**0600, outside the project**);
     public key to `src/superb/ota_pubkey.h` (+ fingerprint
     `44c2763ef895d1ba`, shown on the `/ota` page).
-  - `scripts/sign_ota.py` → package: `M2SBOTA1 | version u32 LE |
-    image_len u32 LE | 64-byte ECDSA-SHA256 r||s | image`. VERIFIED:
+  - `scripts/sign_ota.py` → package v2: `M2SBOTA1 | version u32 LE |
+    image_len u32 LE | sig_len u16 LE | id_len u8 | build_id
+    ("FW_VERSION-FW_GIT_SHA") | DER ECDSA-SHA256 signature | image`.
+    The old v1 format (16B header + 64B raw r||s) is rejected.
+    The signer checks its key against the baked public key before
+    signing (`--check-pubkey`). VERIFIED:
     sign → self-verify → standalone verify all pass; a 1-byte-tampered
     package fails verification (exit 1).
 - **Verify-then-commit:** upload streams through a running SHA-256 while

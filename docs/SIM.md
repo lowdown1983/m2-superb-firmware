@@ -195,7 +195,93 @@ INFERRED values (RPM 3000, speed 80 km/h, …).
 - 0x3E TesterPresent
 - 0x19 ReadDTCInformation (02 → empty list)
 - 0x27 SecurityAccess (seed stub / key reject)
+- 0x31 RoutineControl RID F0 (test-only 0x78 knob — see below)
 - other SIDs → NRC 0x11
+
+**P1 test-only 0x78 emission knob** (`31 01 F0 <mode>`):
+
+Used by `sim/tests/test_isotp_p1_78.py` to exercise the firmware’s
+requestCorrectlyReceived_ResponsePending (NRC 0x78) hold-open / P2*
+behaviour without a slow real ECU. Completely inert unless invoked;
+any other 0x31 still returns NRC 0x11.
+
+| mode | Behaviour |
+|------|-----------|
+| 0x01 | `7F 31 78` immediately, then `71 01 F0 01` after ~2000 ms |
+| 0x02 | `7F 31 78`, second `7F 31 78` (~400 ms), then positive |
+| 0x03 | `7F 31 78`, then final negative `7F 31 22` (~1500 ms) |
+| 0x04 | `7F 31 78`, then silence |
+
+Deferred frames are emitted via a non-blocking thread + the normal
+`injectSf` path (real single frames, real RX path). Requires
+`cap grant 2` (ALLOW_DIAGNOSTIC_WRITE) for the 0x31 request. Timing
+is chosen with margin inside the default P2* window (5000 ms).
+
+**P2-2 AE-aware responder:**
+
+When a request arrives with a leading address-extension byte
+(EXTENDED / MIXED_11 framing), the sim ECU parses the AE-shifted PCI
+and echoes the same AE on every response frame (SF, FF, CF, FC).
+Normal (non-AE) framing is unchanged and byte-identical. Configure the
+firmware side with:
+
+```
+isotp set addrtype 3    # EXTENDED
+isotp set addrext <hex> # AE byte the firmware will send and accept
+```
+
+Coverage: `sim/tests/test_isotp_ae.py` (round-trip with AE).
+
+Note: AE is detected heuristically — data[0] is treated as AE only when
+it is *not* a valid PCI type but data[1] is. So the AE byte must not
+have high nibble <= 3 (e.g. 0xF1, 0xA5 work; 0x33 would be misread
+as a PCI frame). The firmware side uses explicit `addrtype` config;
+only the sim ECU sniffs.
+
+Bus model: same-controller TX is not echoed to own RX (ISO-TP safe).
+CAN0 and CAN1 are independent buses (no cross-bridge since 2026-10-12;
+the bridge re-injected MITM forwards onto the peer controller). Peer
+traffic for tests uses `can inject` or the scripted `vehicle_ecu`.
+
+Tests:
+```bash
+pio run -e sim_m2 -e sim_superb
+python3 -m pytest sim/tests/smoke.py \
+  sim/tests/test_vehicle_elm.py sim/tests/test_vehicle_uds.py -v
+```
+
+**Fault injection** (`vehicle faultresp …` — one dialect):
+
+Transfer-level (next multi-frame ECU response only, typically VIN
+`22 F1 90`):
+
+| mode | Behaviour |
+|------|-----------|
+| `off` | Clear every arm |
+| `wrongsn` | FF, CF(SN=1), CF(SN=3) — skip SN 2 — then continue |
+| `stall` | FF, then silence (ignore the tester's FC) |
+
+Frame-level one-shots (next frame of that type; backing bytes intact):
+
+| mode | Behaviour |
+|------|-----------|
+| `shortsf\|shortff\|shortcf\|shortfc <1..7>` | Declared-DLC override |
+| `badfc <0..15>` | Flow Status override on the next FC we emit |
+| `waitfc <0..3>` | Next request-side MF: emit N WAIT FCs then CTS (A2-2) |
+
+Coverage: `sim/tests/test_isotp_p2_faults.py` (wrongsn / stall / shortcf 4
+plus shortsf / shortff / shortfc / badfc / waitfc DLC-FS suite) and
+`sim/tests/test_isotp_a2.py` (A2-2 WAIT → N_Bs restart). For `stall`,
+tests shorten N_Cr via `isotp set ncr 400` and restore afterward.
+
+**Hostile-traffic arm** (`vehicle gatejunk off|sf|ff` — vA17.0, one-shot):
+the ECU precedes its next mode-01 response, inside the same receive
+window, with broadcast-shaped traffic on non-response IDs — `sf`: one
+forged Single Frame on `0x0C9` carrying `41 <pid> BE EF`; `ff`: six
+First Frames (len 20) on six distinct IDs (more than the firmware's 4
+reassembly slots). Exists because `requestMulti()` drains the bus
+before transmitting, so `can inject` traffic can never land mid-window.
+Coverage: `sim/tests/test_rx_id_gate.py`.
 
 Bus model: same-controller TX is not echoed to own RX (ISO-TP safe).
 CAN0 and CAN1 are independent buses (no cross-bridge since 2026-10-12;
@@ -217,10 +303,79 @@ Sim console (M2 SerialUSB) commands intercepted before firmware:
 vehicle set  rpm|speed|coolant|throttle <value>
 vehicle ramp rpm|speed|coolant|throttle <from> <to> <steps>
 vehicle show
+vehicle broadcast on|off|status|tick
 ```
 
 Ramp advances one step each time that OBD PID is read. Encoding:
 rpm×4, coolant+40, throttle%→0..255. `src/sim_shim` only.
+
+## Multi-ECU + broadcasts (slice 1 — 2026-10-15)
+
+Hardcoded second ECU and fire-and-forget background frames. No config file.
+
+| ECU | phys 11 / 29 | resp 11 / 29 | Notes |
+|-----|----------------|--------------|-------|
+| 0 | 7E0 / 18DA10F1 | 7E8 / 18DAF110 | Default functional responder |
+| 1 | 7E1 / 18DA11F1 | 7E9 / 18DAF111 | Physical only |
+
+Functional `7DF` / `18DB33F1` → ECU0 only (multi-response parked).
+
+**Broadcasts** (Can0 only, **default OFF**):
+
+| ID | Role (INFERRED payload) |
+|----|-------------------------|
+| 0x0C9 | ign + RPM |
+| 0x3E9 | speed |
+| 0x1A1 | throttle |
+| 0x1F5 | PRNDL |
+
+Advanced only by `vehicle broadcast tick` (deterministic; not wall-clock).
+Leaving broadcasts ON would break exact-count assertions in
+`test_vehicle_mf.py` (BS=1 len==1, BS=2 len==2).
+
+Tests: `sim/tests/test_vehicle_multi.py`.
+
+## B1 — sim ECU gaps (2026-10-15)
+
+**Request-side MF reassembly.** `onTx` accepts First Frames, answers with
+Flow Control (BS=0, STmin=0), reassembles Consecutive Frames, and dispatches
+the complete request to the UDS handler — so the sim ECU can receive
+multi-frame UDS requests, not just send multi-frame responses. 32-bit FF
+escape supported. One outstanding MF request per bus; a new FF/SF on a bus
+aborts that bus's reception. No wall-clock receive timeout. RX buffer
+256 B; an oversize FF gets FC Overflow (FS=2) and no dispatch.
+
+**STmin pacing on TX.** CFs are now spaced by the FC's STmin (real sleep:
+0x00–0x7F = ms, 0xF1–0xF9 = 100–900 µs, reserved → 0). This replaces the
+earlier "STmin treated as 0" behavior.
+
+**0x27 SecurityAccess.** Varying seed (deterministic LCG), key =
+seed ^ 0xA5A5A5A5 — an arbitrary TEST-ONLY fixture formula, NOT an OEM
+algorithm. Three bad keys → lockout (NRC 0x36) until a successful 0x10
+session change resets it. Levels other than 1/2 → NRC 0x12.
+
+**0x10.** The 0x50 response carries P2/P2* FIXTURE bytes (P2 = 50 ms at
+1 ms units; P2* = 5000 ms at 10 ms units, raw 0x01F4) and resets
+SecurityAccess state. The B1 fixture originally sent raw 0x1388 for P2*,
+which decodes to 50 s — the B2 oracle cross-check caught it and the bytes
+were corrected (see `docs/oracle-crosscheck.md`).
+
+## B2 — oracle cross-checks (2026-10-15)
+
+External oracle tools, nothing vendored into firmware:
+
+- `sim/tests/test_oracle_udsoncan.py` — udsoncan + can-isotp (ISO-TP)
+  encode/decode vs our fixed vectors; UDS codec checks. Skipped unless
+  the packages are installed (`pip install udsoncan python-can
+  can-isotp`; CI installs them).
+- `sim/oracle/elm_diff.py` — differential ELM327 test: same fixed AT/OBD
+  command set against our ELM mode and ELM327-emulator (TCP mode).
+  Raw output: `sim/oracle/elm_diff_20261015.txt`.
+- Findings note: `docs/oracle-crosscheck.md` (includes the isotp-c and
+  iso14229 read-only cross-checks).
+
+Tests: `sim/tests/test_vehicle_mf.py` (receive / escape / overflow /
+wrong-SN / pacing), `sim/tests/test_vehicle_uds.py` (0x27 flow, 0x10 P2/P2*).
 
 ## Fault injection (Step 3 — 2026-10-10)
 

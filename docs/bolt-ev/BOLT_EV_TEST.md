@@ -116,7 +116,7 @@ Same as ELM; FORScan is picky about clone heuristics — STN mode is the
 standing recommendation. Verify FORScan connects and reads DTCs.
 
 ### UDS
-Target 0x7E4 (BECM), service 0x22: DID 0x8334 (SOC), 0x45F9 (capacity),
+Target 0x7E4 (HPC2), service 0x22: DID 0x8334 (SOC), 0x45F9 (capacity),
 0x434F (batt temp). Read-only services only — 0x27 stays a stub, and PROG
 mode (flashing) is excluded. Any NRC 0x7F/0x31 (request out of range) just
 means that DID isn't on this firmware — record and move on.
@@ -144,7 +144,9 @@ traffic as M2RET mode. Validates the transport, not the car.
 ### Auto-detect / discovery / logging
 Run auto-detect: expect ISO15765-4 CAN 11/500 on the HS bus, SWCAN stage
 should now actually run (audit fix M-1). Discovery should find the 7E0–7E7
-responders. Log a short session to SPIFFS and download as CSV.
+responders. (Persistent logging step removed 2026-10-15: the SPIFFS
+log sink was retired; session logging returns with the SD writer —
+see `docs/FLASH_WRITE_POLICY.md`.)
 
 ## 6. What NOT to do (safety boundaries)
 

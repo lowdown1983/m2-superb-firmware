@@ -36,6 +36,20 @@ diagnostics script.
 The M2↔SuperB link is the Bee UART at **115200 bps**. That rate is never
 parameterized anywhere in this project.
 
+## Version pairing — run the M2 and SuperB on matching versions
+
+Flash the M2 and the SuperB from the **same reflash kit** and keep their
+versions matched. A mixed pair is not a supported configuration: ordinary
+traffic generally still works (replies are length-tolerant by design), but
+a newer side can send a settings save whose shape the older side rejects,
+and the save then fails silently. Found in the field 2026-10-23: a vA18
+SuperB's /log save attaches the D9 link-level byte (2-byte payload), and a
+pre-vA18 M2 — which demands exactly 1 payload byte — refuses it, so
+ignore-CD can be neither applied nor persisted from that page. Rule: if
+you flash one device, flash the other from the same kit before changing
+settings; on a temporarily mixed pair, defer settings changes until both
+sides match again.
+
 ## Safety
 
 - Every mode switch quiesces all buses first (CAN controllers silent, SWCAN
@@ -52,7 +66,15 @@ parameterized anywhere in this project.
   opendbc DBCs, graded A/B/C). This is the vehicle data the UDS and OBD2
   modes work against.
 
+## Finding files in this pack
+
+`pack-directory/` holds a searchable index of every file in this pack
+(`DIRECTORY.md`, `index.json`, `index.csv`) plus the search tools an
+agent should use before opening files at random:
+`pack-directory/search.sh name|symbol|content|tag|area|ext …`
+See `pack-directory/README.md`.
+
 ## Status
 
-All seven modes are compile-verified under PlatformIO. Hardware behavior is
+All ten modes are compile-verified under PlatformIO. Hardware behavior is
 labeled INFERRED until in-vehicle testing — see `docs/` (per-phase notes).

@@ -128,9 +128,11 @@ while J1850-PWM is active) stand unchanged.
 `quiesceBuses()` needed **no change** (verified by reading it).
 
 The new cross-mode behavior is the **MITM rule suspension**
-(`docs/SAFETY_REVIEW.md` §2): `ModeManager::enterProg()` calls
-`mitm::suspendRules()`, which clears the rule table with an explicit
-console notice and returns the count (surfaced via `CMD_PROG_STATUS`).
+(`docs/SAFETY_REVIEW.md` §2): the PROG arm paths (console
+`prog arm`, mm `mmProgArmCb`) call `mitm::suspendRules()`, which
+clears the rule table with an explicit console notice and returns
+the count (surfaced via `CMD_PROG_STATUS` as the most recent arm's
+count; vA35.0 N38 — entering PROG itself suspends nothing).
 Rationale: a bridge that modifies flash payloads is a brick vector — the
 suspension is a safety property, not a resource claim. There is **no
 restore path by design**; re-adding rules is a deliberate user action, so

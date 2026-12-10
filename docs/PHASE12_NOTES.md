@@ -359,3 +359,18 @@ suite already refuses without a passing loopback self-check).
 
 Deferred, not touched: the capgate passive-scan question, OEM catalog
 wiring, and the async auto-detect redesign.
+
+**SPIFFS log sink retired (2026-10-15, per Marcus's approval of the
+SPIFFS-retirement proposal).** The SuperB-only sink (`p12::` namespace,
+`SPIFFS.begin`, `/logs` + `/log_dl` + `/p12_logsink` routes, Phase 12
+page "Session logging" section, nav `Logs` link, sim SPIFFS shim) is
+removed. The logger was inert — zero call sites for
+`logrec::record()`, so nothing ever fed records into the M2 ring and
+retirement lost no working logging. The M2 `logrec` RAM ring, `log`
+console/M2RET commands, and `CMD_LOG_POLL` / `CMD_LOG_CTL` stay as the
+future SD feed. NVS settings and `profile save` stay (allowed class).
+The 192 KB SPIFFS partition is left dormant — no format, no
+partition-table change. Standing rule now in
+`docs/FLASH_WRITE_POLICY.md`: no continuous/high-frequency/unbounded
+writes to internal flash; logs go to SD only. This also closes the
+F-07 open log-download surface for logs.
